@@ -70,6 +70,42 @@ def _wire(services: Services) -> None:
     services.extras["graph"] = graph
     services.extras["broker"] = _build_broker(services)
 
+    from health_research.evidence.catalog import Catalog
+    from health_research.evidence.citations import CitationRegistry
+    from health_research.evidence.vault import Vault
+    from health_research.knowledge.service import KnowledgeService
+
+    vault = Vault(services.settings.vault_dir, services.db)
+    catalog = Catalog(services.db)
+    citations = CitationRegistry(services.db, vault, catalog)
+    services.extras.update(vault=vault, catalog=catalog, citations=citations)
+    services.extras["knowledge"] = KnowledgeService(graph, citations=citations, catalog=catalog)
+    services.extras["literature"] = _build_literature(services)
+
+
+def _build_literature(services: Services):
+    """External providers only when explicitly enabled; otherwise the offline fictional fixture library."""
+    from pathlib import Path
+
+    from health_research.literature.service import FixtureProvider, LiteratureService
+
+    s = services.settings
+    if s.external_literature_enabled:
+        import httpx
+
+        from health_research.literature.crossref import CrossrefProvider
+        from health_research.literature.europepmc import EuropePMCProvider
+        from health_research.literature.pubmed import PubMedProvider
+
+        client = httpx.AsyncClient(timeout=30.0, headers={"User-Agent": "health-research-local/0.1"})
+        providers = {
+            "europepmc": EuropePMCProvider(client),
+            "pubmed": PubMedProvider(client),
+            "crossref": CrossrefProvider(client),
+        }
+        return LiteratureService(providers, enabled=True)
+    fixtures = Path(__file__).resolve().parents[2] / "fixtures" / "literature" / "fictional"
+    return LiteratureService({"fixture": FixtureProvider(fixtures)}, enabled=True)
 
 def _build_broker(services: Services):
     """The single inference broker (spec §10.2). Live mode never falls back to anything else."""
@@ -88,3 +124,18 @@ def _build_broker(services: Services):
     broker = InferenceBroker(services.db, transport, s.inference_concurrency, timeout_s=s.model_timeout_s)
     broker.recover_on_startup()
     return broker
+
+
+async def start_worker_pool(services: Services):
+    """Start the research worker pool (spec §10: research workers separate from inference concurrency)."""
+    from health_research.operational.jobs import JobQueue
+    from health_research.operational.worker_pool import WorkerPool
+    from health_research.research.runner import ResearchRunner
+
+    jobs = JobQueue(services.db)
+    jobs.recover_expired_leases()
+    runner = ResearchRunner(services, model_alias=services.settings.model_name)
+    pool = WorkerPool(jobs, {"research.run": runner.handle}, size=services.settings.research_workers)
+    await pool.start()
+    services.extras["worker_pool"] = pool
+    return pool

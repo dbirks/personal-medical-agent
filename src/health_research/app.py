@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from health_research.api import api_router
 from health_research.config import Settings, load_settings
-from health_research.services import Services, build_services
+from health_research.services import Services, build_services, start_worker_pool
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
@@ -24,9 +24,14 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         svc = services or build_services(settings)
         app.state.services = svc
+        pool = None
+        if services is None and settings.run_workers:
+            pool = await start_worker_pool(svc)
         try:
             yield
         finally:
+            if pool is not None:
+                await pool.stop(5.0)
             if services is None:
                 svc.close()
 

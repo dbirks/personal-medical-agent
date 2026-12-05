@@ -43,7 +43,7 @@ if _RSS_LIMIT_MB > 0 and sys.platform.startswith("linux"):
 
 @pytest.fixture
 def tmp_settings(tmp_path: Path) -> Settings:
-    return Settings(data_dir=tmp_path / "data", model_mode="fake")
+    return Settings(data_dir=tmp_path / "data", model_mode="fake", run_workers=False)
 
 
 @pytest.fixture

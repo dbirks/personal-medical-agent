@@ -38,6 +38,10 @@ addopts = "-m 'not live and not network' --timeout=60"
 line-length = 110
 target-version = "py314"
 
+[tool.ruff.lint]
+# FastAPI dependency injection uses Depends()/Query() in argument defaults by design.
+ignore = ["B008"]
+
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",

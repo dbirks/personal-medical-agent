@@ -7,6 +7,8 @@ from health_research.api import (
     routes_health,
     routes_investigations,
     routes_operations,
+    routes_settings,
+    routes_workspaces,
 )
 
 api_router = APIRouter(prefix="/api/v1")
@@ -14,3 +16,5 @@ api_router.include_router(routes_health.router)
 api_router.include_router(routes_investigations.router)
 api_router.include_router(routes_operations.router)
 api_router.include_router(routes_events.router)
+api_router.include_router(routes_workspaces.router)
+api_router.include_router(routes_settings.router)

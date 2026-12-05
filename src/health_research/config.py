@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     model_timeout_s: float = 600.0
     inference_concurrency: int = Field(default=2, ge=1, le=64)
     research_workers: int = Field(default=4, ge=1, le=64)
+    run_workers: bool = Field(default=True, description="Start the research worker pool with the app")
     io_concurrency: int = Field(default=4, ge=1, le=64)
     auto_discovery: bool = False
     external_literature_enabled: bool = False
