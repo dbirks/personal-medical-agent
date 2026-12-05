@@ -615,7 +615,7 @@ class JobQueue:
 
             rows = conn.execute(
                 """
-                SELECT id, status, payload_json
+                SELECT id, status, payload_json, kind, priority, investigation_id, dedupe_key, max_attempts
                 FROM jobs
                 WHERE workspace_id = ?
                   AND generation < ?
@@ -649,6 +649,8 @@ class JobQueue:
                         (now_iso, row["id"]),
                     )
                     cancelled_any = True
+                    if row["investigation_id"] is not None:
+                        _requeue_on_generation_tx(conn, row, workspace_id, new_gen, now_iso)
 
             if cancelled_any:
                 wake_ready_waiters_tx(conn, now_iso)
@@ -666,3 +668,45 @@ class JobQueue:
         for row in rows:
             out[str(row["status"])] = int(row["cnt"])
         return out
+
+
+def _requeue_on_generation_tx(
+    conn: sqlite3.Connection, row: sqlite3.Row, workspace_id: str, new_gen: int, now_iso: str
+) -> str:
+    """Restart a cancelled stale investigation job on current inputs (spec §18, A15).
+
+    The replacement starts fresh at the new generation (dependencies are not carried over);
+    a paused job stays paused so auto-discovery restraint is preserved.
+    """
+    job_id = new_id("job")
+    status = JobStatus.PAUSED.value if row["status"] == JobStatus.PAUSED.value else JobStatus.QUEUED.value
+    dedupe = f"{row['dedupe_key']}:g{new_gen}" if row["dedupe_key"] else None
+    conn.execute(
+        """
+        INSERT INTO jobs (
+          id, workspace_id, investigation_id, kind, status, priority,
+          available_at, attempt, max_attempts, cancel_requested, generation,
+          dedupe_key, payload_json, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, 0, ?, ?, ?, ?, ?)
+        """,
+        (
+            job_id,
+            workspace_id,
+            row["investigation_id"],
+            row["kind"],
+            status,
+            int(row["priority"]),
+            now_iso,
+            int(row["max_attempts"]),
+            new_gen,
+            dedupe,
+            row["payload_json"],
+            now_iso,
+            now_iso,
+        ),
+    )
+    conn.execute(
+        "UPDATE investigations SET generation = ?, updated_at = ? WHERE id = ? AND generation < ?",
+        (new_gen, now_iso, row["investigation_id"], new_gen),
+    )
+    return job_id

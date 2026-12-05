@@ -278,6 +278,14 @@ class FhirImporter:
                                 "INSERT INTO unresolved_references VALUES (?, ?, ?, ?)",
                                 (run, index_id, raw.pointer + pointer, ref),
                             )
+                # A new version of the same resource replaces the prior reading.
+                # DocumentReference replacements are handled below, including cross-resource links.
+                if old and old["latest_version_id"] and typ != "DocumentReference":
+                    previous_version = old["latest_version_id"]
+                    self.catalog.add_status_event(
+                        previous_version, "superseded", "fhir", supporting_source_version_id=version
+                    )
+                    status_changes.append((previous_version, "superseded"))
                 status = raw.resource.get("status")
                 verification = coding(raw.resource.get("verificationStatus"))[1]
                 if status == "entered-in-error" or verification == "entered-in-error":
