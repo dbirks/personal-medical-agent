@@ -73,7 +73,7 @@ working directory (`config.py:Settings`). Every field:
 |---|---|---|---|
 | `data_dir` | `DATA_DIR` | `data` | Private persistent directory (SQLite, graph, vault, workspaces, backups). |
 | `model_mode` | `MODEL_MODE` | `fake` | `fake` = scripted offline model, no network; `live` = OpenAI-compatible endpoint at `MODEL_BASE_URL`. Live mode has **no fallback** to anything else. |
-| `model_base_url` | `MODEL_BASE_URL` | unset | Endpoint for `live` mode (trailing `/` stripped). Required when `MODEL_MODE=live` (startup fails otherwise: `services.py:_build_broker`). |
+| `model_base_url` | `MODEL_BASE_URL` | unset | Endpoint for `live` mode (trailing `/` stripped). Needed for `MODEL_MODE=live`; without it the app still starts, readiness reports the blocker and every model request fails explicitly (`services.py:_build_broker`, `UnavailableTransport`). See [live-model.md](live-model.md). |
 | `model_name` | `MODEL_NAME` | `google/medgemma-2-26B-A4B-it` | Model identifier sent to the endpoint / used as the trace alias. |
 | `model_api_key` | `MODEL_API_KEY` | unset | Optional, `SecretStr`. Never written to logs or API responses. |
 | `model_context_limit` | `MODEL_CONTEXT_LIMIT` | `32768` | Context window used to size agent runs. |

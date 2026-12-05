@@ -93,7 +93,7 @@ MODEL_BASE_URL=… MODEL_NAME=… MODEL_API_KEY=… uv run pytest -m live tests/
 MODEL_MODE=live MODEL_BASE_URL=… MODEL_NAME=… MODEL_API_KEY=… uv run health-research serve
 ```
 
-Results are recorded in [`docs/spikes/s0a-live.md`](docs/spikes/s0a-live.md) and [`docs/compatibility.md`](docs/compatibility.md).
+Full procedure and failure modes: [`docs/runbooks/live-model.md`](docs/runbooks/live-model.md). Results are recorded in [`docs/spikes/s0a-live.md`](docs/spikes/s0a-live.md) and [`docs/compatibility.md`](docs/compatibility.md).
 
 ## Layout
 
@@ -117,5 +117,6 @@ docs/                  ARCHITECTURE, STATUS, compatibility, adr/, runbooks/, spi
 
 - Decisions: [`docs/adr/`](docs/adr/README.md) (append-only; a changed decision gets a new superseding ADR)
 - Runbooks: [operations & recovery](docs/runbooks/operations.md), [backup & restore](docs/runbooks/backup-restore.md),
-  [demo](docs/runbooks/demo.md), [Epic sandbox](docs/runbooks/epic-sandbox.md)
+  [demo](docs/runbooks/demo.md), [Epic sandbox](docs/runbooks/epic-sandbox.md),
+  [switching to a live model](docs/runbooks/live-model.md)
 - Library/endpoint findings: [`docs/compatibility.md`](docs/compatibility.md); spike write-ups in [`docs/spikes/`](docs/spikes/)
