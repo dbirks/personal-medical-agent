@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from pathlib import Path
 
 import pytest
@@ -32,6 +33,12 @@ def setup_analysis(db, tmp_path):
         media_type="text/csv",
     )
     runner = AnalysisRunner(tmp_path / "workspaces", enabled=True)
+    status = runner.status()
+    if not status.enabled:
+        # CI sets REQUIRE_SANDBOX=1 so an unusable sandbox fails loudly instead of skipping.
+        if os.environ.get("REQUIRE_SANDBOX") == "1":
+            pytest.fail(f"sandbox required but unusable: {status.reason}")
+        pytest.skip(f"bubblewrap sandbox unusable: {status.reason}")
     service = AnalysisService(runner, db, vault, catalog, ExecutionLog(db))
     return service, version
 

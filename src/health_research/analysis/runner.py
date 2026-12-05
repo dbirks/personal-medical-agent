@@ -187,10 +187,16 @@ class AnalysisRunner:
 
     @property
     def _interpreter_binds(self) -> list[str]:
-        """Extra read-only binds when the interpreter lives outside ``/usr`` (empty on merged-usr)."""
-        if self._interpreter is None or str(self._interpreter).startswith("/usr/"):
-            return []
-        return [str(Path(os.path.realpath(self._interpreter)).parents[1])]
+        """Extra read-only binds for an interpreter or uv binary outside ``/usr`` (empty on merged-usr)."""
+        binds: list[str] = []
+        if self._interpreter is not None and not str(self._interpreter).startswith("/usr/"):
+            binds.append(str(Path(os.path.realpath(self._interpreter)).parents[1]))
+        # uv installed outside /usr (e.g. CI tool caches): bind just the binary, read-only, at its own path.
+        if self._uv is not None:
+            uv_real = os.path.realpath(self._uv)
+            if not uv_real.startswith("/usr/"):
+                binds.append(uv_real)
+        return binds
 
     @staticmethod
     def _version_of(binary: str | None) -> str | None:
@@ -478,7 +484,7 @@ class AnalysisRunner:
 
     def _uv_command(self, *, locked: bool) -> list[str]:
         command = [
-            self._uv or "uv",
+            os.path.realpath(self._uv) if self._uv else "uv",
             "run",
             "--script",
             "--offline",
