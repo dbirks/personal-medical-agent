@@ -31,7 +31,7 @@ Detailed spike write-ups live in `docs/spikes/`.
 
 | Spike | Result | Details |
 |---|---|---|
-| S0-A Pydantic AI + endpoint | PASS (scripted model); live endpoint **blocked** | docs/spikes/s0a-s0b-pydantic-ai.md |
+| S0-A Pydantic AI + endpoint | PASS (scripted model); live probe ready (`spikes/s0a_live_probe.py`, 9 checks, `--fake` dry run passes); live endpoint **blocked** (no MedGemma served) | docs/spikes/s0a-s0b-pydantic-ai.md, docs/spikes/s0a-live.md |
 | S0-B Persistence and delegation | PASS (ConversationTypeAdapter snapshot + effect ledger, cross-process) | docs/spikes/s0a-s0b-pydantic-ai.md |
 | S0-C LadybugDB | PASS 10/10 (one FROM/TO pair per rel table for EXPORT; no FTS → CONTAINS; explicit buffer pool / max_db_size) | docs/spikes/s0c-ladybug.md |
 | S0-D Cross-store recovery | PASS 3/3 crash boundaries (subprocess os._exit) → exactly-once publication | docs/spikes/s0d-cross-store.md |
@@ -42,6 +42,18 @@ Detailed spike write-ups live in `docs/spikes/`.
 
 As of 2026-12-05 the owner's LLM collective (OpenAI-compatible) lists no MedGemma model. S0-A live is
 **blocked**; all development uses the scripted fake transport.
+
+## Other findings
+
+| Area | Finding |
+|---|---|
+| Node 26 | corepack is no longer bundled; install pnpm with `npm install -g pnpm@12.23.0` (Dockerfile). |
+| Ubuntu CI runners | AppArmor blocks unprivileged user namespaces by default; bubblewrap needs `sysctl kernel.apparmor_restrict_unprivileged_userns=0`. |
+| uv in sandbox | uv installed outside `/usr` (CI tool cache) must be bound read-only into the sandbox; uv also fails on a read-only cache, so the runner uses an ephemeral cache copy. |
+| Pydantic AI 2.79 | prints a promotional banner on first agent run; disabled with `PYDANTIC_AI_NO_BANNER=1` (set in `health_research/__init__.py`). `RetryPromptPart` is deprecated in favour of `ToolReturnPart(outcome='retried')`/`RetryFeedbackPart`. |
+| Starlette TestClient | sends `Host: testserver`; the Host allowlist accepts it only via `ALLOWED_HOSTS` in tests. Middleware cannot be added after startup, so safe mode is installed in `create_app`, not in lifespan. |
+| python-multipart | not a dependency; the imports API takes JSON (`{"fixture"}` / `{"path"}`), not multipart uploads. |
+| Docker image | builds and serves API + UI (`docker build`, smoke-tested locally and in CI). |
 
 ## LadybugDB notes (0.23.1)
 
