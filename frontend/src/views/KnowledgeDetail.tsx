@@ -4,6 +4,9 @@ import { useApi } from '../api/client'
 import { useCurrentWorkspace } from '../api/investigations'
 import { knowledgePath, label, type Detail, type Graph, type Provenance, type Revision, type Version } from '../api/knowledge'
 import StatusPill from '../components/StatusPill'
+import PageHeader from '../components/PageHeader'
+import RelativeTime from '../components/RelativeTime'
+import Tabs from '../components/Tabs'
 import ClaimVersionCard from '../components/ClaimVersionCard'
 import ProvenanceTree from '../components/ProvenanceTree'
 import GraphNeighborhood from '../components/GraphNeighborhood'
@@ -25,5 +28,5 @@ export default function KnowledgeDetail() {
   if (error || !data) return <p role="alert">{error?.message || 'Knowledge not found'}</p>
   if (data.type !== 'claim') return <section><h1>{label(data.type)}</h1><pre>{JSON.stringify(data, null, 2)}</pre></section>
   const c = data.claim; const v = c.current
-  return <main className="knowledge-detail"><h1>{v.statement}</h1><div className="knowledge-pills"><StatusPill tone={c.kind === 'hypothesis' ? 'stale' : 'neutral'}>{label(c.kind)}</StatusPill><StatusPill>{label(v.assessment)}</StatusPill>{c.staleness !== 'current' && <StatusPill tone="stale">{label(c.staleness)}</StatusPill>}{c.lifecycle !== 'active' && <StatusPill>{label(c.lifecycle)}</StatusPill>}</div><p>Subject: {v.subject} · Scope: {label(v.scope)} · Polarity: {label(v.polarity)} · Effective: {v.effective_time?.original || 'Not specified'} · Revision {v.revision} · Updated {v.created_at}</p><nav className="knowledge-tabs" aria-label="Knowledge detail">{['Overview', 'Provenance', 'Relationships', 'History', 'Challenge'].map(t => <button type="button" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</nav>{tab === 'Overview' ? <ClaimVersionCard version={v} citations={(data as Detail & { citation_details?: (import('../api/knowledge').Citation & { source_label: string; status: string })[] }).citation_details} /> : tab === 'Challenge' ? <ChallengeForm id={id} workspace={workspaceId} /> : <Content id={id} workspace={workspaceId} tab={tab} />}</main>
+  return <main className="knowledge-detail"><PageHeader title={<span className="knowledge-title" title={v.statement}>{v.statement}</span>} /><div className="knowledge-pills"><StatusPill tone={c.kind === 'hypothesis' ? 'stale' : 'neutral'}>{label(c.kind)}</StatusPill><StatusPill>{label(v.assessment)}</StatusPill>{c.staleness !== 'current' && <StatusPill tone="stale">{label(c.staleness)}</StatusPill>}{c.lifecycle !== 'active' && <StatusPill>{label(c.lifecycle)}</StatusPill>}</div><p>Subject: {v.subject} · Scope: {label(v.scope)} · Polarity: {label(v.polarity)} · Effective: {v.effective_time?.original || 'Not specified'} · Revision {v.revision} · Updated <RelativeTime value={v.created_at} /></p><Tabs tabs={['Overview', 'Provenance', 'Relationships', 'History', 'Challenge'].map(t => ({ id: t, label: t }))} active={tab} onChange={setTab} />{tab === 'Overview' ? <ClaimVersionCard version={v} citations={(data as Detail & { citation_details?: (import('../api/knowledge').Citation & { source_label: string; status: string })[] }).citation_details} /> : tab === 'Challenge' ? <ChallengeForm id={id} workspace={workspaceId} /> : <Content id={id} workspace={workspaceId} tab={tab} />}</main>
 }

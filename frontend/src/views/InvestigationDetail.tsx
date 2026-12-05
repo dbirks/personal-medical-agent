@@ -328,6 +328,8 @@ export default function InvestigationDetail() {
         </div>
       ) : null}
 
+      {detail.reconciliation_id && <p>Followed by reconciliation <Link to={`/investigations/${detail.reconciliation_id}`}>{detail.reconciliation_id}</Link></p>}
+      {detail.reconciles_review_id && <p>Reconciles review <Link to={`/investigations/${detail.reconciles_review_id}`}>{detail.reconciles_review_id}</Link></p>}
       {detail.termination_reason && (activeTab !== 'summary' || !detail.outcome) && <p><strong>Ended:</strong> {detail.termination_reason}</p>}
       <Tabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
 

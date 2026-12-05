@@ -11,17 +11,25 @@ function setup() {
   return fetcher
 }
 it('shows detail tabs and loads their contents', async () => {
-  setup(); expect(await screen.findByText('Fictional claim')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Provenance' })); expect(await screen.findByText('Root evidence paths')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'History' })); expect(await screen.findByText('Version history')).toBeInTheDocument()
+  setup(); expect(await screen.findByRole('heading', { name: 'Fictional claim' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('tab', { name: 'Provenance' })); expect(await screen.findByText('Root evidence paths')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('tab', { name: 'History' })); expect(await screen.findByText('Version history')).toBeInTheDocument()
 })
 it('shows an accessible relationship list and focusable SVG nodes', async () => {
-  setup(); await screen.findByText('Fictional claim'); fireEvent.click(screen.getByRole('button', { name: 'Relationships' }))
+  setup(); await screen.findByRole('heading', { name: 'Fictional claim' }); fireEvent.click(screen.getByRole('tab', { name: 'Relationships' }))
   expect(await screen.findByText('c — SUPPORTS → other (fixture)')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'other' })).toHaveAttribute('tabindex', '0')
 })
 it('posts a challenge and opens the investigation', async () => {
-  const fetcher = setup(); await screen.findByText('Fictional claim'); fireEvent.click(screen.getByRole('button', { name: 'Challenge' })); fireEvent.change(screen.getByLabelText('Your objection'), { target: { value: 'Fictional objection' } }); fireEvent.click(screen.getByRole('button', { name: 'Start challenge investigation' }))
+  const fetcher = setup(); await screen.findByRole('heading', { name: 'Fictional claim' }); fireEvent.click(screen.getByRole('tab', { name: 'Challenge' })); fireEvent.change(screen.getByLabelText('Your objection'), { target: { value: 'Fictional objection' } }); fireEvent.click(screen.getByRole('button', { name: 'Start challenge investigation' }))
   expect(await screen.findByText('Investigation opened')).toBeInTheDocument()
   await waitFor(() => expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('/challenge?workspace_id=ws'), expect.objectContaining({ method: 'POST', body: JSON.stringify({ objection: 'Fictional objection' }) })))
+})
+
+it('shows the full statement in the overview and on the title tooltip', async () => {
+  setup()
+  const heading = await screen.findByRole('heading', { name: 'Fictional claim' })
+  expect(heading.querySelector('[title]')).toHaveAttribute('title', 'Fictional claim')
+  expect(screen.getAllByText('Fictional claim')).toHaveLength(2)
+  expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
 })

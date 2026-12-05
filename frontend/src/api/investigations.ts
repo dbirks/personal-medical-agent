@@ -118,6 +118,8 @@ export interface InvestigationDetailOut extends InvestigationOut {
   children: InvestigationSummary[]
   jobs: JobSummary[]
   notes_count: number
+  reconciliation_id?: string | null
+  reconciles_review_id?: string | null
 }
 
 export interface CreateInvestigationRequest {

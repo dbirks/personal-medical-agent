@@ -90,3 +90,5 @@
 .knowledge-detail svg circle { fill: #557b8a; }
 .knowledge-detail svg g:focus { outline: 2px solid currentColor; }
 .knowledge-detail textarea { display: block; width: min(100%, 40rem); min-height: 8rem; }
+
+.knowledge-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

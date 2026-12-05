@@ -275,3 +275,13 @@ describe('InvestigationDetail view', () => {
     expect(screen.getByText('145 ms')).toBeInTheDocument()
   })
 })
+
+it.each([
+  ['reconciliation_id', 'inv_follow', 'Followed by reconciliation'],
+  ['reconciles_review_id', 'inv_review', 'Reconciles review'],
+] as const)('links the %s relationship', async (field, id, label) => {
+  globalThis.fetch = vi.fn(async () => jsonResponse(makeDetail({ [field]: id }))) as unknown as typeof fetch
+  renderDetail()
+  expect(await screen.findByText(label, { exact: false })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: id })).toHaveAttribute('href', `/investigations/${id}`)
+})

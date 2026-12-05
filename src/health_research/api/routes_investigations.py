@@ -180,6 +180,8 @@ class InvestigationDetailOut(InvestigationOut):
     children: list[InvestigationSummary] = Field(default_factory=list)
     jobs: list[JobSummary] = Field(default_factory=list)
     notes_count: int = 0
+    reconciliation_id: str | None = None
+    reconciles_review_id: str | None = None
 
 
 class CreateInvestigationResponse(Strict):
@@ -329,12 +331,21 @@ def get_investigation(investigation_id: str, request: Request) -> InvestigationD
     )
     notes_count = int(note_row["cnt"]) if note_row is not None else 0
 
+    reconciliation = services.db.query_one(
+        "SELECT id FROM investigations WHERE workspace_id = ? AND dedupe_key = ?",
+        (inv.workspace_id, f"reconcile:{inv.id}"),
+    )
+    own_row = services.db.query_one("SELECT dedupe_key FROM investigations WHERE id = ?", (investigation_id,))
+    dedupe = own_row["dedupe_key"] if own_row else None
+    review_id = dedupe.removeprefix("reconcile:") if dedupe and dedupe.startswith("reconcile:") else None
     base = _to_investigation_out(inv)
     return InvestigationDetailOut(
         **base.model_dump(),
         children=children,
         jobs=jobs,
         notes_count=notes_count,
+        reconciliation_id=reconciliation["id"] if reconciliation else None,
+        reconciles_review_id=review_id,
     )
 
 

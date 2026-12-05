@@ -479,8 +479,8 @@ def step_demo_knowledge(ctx: E2EContext) -> str:
         raise AssertionError("Knowledge list: demo claim expected 2 versions; snapshot: " + snap[:2500])
     _take_screenshot(ctx, "12-demo-knowledge.png")
     _run_playwright(ctx, "click", _find_ref(snap, r'link ".*symptom onset predates'))
-    snap = _wait_for_snapshot(ctx, "demo_claim", lambda s: 'button "History"' in s, desc="claim detail")
-    _run_playwright(ctx, "click", _find_ref(snap, r'button "History"'))
+    snap = _wait_for_snapshot(ctx, "demo_claim", lambda s: 'tab "History"' in s, desc="claim detail")
+    _run_playwright(ctx, "click", _find_ref(snap, r'tab "History"'))
     snap = _wait_for_snapshot(ctx, "demo_history", lambda s: "Version history" in s, desc="version history")
     if "Revision 1:" not in snap or "Revision 2:" not in snap:
         raise AssertionError("Knowledge History: expected revisions 1 and 2; snapshot: " + snap[:2500])
@@ -493,8 +493,8 @@ def step_demo_provenance(ctx: E2EContext) -> str:
         ctx, "/knowledge", "source_claim_list", lambda s: 'heading "Knowledge"' in s and "Loading" not in s
     )
     _run_playwright(ctx, "click", _find_ref(snap, r'link ".*symptom onset predates'))
-    snap = _wait_for_snapshot(ctx, "source_claim", lambda s: 'button "Provenance"' in s, desc="claim detail")
-    _run_playwright(ctx, "click", _find_ref(snap, r'button "Provenance"'))
+    snap = _wait_for_snapshot(ctx, "source_claim", lambda s: 'tab "Provenance"' in s, desc="claim detail")
+    _run_playwright(ctx, "click", _find_ref(snap, r'tab "Provenance"'))
     snap = _wait_for_snapshot(ctx, "demo_provenance", lambda s: "Root evidence paths" in s, desc="provenance")
     _take_screenshot(ctx, "14-demo-provenance.png")
     ctx.source_ref = _find_ref(snap, r'link "DocumentReference')
