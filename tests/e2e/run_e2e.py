@@ -466,6 +466,38 @@ def step_demo_timeline(ctx: E2EContext) -> str:
     return "coverage namespaces, observation units and corrected row visible"
 
 
+def _tab_selected(snapshot_text: str, label: str) -> bool:
+    """True when the aria snapshot marks the named tab role as [selected]."""
+    return re.search(rf'tab "{label}[^"]*"[^\n]*\[selected\]', snapshot_text) is not None
+
+
+def step_keyboard_tabs(ctx: E2EContext) -> str:
+    snap = _goto(ctx, "/timeline", "keyboard_tabs", lambda s: 'tablist "Record kinds"' in s)
+    _run_playwright(ctx, "click", _find_ref(snap, r'tab "Observations'))
+    _run_playwright(ctx, "press", "ArrowRight")
+    snap = _wait_for_snapshot(
+        ctx,
+        "keyboard_events",
+        lambda s: _tab_selected(s, "Events") and "tabpanel" in s,
+        desc="Timeline: Events tab selected by ArrowRight",
+        timeout_s=6.0,
+    )
+    arrow_shot = _take_screenshot(ctx, "10b-keyboard-events.png")
+    _run_playwright(ctx, "press", "Home")
+    _wait_for_snapshot(
+        ctx,
+        "keyboard_observations",
+        lambda s: _tab_selected(s, "Observations") and "tabpanel" in s,
+        desc="Timeline: Observations tab selected by Home",
+        timeout_s=6.0,
+    )
+    home_shot = _take_screenshot(ctx, "10c-keyboard-observations.png")
+    return (
+        "ArrowRight moved selection to Events and Home moved it back to Observations; "
+        f"screenshots={arrow_shot.name},{home_shot.name}"
+    )
+
+
 def step_demo_knowledge(ctx: E2EContext) -> str:
     snap = _goto(
         ctx, "/knowledge", "demo_knowledge", lambda s: 'heading "Knowledge"' in s and "Loading" not in s
@@ -543,7 +575,9 @@ def step_demo_investigation(ctx: E2EContext) -> str:
     )
     # The trace tree loads children lazily: open every <details> node (twice, for one nested level).
     for _ in range(2):
-        _run_playwright(ctx, "eval", "() => document.querySelectorAll('details').forEach(d => { d.open = true })")
+        _run_playwright(
+            ctx, "eval", "() => document.querySelectorAll('details').forEach(d => { d.open = true })"
+        )
         time.sleep(0.5)
     trace = _wait_for_snapshot(
         ctx,
@@ -570,6 +604,7 @@ STEPS: list[Step] = [
     Step("home_banner", step_home_banner),
     Step("demo_home", step_demo_home),
     Step("demo_timeline", step_demo_timeline),
+    Step("keyboard_tabs", step_keyboard_tabs),
     Step("demo_knowledge", step_demo_knowledge),
     Step("demo_provenance", step_demo_provenance),
     Step("demo_source", step_demo_source),
