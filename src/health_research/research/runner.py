@@ -368,7 +368,12 @@ class ResearchRunner:
             generation=inv.generation,
             priority=_to_inference_priority(inv.priority),
         )
-        model = BrokeredModel(self.broker, self.model_alias, context=req_ctx)
+        model = BrokeredModel(
+            self.broker,
+            self.model_alias,
+            context=req_ctx,
+            native_json_schema=bool(getattr(self.settings, "model_native_json_schema", False)),
+        )
 
         deps = ResearchDeps(
             workspace_id=inv.workspace_id,

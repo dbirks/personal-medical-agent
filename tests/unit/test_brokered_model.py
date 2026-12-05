@@ -104,3 +104,10 @@ async def test_deferred_conversation():
     answers = pending.build_results(calls={"c1": "ok"})
     resumed = await agent.run(conversation=conversation, deferred_tool_results=answers)
     assert resumed.output == "done" and len(broker.calls) == 2
+
+
+def test_runner_native_json_schema_setting(tmp_path):
+    from health_research.config import Settings
+
+    assert Settings(data_dir=tmp_path).model_native_json_schema is False
+    assert Settings(data_dir=tmp_path, model_native_json_schema=True).model_native_json_schema is True

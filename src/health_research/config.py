@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     model_context_limit: int = 32768
     model_output_reserve: int = 4096
     model_timeout_s: float = 600.0
+    model_native_json_schema: bool = Field(
+        default=False,
+        description="Use native JSON-schema structured output (enable only if the S0-A probe passes it)",
+    )
     inference_concurrency: int = Field(default=2, ge=1, le=64)
     research_workers: int = Field(default=4, ge=1, le=64)
     run_workers: bool = Field(default=True, description="Start the research worker pool with the app")
@@ -35,7 +39,9 @@ class Settings(BaseSettings):
     fhir_client_id: str | None = None
     fhir_redirect_uri: str | None = None
     ncbi_api_key: SecretStr | None = None
-    contact_email: str | None = Field(default=None, description="Optional polite-pool email for literature APIs")
+    contact_email: str | None = Field(
+        default=None, description="Optional polite-pool email for literature APIs"
+    )
 
     @field_validator("model_base_url")
     @classmethod

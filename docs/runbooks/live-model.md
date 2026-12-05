@@ -88,11 +88,10 @@ Order is computed from check results (`spikes/s0a_live_probe.py:recommendation`)
 first only if checks `4 native_json_schema` **and** `7 agent_native_output` both PASS; `tool_output`
 if `6 agent_tool_output` or `3 tool_round_trip` passed; `prompted_json` if `5 prompted_json` passed.
 `recommendation.set_native_json_schema_capability` is true only when the first entry is
-`native_json_schema`. Apply it by passing `native_json_schema=<bool>` to
-`inference/pydantic_model.py:BrokeredModel` (it sets the model profile's
-`supports_json_schema_output`). `research/runner.py` builds the model without that flag today, so
-`tool` output is the effective default until the probe says otherwise — applying the recommendation is
-a one-line change in `research/runner.py` (orchestrator-owned). Whatever the mode, output is validated
+`native_json_schema`. Apply it with `MODEL_NATIVE_JSON_SCHEMA=true` (`config.py`, field
+`model_native_json_schema`, default `false`); `research/runner.py` passes it to
+`inference/pydantic_model.py:BrokeredModel`, which sets the model profile's `supports_json_schema_output`.
+With the default, `tool` output is used. Whatever the mode, output is validated
 locally with bounded `retries={"output": 2}` (ADR-0002;
 `research/agent.py:build_agent` sets `retries={"output": output_retries, "tools": 2}`).
 
