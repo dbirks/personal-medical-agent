@@ -46,3 +46,14 @@ Never use `-amd` variants. agy writes nothing to its log until it finishes, so a
   `L=~/.cache/pi-orch/personal-medical-agent/logs/<slug>.log; tail -n +$(grep -n '^STATUS: ' $L | tail -1 | cut -d: -f1) $L`
 - Collective workers (flash/27b) take 10-20+ min per slice with 6 running; codex/agy finish faster — keep them fed
   with dependency-free slices.
+- If a flash worker has written **no files after ~30 min** on a large slice, stop it and redispatch to codex/agy with an
+  `## ORCHESTRATOR NOTE` carrying what the old worker learned (it worked twice: fhir-import, doctor).
+- codex often reports `blocked` while listing gaps it could fix itself. Resume with `--resume` and a note that names
+  each gap and the full test list ("5 tests is incomplete"); it then finishes.
+- Integration gaps show up only when slices meet: wire each DONE into services/app and run the e2e flow
+  (`uv run python tests/e2e/run_e2e.py`) and the demo; both caught real bugs (profile shape mismatch, Home crash,
+  coverage errors as raw JSON, review could not publish → ADR-0007).
+- When a worker's acceptance test exposes a missing behavior owned by another in-flight slice, commit the test as
+  `@pytest.mark.xfail(strict=True, reason=...)` (decorator goes *above* `async def`) and tell that slice to remove it.
+- After any shared-wiring change, check CI (`gh run list -w ci`): local runs only exercise each worker's files; CI found
+  the sandbox/uv-path problem that local runs could not.

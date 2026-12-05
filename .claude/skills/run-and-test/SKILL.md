@@ -30,3 +30,16 @@ Then Read the PNG. Full-viewport screenshots only (thin element screenshots brea
 - The data dir is flock-owned by one process (`data/.owner.lock`); a second server on the same DATA_DIR exits
   with `DataDirLocked`.
 - `uv add` needs `README.md` to exist (hatchling validates the readme field).
+- `uv run ... serve &` gives you the **uv wrapper** PID; killing it can leave the Python server running and holding
+  the data-dir lock (next start fails with `BlockingIOError` in `acquire_data_dir`). Kill by port instead:
+  `kill $(ss -ltnpH 'sport = :<port>' | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)` (`lsof` is not installed).
+  Never `pkill -f "<pattern>"` from the same shell: it matches its own command line.
+- Starlette's TestClient sends `Host: testserver`; the Host allowlist (ADR-0006) accepts it only because
+  `tests/conftest.py` sets `ALLOWED_HOSTS=["testserver"]`. A TestClient built outside pytest gets 421.
+- `index.html` is served `Cache-Control: no-cache`; if a browser session still shows an old UI, close the Playwright
+  session (`pnpx @playwright/cli close`) and reopen.
+- Seeing the app with data: `DATA_DIR=$(mktemp -d) uv run health-research demo`, then
+  `DATA_DIR=<same> RUN_WORKERS=false uv run health-research serve --port <9100-9999>`.
+- Analysis sandbox (bubblewrap) needs unprivileged user namespaces; on Ubuntu runners
+  `sysctl kernel.apparmor_restrict_unprivileged_userns=0`. uv outside `/usr` is bound read-only into the sandbox.
+- Node 26 dropped corepack: install pnpm with `npm install -g pnpm@<ver>` (Dockerfile does this).
