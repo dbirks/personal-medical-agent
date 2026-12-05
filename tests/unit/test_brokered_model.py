@@ -9,9 +9,7 @@ from pydantic_ai.conversation import ConversationTypeAdapter
 from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.output import ToolOutput
 
-pytest.importorskip("health_research.inference.envelope")
 from health_research.inference.envelope import ModelResponseEnvelope, Priority
-
 from health_research.inference.pydantic_model import BrokeredModel, RequestContext
 from health_research.inference.scripted import final_output, text, tool_call, tool_calls
 

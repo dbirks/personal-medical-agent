@@ -1,0 +1,9 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { contentUrl, passage } from '../api/evidence'
+export default function SourceViewer({id, workspace}: {id: string; workspace: string}) {
+ const [content, setContent] = useState(''); const [binary, setBinary] = useState(false); const [error, setError] = useState(''); const [query, setQuery] = useState(''); const [result, setResult] = useState<{text: string; spans: {start: number; end: number}[]} | null>(null)
+ useEffect(() => { let active = true; fetch(contentUrl(id, workspace)).then(async response => { if (!response.ok) throw new Error(`Source unavailable (HTTP ${response.status})`); if (response.headers.get('content-disposition')?.includes('attachment') || !response.headers.get('content-type')?.startsWith('text/')) { if(active) setBinary(true); return } const text = await response.text(); if(active) setContent(text) }).catch((e: unknown) => {if(active) setError(String(e))}); return () => {active = false} }, [id, workspace])
+ async function search(e: FormEvent) { e.preventDefault(); try { setResult(await passage(id, workspace, query)); setError('') } catch (err) { setError(String(err)) } }
+ const fragments = result?.spans.flatMap((span, i) => [result.text.slice(i ? result.spans[i - 1].end : 0, span.start), <mark key={i}>{result.text.slice(span.start, span.end)}</mark>]); const lastEnd = result?.spans.at(-1)?.end ?? 0
+ return <section className="panel"><h2>Source content</h2>{error && <p className="error-box" role="alert">{error}</p>}{binary ? <a href={contentUrl(id, workspace)} download>Download</a> : <><form onSubmit={search} className="btn-group"><label>Passage search <input value={query} onChange={e => setQuery(e.target.value)}/></label><button className="btn" disabled={!query.trim()}>Search</button></form><pre className="source-content">{result ? <>{fragments}{result.text.slice(lastEnd)}</> : content}</pre></>}</section>
+}

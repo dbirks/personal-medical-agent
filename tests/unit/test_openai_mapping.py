@@ -3,10 +3,13 @@ from __future__ import annotations
 import json
 
 import pytest
+from pydantic_ai._warnings import PydanticAIDeprecationWarning
 from pydantic_ai.messages import (
     BinaryContent,
     ModelRequest,
     ModelResponse,
+    RetryFeedbackPart,
+    RetryInfo,
     RetryPromptPart,
     SystemPromptPart,
     TextPart,
@@ -35,8 +38,14 @@ def test_parts_and_reply_mapping():
         ModelRequest(
             [
                 ToolReturnPart("lookup", {"x": 2}, "c1"),
-                RetryPromptPart("bad", tool_name="lookup", tool_call_id="c2"),
-                RetryPromptPart("again"),
+                ToolReturnPart(
+                    "lookup",
+                    [{"type": "json_invalid", "loc": [], "msg": "Invalid JSON", "input": "{bad"}],
+                    "c2",
+                    outcome="retried",
+                    retry=RetryInfo(cause="validation_error"),
+                ),
+                RetryFeedbackPart("fix the output", retry=RetryInfo(cause="validation_error")),
             ]
         ),
     ]
@@ -44,6 +53,12 @@ def test_parts_and_reply_mapping():
     assert [m["role"] for m in wire] == ["system", "system", "user", "assistant", "tool", "tool", "user"]
     assert json.loads(wire[3]["tool_calls"][0]["function"]["arguments"]) == {"x": 1}
     assert json.loads(wire[4]["content"]) == {"x": 2}
+    # retried tool return: error channel with the tool_call_id and an "Error:" prefix
+    assert wire[5]["tool_call_id"] == "c2"
+    assert wire[5]["content"].startswith("Error: ")
+    assert "json_invalid" in wire[5]["content"]
+    # retry feedback: user message carrying the feedback text
+    assert "fix the output" in wire[6]["content"]
     response = from_openai_message(
         {"content": "hello", "tool_calls": [{"id": "c", "function": {"name": "f", "arguments": "{broken"}}]},
         {"prompt_tokens": 4, "completion_tokens": 2},
@@ -52,6 +67,22 @@ def test_parts_and_reply_mapping():
     assert response.parts[1].args == "{broken"
     assert response.usage.input_tokens == 4 and response.usage.output_tokens == 2
     assert from_openai_message({"content": "x"}, None, "test").provider_details == {"usage_reported": False}
+
+
+def test_retry_prompt_part_still_supported():
+    # Deprecated in 2.79 (construction warns); support is kept for old serialized histories.
+    with pytest.warns(PydanticAIDeprecationWarning):
+        messages = [
+            ModelRequest(
+                [
+                    RetryPromptPart("bad args", tool_name="lookup", tool_call_id="c2"),
+                    RetryPromptPart("again"),
+                ]
+            )
+        ]
+    wire = to_openai_messages(messages, ModelRequestParameters())
+    assert wire[0]["role"] == "tool" and wire[0]["tool_call_id"] == "c2"
+    assert wire[1]["role"] == "user"
 
 
 def test_non_text_rejected():

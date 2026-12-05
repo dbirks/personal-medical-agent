@@ -27,6 +27,19 @@ h3 {
   line-height: 1.25;
 }
 
+/* Dense app typography: only the page title (PageHeader h1) is large. */
+h2 {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  margin-bottom: var(--sp-2);
+}
+
+h3 {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  margin: var(--sp-2) 0 var(--sp-1);
+}
+
 p {
   margin: 0;
 }

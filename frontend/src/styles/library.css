@@ -1,0 +1,5 @@
+.source-content { max-height: 480px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-sm); }
+.library-table { width: 100%; border-collapse: collapse; }
+.library-table th, .library-table td { text-align: left; padding: var(--sp-2); border-bottom: 1px solid var(--border); }
+.library-scroll { overflow-x: auto; }
+.library-limitations { border-left: 4px solid var(--warn); padding: var(--sp-3); color: var(--text-muted); }

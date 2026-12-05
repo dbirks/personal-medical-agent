@@ -48,13 +48,13 @@ def to_openai_messages(messages: list[ModelMessage], params: ModelRequestParamet
                         content = part.content
                     result.append({"role": "user", "content": content})
                 elif isinstance(part, ToolReturnPart):
-                    result.append(
-                        {
-                            "role": "tool",
-                            "tool_call_id": part.tool_call_id,
-                            "content": part.model_response_str(),
-                        }
-                    )
+                    if part.outcome == "retried":
+                        # 2.79 retry channel: the call's return carries the error; prefix it so the
+                        # model sees a failure, not a plain result.
+                        content = f"Error: {part.model_response_str(wrap_if_error=False)}"
+                    else:
+                        content = part.model_response_str()
+                    result.append({"role": "tool", "tool_call_id": part.tool_call_id, "content": content})
                 elif isinstance(part, RetryFeedbackPart):
                     result.append({"role": "user", "content": part.model_response()})
                 elif isinstance(part, RetryPromptPart):

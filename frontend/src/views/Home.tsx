@@ -1,18 +1,16 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { words } from '../api/evidence'
+import { useCurrentWorkspace } from '../api/investigations'
+import { getProfile, type Profile } from '../api/profile'
 import EmptyState from '../components/EmptyState'
 import PageHeader from '../components/PageHeader'
-
-export default function Home() {
-  return (
-    <>
-      <PageHeader title="Home" description="Profile, coverage, recent changes and active research" />
-      <EmptyState
-        title="No workspace data yet"
-        hint={
-          <>
-            Import the synthetic fixtures with <code>health-research demo</code>.
-          </>
-        }
-      />
-    </>
-  )
-}
+import ProfileSection from '../components/ProfileSection'
+import RelativeTime from '../components/RelativeTime'
+import StatTile from '../components/StatTile'
+import '../styles/library.css'
+function coverageLabel(coverage: unknown): string { const rows = Array.isArray(coverage) ? coverage : coverage && typeof coverage === 'object' ? Object.values(coverage) : []; let complete = 0, partial = 0; for(const row of rows) {const value = typeof row === 'string' ? row : row && typeof row === 'object' ? (row as {status?: string; completeness?: string}).status ?? (row as {completeness?: string}).completeness : ''; if(value === 'complete') complete++; if(value === 'partial') partial++} return `${complete} complete / ${partial} partial` }
+export default function Home() {const {workspaceId, loading, missing, error: workspaceError} = useCurrentWorkspace(); const [data, setData] = useState<Profile>(); const [error, setError] = useState('')
+ useEffect(() => {let active = true; if(workspaceId) getProfile(workspaceId).then(d => {if(active) setData(d)}, e => {if(active) setError(String(e))}); return () => {active = false}}, [workspaceId])
+ const sections = Object.entries(data?.sections ?? {}); const stale = sections.flatMap(([,items]) => items).filter(item => item.staleness === 'stale').length; const active = data?.active_investigations ? Object.values(data.active_investigations.counts).reduce((a,b) => a+b,0) : 0
+ return <><PageHeader title="Home"/>{(error || workspaceError) && <p className="error-box" role="alert">{error || workspaceError?.message}</p>}{loading && <p>Loading…</p>}{missing && <EmptyState title="No workspace data yet" hint={<>Run <code>health-research demo</code> to explore the demo.</>}/ >}{data && <div className="stack"><div className="stat-grid"><StatTile label="Records coverage" value={coverageLabel(data.coverage)}/><StatTile label="Active investigations" value={active}/><StatTile label="Open questions" value={data.open_questions}/><StatTile label="Stale items" value={stale}/></div>{sections.filter(([,items]) => items.length).map(([title,items]) => <ProfileSection key={title} title={title} items={items}/>)}{!sections.some(([,items]) => items.length) && !data.recent_changes.length && <EmptyState title="No workspace data yet" hint="Run health-research demo to explore the demo."/>}{data.active_investigations.top.length > 0 && <section className="panel"><h2>Active investigations</h2><ul>{data.active_investigations.top.map(item => <li key={item.id}><Link to={`/investigations/${encodeURIComponent(item.id)}`}>{item.question}</Link></li>)}</ul></section>}<section className="panel"><h2>Recent changes</h2>{data.recent_changes.length ? <ul>{data.recent_changes.map(change => <li key={change.seq}>{words(change.topic)} · <RelativeTime value={change.created_at}/></li>)}</ul> : <p>No recent changes</p>}</section>{data.limitations.length > 0 && <div className="library-limitations"><h2>Limitations</h2><ul>{data.limitations.map((value,i) => <li key={i}>{value}</li>)}</ul></div>}<p>Hypotheses under research: {data.hypotheses_detail_count} (see <Link to="/investigations">Investigations</Link>)</p></div>}</> }

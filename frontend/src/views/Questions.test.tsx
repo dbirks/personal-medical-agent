@@ -1,0 +1,5 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { expect, it, vi } from 'vitest'
+import Questions from './Questions'
+it('renders and submits an attributed answer', async () => {const fetcher = vi.fn(async (url: string, init?: RequestInit) => new Response(JSON.stringify(url.endsWith('/workspaces') ? {items:[{id:'w'}]} : init?.method === 'POST' ? {resumed_job_ids:['j']} : [{id:'q',question:'Fixture question?',motivation:'Reason',investigation_ids:['i']}]))); globalThis.fetch = fetcher as typeof fetch; render(<MemoryRouter><Questions/></MemoryRouter>); expect(await screen.findByText('Fixture question?')).toBeInTheDocument(); fireEvent.change(screen.getByLabelText('Answer'), {target:{value:'Fixture answer'}}); fireEvent.click(screen.getByText('Submit answer')); expect(await screen.findByText('Answer saved as attributed evidence; resumed 1 investigations')).toBeInTheDocument(); await waitFor(() => expect(fetcher).toHaveBeenCalledWith('/api/v1/questions/q/answer', expect.objectContaining({method:'POST',body:JSON.stringify({text:'Fixture answer'})})))})
