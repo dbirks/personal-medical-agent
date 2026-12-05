@@ -72,6 +72,14 @@ def edges(reader, rels, node_id=None):
     return result
 
 
+class RootEvidence(list):
+    """Root records with a truncation flag when traversal reaches its bound."""
+
+    def __init__(self, items, *, truncated):
+        super().__init__(items)
+        self.truncated = truncated
+
+
 class KnowledgeQueries:
     def __init__(self, graph):
         self.graph = graph
@@ -181,12 +189,14 @@ class KnowledgeQueries:
             "dependency": DEPENDENCY_RELS,
             "argument": ARGUMENT_RELS,
         }[mode]
+        limit = min(max(limit, 0), 200)
+        depth = min(max(depth, 0), 3)
         queue = deque([(id, 0)])
         seen = {id}
         found = []
-        while queue and len(found) < min(max(limit, 0), 200):
+        while queue and len(found) < limit:
             current, level = queue.popleft()
-            if level >= min(max(depth, 0), 10):
+            if level >= depth:
                 continue
             for edge in edges(self.graph, allowed, current):
                 if edge not in found:
@@ -209,7 +219,7 @@ class KnowledgeQueries:
         seen = set()
         roots = {}
         allowed = {RelType.EXTRACTED_FROM, RelType.DERIVED_FROM, RelType.ASSERTS, RelType.HAS_BACKING}
-        while queue and len(seen) < 1000:
+        while queue and len(seen) < 32:
             current, path = queue.popleft()
             if current in seen:
                 continue
@@ -236,7 +246,7 @@ class KnowledgeQueries:
                     "external_ids": json.loads(value.get("external_ids_json") or "{}"),
                 }
             queue.extend((n, [*path, n]) for n in links if n not in seen)
-        return list(roots.values())
+        return RootEvidence(list(roots.values()), truncated=bool(queue))
 
     def independent_roots(self, claim_version_id):
         roots = self.root_evidence(claim_version_id)

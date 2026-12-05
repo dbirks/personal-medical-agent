@@ -45,13 +45,14 @@ class KnowledgeService(KnowledgeQueries):
 
     def validate(self, changeset, *, current_generation):
         errors = validate_citations(changeset, self.citations) + validate_references(self.graph, changeset)
-        if errors:
+        failures = [e for e in errors if not e.code.startswith("warn:")]
+        if failures:
             return ChangesetResult(status="invalid", operation_id=changeset.operation_id, errors=errors)
         stale, conflicts = validate_concurrency(self.graph, changeset, current_generation)
         return ChangesetResult(
             status="stale_input" if stale else "conflict" if conflicts else "accepted",
             operation_id=changeset.operation_id,
-            errors=stale or conflicts,
+            errors=stale or conflicts or errors,
         )
 
     def commit(self, changeset, *, current_generation, author):
@@ -71,9 +72,10 @@ class KnowledgeService(KnowledgeQueries):
                 return ChangesetResult.model_validate_json(receipt["result_json"])
             errors = validate_citations(changeset, self.citations) + validate_references(reader, changeset)
             stale, conflicts = validate_concurrency(reader, changeset, current_generation)
-            if errors or stale or conflicts:
+            failures = [e for e in errors if not e.code.startswith("warn:")]
+            if failures or stale or conflicts:
                 return ChangesetResult(
-                    status="invalid" if errors else "stale_input" if stale else "conflict",
+                    status="invalid" if failures else "stale_input" if stale else "conflict",
                     operation_id=op,
                     errors=errors or stale or conflicts,
                 )
@@ -394,6 +396,7 @@ class KnowledgeService(KnowledgeQueries):
                 id_map=id_map,
                 accepted_version_ids=[v for k, v in versions.items() if types.get(k) != "Assertion"],
                 revision_id=revision_id,
+                errors=errors,  # Accepted results carry citation warnings as warn: codes.
             )
             _create(
                 tx,

@@ -48,8 +48,7 @@ def validate_citations(changeset: KnowledgeChangeset, citations: CitationVerifie
         for code in citations.verify(
             citation, workspace_id=changeset.workspace_id, investigation_id=changeset.investigation_id
         ):
-            if not code.startswith("warn:"):
-                errors.append(FieldError(path=path, code=code, message=code.replace("_", " ")))
+            errors.append(FieldError(path=path, code=code, message=code.replace("_", " ")))
     return errors
 
 
@@ -126,7 +125,15 @@ def validate_references(graph, changeset):
         obj = None
         if not typ:
             typ, obj = node(graph, ref)
-        if not typ or (obj and obj.get("workspace_id") not in (changeset.workspace_id, "public")):
+        public_general = (
+            obj
+            and obj.get("workspace_id") == "public"
+            and (
+                (typ == "EvidenceVersion" and obj.get("kind") == "publication")
+                or (typ in {"Claim", "ClaimVersion"} and obj.get("scope") == "general")
+            )
+        )
+        if not typ or (obj and obj.get("workspace_id") != changeset.workspace_id and not public_general):
             errors.append(
                 FieldError(
                     path=path, code="unknown_reference", message="Reference is missing or outside workspace"
@@ -139,6 +146,21 @@ def validate_references(graph, changeset):
             )
             return None
         return typ
+
+    for i, proposal in enumerate(payload.revise_claims):
+        typ, obj = node(graph, proposal.claim_id)
+        if (
+            typ == "Claim"
+            and obj.get("workspace_id") == changeset.workspace_id
+            and obj.get("lifecycle") in {"merged", "withdrawn"}
+        ):
+            errors.append(
+                FieldError(
+                    path=f"payload.revise_claims.{i}.claim_id",
+                    code="inactive_claim",
+                    message="Cannot revise a merged or withdrawn claim",
+                )
+            )
 
     for i, p in enumerate(payload.create_claims):
         for j, ref in enumerate(p.supporting_assertion_refs):
@@ -205,7 +227,9 @@ def validate_references(graph, changeset):
             if (aa, bb) not in REL_ENDPOINTS[p.rel_type]:
                 errors.append(
                     FieldError(
-                        path=path, code="endpoint_type", message="Relationship endpoint types are invalid"
+                        path=path,
+                        code="endpoint_type",
+                        message=f"Invalid endpoint types ({a}, {b}); allowed pairs: {sorted(REL_ENDPOINTS[p.rel_type])}",
                     )
                 )
         if p.rel_type in PROVENANCE_RELS:
