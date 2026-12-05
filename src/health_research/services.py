@@ -177,7 +177,7 @@ def _build_literature(services: Services):
 def _build_broker(services: Services):
     """The single inference broker (spec §10.2). Live mode never falls back to anything else."""
     from health_research.inference.broker import InferenceBroker
-    from health_research.inference.fake import FakeTransport
+    from health_research.inference.demo_policy import demo_transport
     from health_research.inference.openai_compat import OpenAICompatTransport
 
     s = services.settings
@@ -189,7 +189,7 @@ def _build_broker(services: Services):
             s.model_base_url, s.model_name, api_key=key, timeout_s=s.model_timeout_s
         )
     else:
-        transport = FakeTransport()
+        transport = demo_transport()
     broker = InferenceBroker(services.db, transport, s.inference_concurrency, timeout_s=s.model_timeout_s)
     broker.recover_on_startup()
     return broker
