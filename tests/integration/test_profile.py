@@ -10,6 +10,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from health_research.api.routes_knowledge import router as knowledge_router
 from health_research.api.routes_profile import CatalogLookup
 from health_research.api.routes_profile import router as profile_router
 from health_research.domain.common import Locator
@@ -124,6 +125,39 @@ def publish(knowledge, refs, statement, kind="documented_fact", assertion_cites=
     return result.id_map["lc"]
 
 
+def publish_unsupported_interpretation(knowledge):
+    """Publish an interpretation with no citations and no supporting assertions (always provisional)."""
+    n = next(_counter)
+    changeset = KnowledgeChangeset(
+        operation_id=f"op-profile-interpretation-{n}",
+        investigation_id="inv",
+        workspace_id=WS,
+        expected_patient_generation=1,
+        payload={
+            "rationale": "fixture",
+            "create_claims": [
+                {
+                    "local_id": "lc",
+                    "statement": "Interpretation: the fictional symptom pattern may relate to sleep (fictional)",
+                    "kind": "interpretation",
+                    "subject": "patient",
+                    "scope": "personal",
+                    "polarity": "uncertain",
+                    "experiencer": "patient",
+                    "temporal_status": "current",
+                    "assessment": "unexamined",
+                    "assessment_reason": "Fixture: no evidence read yet",
+                    "evidence_citations": [],
+                    "supporting_assertion_refs": [],
+                }
+            ],
+        },
+    )
+    result = knowledge.commit(changeset, current_generation=1, author="fixture")
+    assert result.status == "accepted", result
+    return result.id_map["lc"]
+
+
 def fhir_ref(real, resource_type, rid):
     """Issue a citation for a FHIR source carrying a resource_type external identifier."""
     source = real.catalog.upsert_source(
@@ -176,6 +210,7 @@ def _app(real):
         db=real.db, extras={"knowledge": real.knowledge, "events": real.events}
     )
     app.include_router(profile_router)
+    app.include_router(knowledge_router)
     return TestClient(app)
 
 
@@ -221,6 +256,7 @@ def test_sections_assignment(real):
     assert [item.claim_id for item in profile.allergies] == [allergy]
     assert [item.claim_id for item in profile.results] == [lab]
     assert profile.hypotheses_detail_count == 1
+    assert profile.provisional_count == 1
     all_ids = {
         item.claim_id
         for name in (
@@ -302,6 +338,7 @@ def test_api_profile_shape(real):
         "immunizations",
         "other",
         "hypotheses_detail_count",
+        "provisional_count",
         "coverage",
         "recent_changes",
         "active_investigations",
@@ -323,6 +360,33 @@ def _assert_no_confidence_keys(value, path="$"):
     elif isinstance(value, list):
         for i, child in enumerate(value):
             _assert_no_confidence_keys(child, f"{path}[{i}]")
+
+
+def test_provisional_interpretation_excluded_from_sections_and_counted(real):
+    unsupported = publish_unsupported_interpretation(real.knowledge)
+    supported = publish(
+        real.knowledge,
+        real.refs,
+        "Interpretation: fictional symptoms cluster after the fictional prescription",
+        kind="interpretation",
+        claim_cites=[real.refs[1]],
+    )
+    profile = projection(real).build(WS)
+    sectioned = {item.claim_id for name in SECTION_NAMES for item in getattr(profile, name)}
+    assert unsupported not in sectioned  # unsupported interpretation never enters personal sections
+    assert supported in sectioned  # supported interpretation is treated as a normal claim
+    assert profile.provisional_count == 1
+    assert profile.hypotheses_detail_count == 0
+
+
+def test_knowledge_list_item_has_provisional_flag(real):
+    unsupported = publish_unsupported_interpretation(real.knowledge)
+    documented = publish(real.knowledge, real.refs, "Documented allergy to penicillin (fictional)")
+    response = _app(real).get(f"/workspaces/{WS}/knowledge/search")
+    assert response.status_code == 200
+    by_id = {item["id"]: item for item in response.json()["items"]}
+    assert by_id[unsupported]["provisional"] is True
+    assert by_id[documented]["provisional"] is False
 
 
 def test_no_numeric_confidence_fields(real):

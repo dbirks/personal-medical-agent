@@ -259,6 +259,24 @@ class ClaimVersionInput(Strict):
                     }
                 ],
             )
+        if (
+            self.kind in {ClaimKind.INTERPRETATION, ClaimKind.PREDICTION}
+            and not (self.evidence_citations or self.supporting_assertion_refs)
+            and self.assessment != Assessment.UNEXAMINED
+        ):
+            raise ValidationError.from_exception_data(
+                type(self).__name__,
+                [
+                    {
+                        "type": "value_error",
+                        "loc": ("assessment",),
+                        "input": self.assessment,
+                        "ctx": {
+                            "error": ValueError("unsupported interpretation/prediction must stay unexamined")
+                        },
+                    }
+                ],
+            )
         if self.kind in {ClaimKind.HYPOTHESIS, ClaimKind.ASSUMPTION} and not (
             self.motivation and self.motivation.strip()
         ):
@@ -467,6 +485,28 @@ class ClaimView(Strict):
     staleness: Staleness
     current: ClaimVersionView
     version_count: int
+    provisional: bool = False
+
+
+# Spec §8: generated statements are provisional unless supported. Hypotheses, assumptions and
+# predictions are always provisional; an interpretation is provisional until it gains support.
+PROVISIONAL_KINDS = frozenset(
+    {
+        ClaimKind.HYPOTHESIS,
+        ClaimKind.ASSUMPTION,
+        ClaimKind.PREDICTION,
+        ClaimKind.INTERPRETATION,
+    }
+)
+
+
+def is_provisional(kind: ClaimKind, version: ClaimVersionInput | ClaimVersionView) -> bool:
+    """Whether a claim version must stay visibly provisional in the UI and profile."""
+    if kind not in PROVISIONAL_KINDS:
+        return False
+    if kind is ClaimKind.INTERPRETATION:
+        return not (version.evidence_citations or version.supporting_assertion_refs)
+    return True
 
 
 class ArgumentVersionView(ArgumentInput):

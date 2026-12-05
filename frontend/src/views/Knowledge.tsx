@@ -37,7 +37,7 @@ export default function Knowledge() {
       {missing && <p>No workspace available.</p>}
       {error && <p role="alert" className="error-box">{error}</p>}
       {workspaceId && !items.length && !error && <p>No published knowledge yet</p>}
-      <ul className="knowledge-list">{items.map(c => <li key={c.id}><Link to={`/knowledge/${c.id}`}>{c.current.statement}</Link><div className="knowledge-pills"><StatusPill tone={c.kind === 'hypothesis' ? 'stale' : 'neutral'}>{label(c.kind)}</StatusPill> <StatusPill>{label(c.current.assessment)}</StatusPill> {['stale', 'under_review'].includes(c.staleness) && <StatusPill tone="stale">{label(c.staleness)}</StatusPill>} {c.lifecycle !== 'active' && <StatusPill>{label(c.lifecycle)}</StatusPill>} <span>{c.version_count} {c.version_count === 1 ? 'version' : 'versions'}</span></div>{c.kind === 'hypothesis' && <small>Hypothesis — not an established finding</small>}</li>)}</ul>
+      <ul className="knowledge-list">{items.map(c => <li key={c.id}><Link to={`/knowledge/${c.id}`}>{c.current.statement}</Link><div className="knowledge-pills"><StatusPill tone={c.provisional ? 'stale' : 'neutral'}>{label(c.kind)}</StatusPill> <StatusPill>{label(c.current.assessment)}</StatusPill> {['stale', 'under_review'].includes(c.staleness) && <StatusPill tone="stale">{label(c.staleness)}</StatusPill>} {c.lifecycle !== 'active' && <StatusPill>{label(c.lifecycle)}</StatusPill>} <span>{c.version_count} {c.version_count === 1 ? 'version' : 'versions'}</span></div>{c.provisional && <small>{label(c.kind)} — provisional, not an established finding</small>}</li>)}</ul>
     </div>
   </>
 }

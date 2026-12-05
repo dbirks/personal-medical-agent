@@ -34,6 +34,25 @@ it('shows the full statement in the overview and on the title tooltip', async ()
   expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
 })
 
+it('shows the provisional caption and stale-tone kind pill for a provisional interpretation', async () => {
+  const fetcher = vi.fn(async (url) => { const data = String(url).endsWith('/workspaces') ? { items: [{ id: 'ws' }] } : { type: 'claim', claim: { id: 'c', kind: 'interpretation', provisional: true, staleness: 'current', lifecycle: 'active', current: { ...version, kind: 'interpretation', statement: 'Fictional interpretation' }, version_count: 1 }, versions: [] }; return { ok: true, status: 200, text: async () => JSON.stringify(data) } })
+  globalThis.fetch = fetcher as unknown as typeof fetch
+  render(<MemoryRouter initialEntries={['/knowledge/c']}><Routes><Route path="/knowledge/:id" element={<KnowledgeDetail />} /></Routes></MemoryRouter>)
+  expect(await screen.findByRole('heading', { name: 'Fictional interpretation' })).toBeInTheDocument()
+  expect(screen.getByText('Interpretation — provisional, not an established finding')).toBeInTheDocument()
+  const pill = screen.getByText('Interpretation')
+  expect(pill).toHaveClass('pill', 'pill--stale')
+})
+
+it('shows no provisional caption for a documented fact', async () => {
+  const fetcher = vi.fn(async (url) => { const data = String(url).endsWith('/workspaces') ? { items: [{ id: 'ws' }] } : { type: 'claim', claim: { id: 'c', kind: 'documented_fact', provisional: false, staleness: 'current', lifecycle: 'active', current: { ...version, kind: 'documented_fact', statement: 'Fictional documented fact' }, version_count: 1 }, versions: [] }; return { ok: true, status: 200, text: async () => JSON.stringify(data) } })
+  globalThis.fetch = fetcher as unknown as typeof fetch
+  render(<MemoryRouter initialEntries={['/knowledge/c']}><Routes><Route path="/knowledge/:id" element={<KnowledgeDetail />} /></Routes></MemoryRouter>)
+  expect(await screen.findByRole('heading', { name: 'Fictional documented fact' })).toBeInTheDocument()
+  expect(screen.queryByText(/provisional, not an established finding/)).not.toBeInTheDocument()
+  expect(screen.getByText('Documented fact')).toHaveClass('pill', 'pill--neutral')
+})
+
 it('labels the tablist and wires the active tabpanel to the selected tab', async () => {
   setup()
   await screen.findByRole('heading', { name: 'Fictional claim' })

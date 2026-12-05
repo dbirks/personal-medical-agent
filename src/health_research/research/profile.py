@@ -14,7 +14,7 @@ from typing import Any, Protocol
 from pydantic import Field
 
 from health_research.domain.common import Page, Strict
-from health_research.domain.knowledge import ClaimKind, ClaimView
+from health_research.domain.knowledge import ClaimKind, ClaimView, is_provisional
 from health_research.ids import utcnow_iso
 
 PROFILE_LIMITATION = (
@@ -168,6 +168,7 @@ class Profile(Strict):
     general_knowledge: list[ProfileItem] = Field(default_factory=list)
     general_knowledge_count: int = 0
     hypotheses_detail_count: int = 0
+    provisional_count: int = 0
     coverage: Any | None = None
     recent_changes: list[RecentChange] = Field(default_factory=list)
     active_investigations: ActiveInvestigations = Field(default_factory=ActiveInvestigations)
@@ -197,9 +198,12 @@ class ProfileProjection:
         sections: dict[str, list[ProfileItem]] = {name: [] for name in SECTION_ORDER}
         general: list[ProfileItem] = []
         hypotheses = 0
+        provisional = 0
         for claim in self._active_claims(workspace_id):
             if claim.kind == ClaimKind.HYPOTHESIS:
                 hypotheses += 1
+            if is_provisional(claim.kind, claim.current):
+                provisional += 1
                 continue
             roots = self._knowledge.root_evidence(claim.current.id)
             if claim.kind == ClaimKind.GENERAL_MEDICAL:
@@ -225,6 +229,7 @@ class ProfileProjection:
             general_knowledge=general[:GENERAL_KNOWLEDGE_LIMIT],
             general_knowledge_count=len(general),
             hypotheses_detail_count=hypotheses,
+            provisional_count=provisional,
             coverage=coverage,
             recent_changes=self._recent_changes(workspace_id),
             active_investigations=self._active_investigations(workspace_id),

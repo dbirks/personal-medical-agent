@@ -44,6 +44,14 @@ it('renders the general knowledge panel collapsed', async () => {
   expect(details?.open).toBe(true)
 })
 
+it('shows the provisional items line linking to Knowledge and Investigations', async () => {
+  mockProfile({ provisional_count: 3, hypotheses_detail_count: 2 })
+  render(<MemoryRouter><Home/></MemoryRouter>)
+  expect(await screen.findByText(t => t.startsWith('Provisional items (hypotheses, assumptions, predictions, unsupported interpretations): 3'))).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Knowledge' })).toHaveAttribute('href', '/knowledge')
+  expect(screen.getByRole('link', { name: 'Investigations' })).toHaveAttribute('href', '/investigations')
+})
+
 it('renders recent change labels, not raw topics', async () => {
   mockProfile({
     recent_changes: [

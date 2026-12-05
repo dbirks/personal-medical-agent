@@ -156,7 +156,11 @@ class FakeKnowledge:
                 polarity=Polarity.AFFIRMED,
                 experiencer=Experiencer.PATIENT,
                 temporal_status=TemporalStatus.CURRENT,
-                assessment=Assessment.PROVISIONALLY_SUPPORTED,
+                assessment=(
+                    Assessment.PROVISIONALLY_SUPPORTED
+                    if kind == ClaimKind.DOCUMENTED_FACT
+                    else Assessment.UNEXAMINED
+                ),
                 assessment_reason="Seeded fixture",
                 supporting_assertion_refs=["ast_seed"] if kind == ClaimKind.DOCUMENTED_FACT else [],
                 motivation="Seeded hypothesis"

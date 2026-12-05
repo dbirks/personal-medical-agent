@@ -15,6 +15,7 @@ from health_research.api.routes_investigations import (
     _require_workspace_generation,
 )
 from health_research.domain.common import CitationRef, Strict
+from health_research.domain.knowledge import is_provisional
 from health_research.domain.research import PriorityClass, ResearchObjective
 from health_research.evidence.passages import LocatorError, resolve_locator
 from health_research.knowledge.queries import node
@@ -45,7 +46,7 @@ def search(
     limit: int = Query(20, ge=1, le=100),
 ):
     _require_workspace_generation(request.app.state.services, workspace_id)
-    return request.app.state.services.extras["knowledge"].search(
+    page = request.app.state.services.extras["knowledge"].search(
         workspace_id,
         text=text,
         kinds=kinds.split(",") if kinds else None,
@@ -54,6 +55,9 @@ def search(
         cursor=cursor,
         limit=limit,
     )
+    for claim in page.items:
+        claim.provisional = is_provisional(claim.kind, claim.current)
+    return page
 
 
 def _citation_item(services, workspace_id: str, citation: CitationRef) -> dict:
@@ -129,13 +133,15 @@ def _citations_on_path(knowledge, path):
 def detail(request: Request, ident: str, workspace_id: str):
     knowledge, label, value = _object(request, ident, workspace_id)
     if label == "Claim":
+        claim = knowledge.get_claim(ident)
+        claim.provisional = is_provisional(claim.kind, claim.current)
         return {
             "type": "claim",
-            "claim": knowledge.get_claim(ident),
+            "claim": claim,
             "versions": knowledge.claim_history(ident),
             "citation_details": [
                 _citation_item(request.app.state.services, workspace_id, c)
-                for c in knowledge.get_claim(ident).current.evidence_citations
+                for c in claim.current.evidence_citations
             ],
         }
     if label == "Argument":
