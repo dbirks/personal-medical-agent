@@ -7,14 +7,14 @@ Living status of milestones, acceptance tests and blockers. Updated every wave.
 | Milestone | State | Notes |
 |---|---|---|
 | Phase 0 spikes | in progress | S0-A/B/C pass; S0-A live blocked (no endpoint); S0-D, S0-F in progress; S0-E via fixtures |
-| M1 Foundation | in progress | uv app + UI shell, SQLite migrations, graph, vault, broker, jobs, CI; Docker build pending verification |
-| M2 Records | in progress | fixtures, reader, SMART client done; importer in progress |
-| M3 Knowledge | in progress | contracts, service, citations done; hardening + publication intents in progress |
-| M4 Directed research | in progress | BrokeredModel, literature providers done; harness in progress |
-| M5 Analyses/revision | not started | |
-| M6 Autonomous discovery | not started | |
-| M7 Personal connection | not started | |
-| M8 Refine/demo | not started | |
+| M1 Foundation | done | uv app + UI shell, SQLite migrations, graph, vault, broker, jobs, CI, Docker image (built + smoke-tested; CI job) |
+| M2 Records | done (fixtures) | fixtures, reader, SMART client, idempotent importer, timeline, `import-fhir` CLI; Synthea generation verified |
+| M3 Knowledge | done | contracts, service, citations, identity/consolidation, cross-store publication + reconciliation, explorer UI |
+| M4 Directed research | done (fake model) | BrokeredModel, harness + tools, literature (fixture/offline default), demo policy; live model blocked |
+| M5 Analyses/revision | done | isolated run_python (ADR-0005), evidence triggers, review, stale-generation restart |
+| M6 Autonomous discovery | done (fake model) | initial discovery objectives, auto_discovery pause, notification restraint |
+| M7 Personal connection | blocked | SMART client implemented against fixtures; needs owner provider registration (see Blockers) |
+| M8 Refine/demo | in progress | e2e flow done; §19.4 demo, safe mode, README in progress |
 
 ## Acceptance tests (spec §19.3)
 
@@ -23,35 +23,35 @@ Run one with `uv run pytest -k aNN`.
 | Test | Name | State | Location / blocker |
 |---|---|---|---|
 | A01 | offline startup | pending | |
-| A02 | exact import identity | pending | |
-| A03 | provider scope | pending | |
-| A04 | pagination/coverage | pending | |
-| A05 | temporal qualifiers | pending | |
+| A02 | exact import identity | implemented | tests/integration/test_fhir_import.py::test_a02_*; tests/unit/test_catalog.py |
+| A03 | provider scope | implemented | tests/integration/test_fhir_import.py::test_a03_*; tests/unit/test_fhir_reader.py |
+| A04 | pagination/coverage | implemented | tests/integration/test_fhir_import.py::test_a04_*; tests/unit/test_fhir_client.py |
+| A05 | temporal qualifiers | implemented | tests/integration/test_a05_temporal_qualifiers.py |
 | A06 | citation lock | implemented | tests/unit/test_citations.py::test_a06_citation_lock; tests/integration/test_knowledge_service.py::test_a06_unissued |
 | A07 | derivation | implemented | tests/integration/test_knowledge_service.py::test_a07_derivation |
-| A08 | semantic identity | pending | |
+| A08 | semantic identity | implemented | tests/integration/test_a08_semantic_identity.py (knowledge/identity.py) |
 | A09 | graph structure | implemented | tests/integration/test_knowledge_service.py::test_a09_graph_structure |
-| A10 | correction | implemented | tests/integration/test_knowledge_service.py::test_a10_correction (graph core; import-triggered review pending) |
-| A11 | new event vs correction | pending | |
-| A12 | new paper | pending | |
+| A10 | correction | implemented | tests/integration/test_a10_correction_via_import.py (import → invalidation → one review); test_knowledge_service.py::test_a10_correction. Review-run revision with demo model: xfail pending demo-scenario |
+| A11 | new event vs correction | implemented | tests/integration/test_fhir_import.py::test_a11_* |
+| A12 | new paper | implemented | tests/integration/test_a12_new_paper.py; test_revision_workflows.py |
 | A13 | study duplicates | implemented | tests/integration/test_knowledge_service.py::test_a13_study_duplicates |
-| A14 | retraction | pending | |
-| A15 | stale input | pending | |
-| A16 | idempotent commit | pending | |
+| A14 | retraction | implemented | tests/integration/test_revision_workflows.py::test_a14_* |
+| A15 | stale input | implemented | tests/integration/test_a15_stale_input.py; test_publication.py::test_a15_* |
+| A16 | idempotent commit | implemented | tests/integration/test_publication.py::test_a16_* |
 | A17 | broker concurrency | implemented | tests/unit/test_inference_broker.py::test_a17_broker_concurrency |
 | A18 | fairness | implemented | tests/unit/test_inference_broker.py::test_a18_fairness |
 | A19 | deferred child | implemented | tests/unit/test_jobs.py::test_a19_deferred_child |
-| A20 | restart pending | pending | |
+| A20 | restart pending | implemented | tests/unit/test_tool_effects.py::test_a20_* (effect reconciliation); broker recover_on_startup |
 | A21 | cancel | implemented | tests/unit/test_jobs.py::test_a21_cancel_tree; tests/unit/test_investigations.py::test_a21_cancel_tree |
-| A22 | no progress | pending | |
-| A23 | independence | pending | |
+| A22 | no progress | implemented | tests/integration/test_research_harness.py::test_a22_* |
+| A23 | independence | implemented | tests/integration/test_research_harness.py::test_a23_* |
 | A24 | analysis isolation | implemented | tests/integration/test_a24_analysis_isolation.py, ADR-0005 |
-| A25 | answer inbox | pending | |
-| A26 | notification restraint | pending | |
+| A25 | answer inbox | implemented | tests/unit/test_api_questions.py; test_research_harness.py::test_a25_* |
+| A26 | notification restraint | implemented | tests/integration/test_revision_workflows.py::test_a26_* |
 | A27 | trace/UI | pending | |
-| A28 | backup/restore | pending | |
+| A28 | backup/restore | implemented | tests/integration/test_backup.py; docs/runbooks/backup-restore.md |
 | A29 | privacy | implemented | tests/unit/test_literature_privacy.py (outbound query guard); tests/unit/test_executions.py (trace redaction) |
-| A30 | non-diagnosis | pending | |
+| A30 | non-diagnosis | implemented | tests/integration/test_research_harness.py::test_a30_* |
 
 ## Blockers
 
