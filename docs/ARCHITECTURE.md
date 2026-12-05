@@ -162,3 +162,14 @@ No caller outside `knowledge/` composes Cypher.
   base `/api/v1`. Vite dev server proxies `/api` to `http://127.0.0.1:8765`.
 - Design tokens in `frontend/src/styles/tokens.css` (see the UI brief); calm, dense, no percentages for
   qualitative judgments; conspicuous **SYNTHETIC WORKSPACE** banner when workspace kind is synthetic.
+
+## API response notes (extensions)
+
+- Knowledge provenance (`GET /api/v1/workspaces/{w}/knowledge/{id}/provenance` and claim detail roots): each root has
+  `path_labels: string[]` (human labels for the derivation path; ids only in tooltips) and
+  `citations: (CitationRef & {source_label, status, excerpt})[]` — `excerpt` is ≤ 240 chars of the cited span of the
+  *extracted* text (document note text, or a compact summary for structured resources), rendered as text only.
+- Investigation trace: execution records carry `parent_execution_id`, `input_refs`, `output_refs`; the UI builds the
+  research tree from parent links (agent runs → tool calls / model requests / analyses).
+- `GET /api/v1/ready`: adds `safe_mode {active, reason, recovery[], entered_at}` and `analysis_runner {enabled, reason}`.
+- Coverage entries (`timeline.coverage[].types[]`): `errors` is display text or `null`.
