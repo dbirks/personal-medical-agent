@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from health_research.domain.common import Page
 
 
@@ -121,7 +123,7 @@ class Timeline:
                         "status": c["status"],
                         "count": c["count"],
                         "pages": c["pages"],
-                        "errors": c["errors_json"],
+                        "errors": _errors_text(c["errors_json"]),
                     }
                     for c in self.db.query(
                         "SELECT * FROM coverage WHERE import_run_id=? ORDER BY resource_type", (r["id"],)
@@ -147,3 +149,16 @@ class Timeline:
                 "SELECT * FROM documents WHERE workspace_id=? ORDER BY created_at, rowid", (workspace_id,)
             )
         ]
+
+
+def _errors_text(errors_json: str | None) -> str | None:
+    """Coverage errors as display text (``None`` when there were none), matching the UI contract."""
+    if not errors_json:
+        return None
+    try:
+        errors = json.loads(errors_json)
+    except ValueError:
+        return errors_json
+    if isinstance(errors, list):
+        return "; ".join(str(e) for e in errors) or None
+    return str(errors) or None

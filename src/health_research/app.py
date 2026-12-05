@@ -67,4 +67,5 @@ def _mount_frontend(app: FastAPI) -> None:
         candidate = (dist / path).resolve()
         if path and candidate.is_file() and dist.resolve() in candidate.parents:
             return FileResponse(candidate)
-        return FileResponse(dist / "index.html")
+        # The entry document must revalidate so a rebuilt UI is picked up; hashed /assets stay cacheable.
+        return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
