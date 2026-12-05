@@ -37,10 +37,11 @@ To also exercise sandboxed Python chronology analysis (`run_python` via bubblewr
    - The agent searches clinical events, reads Note A, Note B, and the prescription order (issuing tracked `CitationRef` handles with exact locators), optionally executes the chronology script via `run_python`, and publishes an evidence-backed `Claim` (`assessment="contested"`), supporting `Assertion`s, and a formal `Argument`.
    - Investigation outcome is `partially_answered` with an explicit information gap (`unresolved_gap_ids`) noting the conflicting onset dates (`2021-03-05`, `2021-05-15`) and unknown actual medication use, without causal language.
 
-3. **Corrected Note B, Argument Invalidation, Review, and Claim Revision**
+3. **Corrected Note B, Argument Invalidation, Blind Review, Reconciliation, and Claim Revision**
    - Imports `fixtures/scenarios/chronology/corrected` (`DocumentReference/chron-note-b` `versionId: "2"`, `relatesTo: replaces`), marking Note B v1 as `corrected` (`superseded` in graph).
-   - Graph invalidation marks the dependent `Assertion`, `Argument`, and `Claim` as `stale`, and `EvidenceTriggers` queues **exactly one** `independent_review` investigation (`fresh_evidence` policy).
-   - Running the review reads Note A and corrected Note B (`2021-03-05`). A `ClaimRevisionProposal` and `ArgumentRevisionProposal` are published: the claim advances to revision 2 with `assessment="provisionally_supported"` (qualified: onset predates the `2021-04-12` order; actual medication use remains unknown), while revision 1 remains preserved in `claim_history`.
+   - Graph invalidation marks the dependent `Assertion`, `Argument`, and `Claim` as `stale`, and `EvidenceTriggers` queues **exactly one** `independent_review` investigation (`fresh_evidence` policy, withholding prior hypotheses/knowledge proposals).
+   - When the `independent_review` completes after reading Note A and corrected Note B (`2021-03-05`), `ReviewPolicy` automatically enqueues **one** follow-on `consolidation` reconciliation investigation (`informed` policy, `dedupe_key="reconcile:<review_inv_id>"`, parent = the review investigation).
+   - The reconciliation run re-reads the review's active sources (obtaining fresh citation handles), inspects the stale claim and argument, and publishes a `ClaimRevisionProposal` and `ArgumentRevisionProposal` through `propose_knowledge_changes`: the claim advances to revision 2 with `assessment="provisionally_supported"` (qualified: onset predates the `2021-04-12` order; actual medication use remains unknown), while revision 1 remains preserved in `claim_history` and the argument returns to `current`.
 
 4. **Byte-Identical Duplicate Import**
    - Imports `fixtures/scenarios/chronology/duplicate` (`DocumentReference/chron-note-a-dup` in namespace `demo-duplicate`) containing byte-identical Note A attachment bytes.

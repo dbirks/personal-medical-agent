@@ -37,6 +37,7 @@ from health_research.research.context import build_initial_context
 from health_research.research.deps import ResearchDeps
 from health_research.research.guards import NoProgressError
 from health_research.research.prompts import PROMPT_VERSION, TOOL_SCHEMA_VERSION
+from health_research.research.review import ReviewPolicy
 
 _TERMINAL_INV_STATUSES = frozenset(
     {
@@ -525,6 +526,12 @@ class ResearchRunner:
             InvestigationStatus.COMPLETED,
             output.termination_reason,
             outcome=output.outcome,
+        )
+        ReviewPolicy(self).record_outcome(
+            inv,
+            output,
+            knowledge=self.knowledge,
+            events=self.events,
         )
         self.executions.finish(
             agent_exec_id,

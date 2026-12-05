@@ -157,9 +157,6 @@ def test_a10_unrelated_claim_unchanged(case):
     assert svc.extras["knowledge"].get_argument(ids["local:arg1"]).staleness == "current"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="demo policy does not yet publish a revision in review mode (demo-scenario task)"
-)
 async def test_a10_review_job_records_revision(case):
     async with asyncio.timeout(10):
         svc, ws, _, ids = case
@@ -181,6 +178,21 @@ async def test_a10_review_job_records_revision(case):
                     break
                 await asyncio.sleep(0.02)
             assert job.status == "succeeded", job
+
+            rec_inv = svc.db.query_one(
+                "SELECT id FROM investigations WHERE workspace_id=? AND dedupe_key=?",
+                (ws, f"reconcile:{inv['id']}"),
+            )
+            assert rec_inv is not None
+            rec_job_id = svc.db.query_one("SELECT id FROM jobs WHERE investigation_id=?", (rec_inv["id"],))[
+                "id"
+            ]
+            for _ in range(300):
+                rec_job = jobs.get(rec_job_id)
+                if rec_job.status in ("succeeded", "failed", "cancelled"):
+                    break
+                await asyncio.sleep(0.02)
+            assert rec_job.status == "succeeded", rec_job
             assert len(svc.extras["knowledge"].claim_history(ids["local:c0"])) > 1
         finally:
             await pool.stop()

@@ -16,13 +16,8 @@ from health_research.config import Settings
 from health_research.domain.common import Locator, Strict
 from health_research.domain.evidence import SourceStatus
 from health_research.domain.knowledge import (
-    ArgumentInput,
-    ArgumentRelation,
-    ArgumentRevisionProposal,
     Assessment,
     ClaimKind,
-    ClaimRevisionProposal,
-    ClaimVersionInput,
     Experiencer,
     KnowledgeChangeset,
     KnowledgeChangesetPayload,
@@ -80,6 +75,8 @@ class DemoReport(Strict):
     argument_invalidated: bool
     review_investigation_ids: list[str] = Field(default_factory=list)
     review_job_ids: list[str] = Field(default_factory=list)
+    reconciliation_investigation_id: str | None = None
+    reconciliation_job_id: str | None = None
     revised_claim_version_id: str
     revised_claim_assessment: str
     revised_claim_statement: str
@@ -203,115 +200,6 @@ def _find_argument_id(knowledge: Any, claim_id: str) -> str:
     raise LookupError(f"no argument found in revisions for claim {claim_id}")
 
 
-def _publish_chronology_revision(
-    services: Services,
-    *,
-    workspace_id: str,
-    review_inv_id: str,
-    claim_id: str,
-    argument_id: str,
-) -> tuple[str, str]:
-    knowledge = services.extras["knowledge"]
-    citations_reg = services.extras["citations"]
-    coordinator = services.extras["publication"]
-    ws_repo = WorkspaceRepo(services.db)
-
-    claim = knowledge.get_claim(claim_id)
-    argument = knowledge.get_argument(argument_id)
-    review_citations = citations_reg.handles_for_investigation(review_inv_id)
-    if not review_citations:
-        raise RuntimeError(f"review investigation {review_inv_id} produced no citation handles")
-
-    gen = ws_repo.generation(workspace_id)
-    qualified_statement = (
-        "Documented cough symptom onset in early March 2021 (reconciled across Note A and "
-        "corrected Note B) predates the 2021-04-12 Fictionalol prescription order; actual "
-        "medication use remains unknown."
-    )
-    claim_cs = KnowledgeChangeset(
-        operation_id=new_id("op"),
-        investigation_id=review_inv_id,
-        workspace_id=workspace_id,
-        expected_patient_generation=gen,
-        payload=KnowledgeChangesetPayload(
-            rationale="Revise chronology claim following independent review of corrected Note B.",
-            trigger_refs=[claim.current.id],
-            revise_claims=[
-                ClaimRevisionProposal(
-                    claim_id=claim.id,
-                    expected_current_version_id=claim.current.id,
-                    reason="Corrected Note B resolves the May 2021 discrepancy to early March 2021.",
-                    unchanged_aspects=["Prescription order authoredOn 2021-04-12", "Actual use unknown"],
-                    limitations=[
-                        "Prescription order does not establish actual medication intake.",
-                        "Documented records alone do not establish clinical mechanism or relationship.",
-                    ],
-                    new=ClaimVersionInput(
-                        statement=qualified_statement,
-                        kind=claim.kind,
-                        subject=claim.current.subject,
-                        scope=claim.scope,
-                        polarity=claim.current.polarity,
-                        experiencer=claim.current.experiencer,
-                        temporal_status=claim.current.temporal_status,
-                        assessment=Assessment.PROVISIONALLY_SUPPORTED,
-                        assessment_reason=(
-                            "Independent review verified Note A and corrected Note B both place "
-                            "symptom onset in early March 2021 (2021-03-05), prior to the 2021-04-12 "
-                            "order; actual medication use remains unknown."
-                        ),
-                        supporting_assertion_refs=list(claim.current.supporting_assertion_refs),
-                        evidence_citations=review_citations,
-                    ),
-                )
-            ],
-        ),
-    )
-    claim_res = coordinator.publish(claim_cs, author=f"review:{review_inv_id}")
-    if claim_res.status != "accepted":
-        raise RuntimeError(f"failed to publish revised claim: {claim_res.errors}")
-
-    updated_claim = knowledge.get_claim(claim_id)
-    arg_cs = KnowledgeChangeset(
-        operation_id=new_id("op"),
-        investigation_id=review_inv_id,
-        workspace_id=workspace_id,
-        expected_patient_generation=gen,
-        payload=KnowledgeChangesetPayload(
-            rationale="Revise supporting argument for updated chronology claim version.",
-            revise_arguments=[
-                ArgumentRevisionProposal(
-                    argument_id=argument.id,
-                    expected_current_version_id=argument.current.id,
-                    reason="Update argument backing to corrected Note B and revised ClaimVersion.",
-                    new=ArgumentInput(
-                        conclusion_ref=updated_claim.current.id,
-                        premise_refs=list(argument.current.premise_refs),
-                        backing_citations=review_citations,
-                        warrant=(
-                            "Reconciled onset dates (2021-03-05) precede prescription order "
-                            "(2021-04-12) without inferring mechanism or actual intake."
-                        ),
-                        assumption_refs=list(argument.current.assumption_refs),
-                        limitations=[
-                            "Actual medication use remains unknown.",
-                            "Documented records alone do not establish clinical mechanism.",
-                        ],
-                        counterargument_refs=list(argument.current.counterargument_refs),
-                        relation=ArgumentRelation.SUPPORTS,
-                        target_argument_ref=argument.current.target_argument_ref,
-                        applicability=argument.current.applicability,
-                    ),
-                )
-            ],
-        ),
-    )
-    arg_res = coordinator.publish(arg_cs, author=f"review:{review_inv_id}")
-    if arg_res.status != "accepted":
-        raise RuntimeError(f"failed to publish revised argument: {arg_res.errors}")
-    return updated_claim.current.id, updated_claim.current.statement
-
-
 def _existing_demo_report(
     services: Services,
     *,
@@ -357,6 +245,22 @@ def _existing_demo_report(
         if (r := services.db.query_one("SELECT id FROM jobs WHERE investigation_id = ? LIMIT 1", (i.id,)))
         is not None
     ]
+    reconcile_inv_id = None
+    reconcile_job_id = None
+    if review_inv_ids:
+        rec_invs = [
+            i
+            for i in inv_repo.list(workspace_id, limit=50).items
+            if i.dedupe_key == f"reconcile:{review_inv_ids[0]}"
+        ]
+        if rec_invs:
+            reconcile_inv_id = rec_invs[0].id
+            rec_job_row = services.db.query_one(
+                "SELECT id FROM jobs WHERE investigation_id = ? ORDER BY created_at DESC LIMIT 1",
+                (reconcile_inv_id,),
+            )
+            if rec_job_row is not None:
+                reconcile_job_id = str(rec_job_row["id"])
     child_invs = inv_repo.children(inv.id)
     if not child_invs:
         return None
@@ -438,6 +342,8 @@ def _existing_demo_report(
         argument_invalidated=True,
         review_investigation_ids=review_inv_ids,
         review_job_ids=review_job_ids,
+        reconciliation_investigation_id=reconcile_inv_id,
+        reconciliation_job_id=reconcile_job_id,
         revised_claim_version_id=final_claim.current.id,
         revised_claim_assessment=final_claim.current.assessment.value,
         revised_claim_statement=final_claim.current.statement,
@@ -601,17 +507,38 @@ async def arun_demo(
         if rev_status != JobStatus.SUCCEEDED:
             raise RuntimeError(f"Step 3 review job failed with status {rev_status}")
 
-        revised_cv_id, revised_statement = _publish_chronology_revision(
-            services,
-            workspace_id=ws.id,
-            review_inv_id=review_inv_ids[0],
-            claim_id=claim_id,
-            argument_id=argument_id,
+        reconcile_invs = [
+            item
+            for item in inv_repo.list(ws.id, limit=50).items
+            if item.origin == "system_event" and item.dedupe_key == f"reconcile:{review_inv_ids[0]}"
+        ]
+        if len(reconcile_invs) != 1:
+            raise RuntimeError(
+                f"Expected exactly 1 reconciliation investigation queued, got {[i.id for i in reconcile_invs]}"
+            )
+        reconcile_inv = reconcile_invs[0]
+        rec_job_row = services.db.query_one(
+            "SELECT id FROM jobs WHERE investigation_id = ? ORDER BY created_at DESC LIMIT 1",
+            (reconcile_inv.id,),
         )
+        if rec_job_row is None:
+            raise RuntimeError(f"Missing research.run job for reconciliation {reconcile_inv.id}")
+        reconcile_job_id = str(rec_job_row["id"])
+        rec_status = await _wait_for_job(jobs, reconcile_job_id)
+        if rec_status != JobStatus.SUCCEEDED:
+            raise RuntimeError(f"Step 3 reconciliation job failed with status {rec_status}")
+
         revised_claim = knowledge.get_claim(claim_id)
+        if revised_claim.version_count < 2 or revised_claim.current.id == initial_cv_id:
+            raise RuntimeError(
+                f"Reconciliation {reconcile_inv.id} did not publish a revised claim version for {claim_id}"
+            )
+        revised_cv_id = revised_claim.current.id
+        revised_statement = revised_claim.current.statement
         out(
             f"3. Imported corrected Note B ({corr_report.run_id}); argument {argument_id} "
-            f"invalidated={argument_invalidated}; 1 review {review_inv_ids[0]} completed; "
+            f"invalidated={argument_invalidated}; review {review_inv_ids[0]} completed -> "
+            f"reconciliation {reconcile_inv.id} completed -> "
             f"claim {claim_id} revised to v{revised_claim.version_count} "
             f"({revised_claim.current.assessment.value}), prior version preserved."
         )
@@ -808,6 +735,8 @@ async def arun_demo(
             argument_invalidated=argument_invalidated,
             review_investigation_ids=review_inv_ids,
             review_job_ids=review_job_ids,
+            reconciliation_investigation_id=reconcile_inv.id,
+            reconciliation_job_id=reconcile_job_id,
             revised_claim_version_id=revised_cv_id,
             revised_claim_assessment=final_claim.current.assessment.value,
             revised_claim_statement=revised_statement,

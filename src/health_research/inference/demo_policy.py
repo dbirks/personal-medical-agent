@@ -252,19 +252,26 @@ _MAX_TURN_THRESHOLD = 10
 @dataclass
 class _ConversationState:
     question: str = ""
+    mode: str = ""
+    context_policy: str = ""
+    motivation: str = ""
     keywords: list[str] = field(default_factory=list)
     assistant_turns: int = 0
     has_search_or_read_results: bool = False
     relevant_source_ids: list[str] = field(default_factory=list)
     relevant_claim_ids: list[str] = field(default_factory=list)
+    relevant_argument_ids: list[str] = field(default_factory=list)
     candidate_version_ids: list[str] = field(default_factory=list)
     attempted_read_ids: set[str] = field(default_factory=set)
     read_passages: list[dict[str, Any]] = field(default_factory=list)
     record_items: list[dict[str, Any]] = field(default_factory=list)
     inspected_claims: dict[str, dict[str, Any]] = field(default_factory=dict)
+    inspected_arguments: dict[str, dict[str, Any]] = field(default_factory=dict)
     inspect_attempted_ids: set[str] = field(default_factory=set)
     accepted_claim_version_ids: list[str] = field(default_factory=list)
     propose_attempted: bool = False
+    claim_propose_attempted: bool = False
+    attempted_argument_ids: set[str] = field(default_factory=set)
     run_python_called: bool = False
     run_python_result: dict[str, Any] | None = None
     rejected_evidence_ids: set[str] = field(default_factory=set)
@@ -301,6 +308,28 @@ def _extract_question(messages: list[dict[str, Any]]) -> str:
                     return line.split(":", 1)[1].strip()
             if text.strip():
                 return text.strip()
+    return ""
+
+
+def _extract_mode_and_policy(messages: list[dict[str, Any]]) -> tuple[str, str]:
+    for msg in messages:
+        if msg.get("role") == "user":
+            text = _message_text(msg)
+            for line in text.splitlines():
+                if line.startswith("Mode:"):
+                    match = re.match(r"Mode:\s*(\S+)\s*\|\s*Context policy:\s*(\S+)", line)
+                    if match:
+                        return match.group(1).strip(), match.group(2).strip()
+    return "", ""
+
+
+def _extract_motivation(messages: list[dict[str, Any]]) -> str:
+    for msg in messages:
+        if msg.get("role") == "user":
+            text = _message_text(msg)
+            for line in text.splitlines():
+                if line.startswith("Motivation:"):
+                    return line.split(":", 1)[1].strip()
     return ""
 
 
@@ -409,14 +438,19 @@ def _rank_record_items(items: list[dict[str, Any]], keywords: list[str], questio
 def _parse_state(env: ModelRequestEnvelope, output_tool_name: str) -> _ConversationState:
     state = _ConversationState()
     state.question = _extract_question(env.messages)
+    state.mode, state.context_policy = _extract_mode_and_policy(env.messages)
+    state.motivation = _extract_motivation(env.messages)
     state.keywords = _extract_keywords(state.question)
     state.relevant_source_ids = _extract_context_ids(env.messages, "Relevant source IDs:")
     state.relevant_claim_ids = _extract_context_ids(env.messages, "Relevant claim IDs:")
+    for match in re.findall(r"\barg_[A-Za-z0-9]+\b", state.motivation):
+        _add_candidate_version(state.relevant_argument_ids, match)
 
     calls_by_id: dict[str, tuple[str, dict[str, Any]]] = {}
     pending_output_call_ids: set[str] = set()
     active_doc_ids: list[str] = []
     active_pub_ids: list[str] = []
+    stale_doc_ids: list[str] = []
     other_doc_ids: list[str] = []
     doc_status_by_id: dict[str, str] = {}
 
@@ -440,6 +474,14 @@ def _parse_state(env: ModelRequestEnvelope, output_tool_name: str) -> _Conversat
                     state.inspect_attempted_ids.add(args["object_id"])
                 elif name == "propose_knowledge_changes":
                     state.propose_attempted = True
+                    p_obj = args.get("payload") if isinstance(args.get("payload"), dict) else {}
+                    rev_args = p_obj.get("revise_arguments") or []
+                    if rev_args:
+                        for item in rev_args:
+                            if isinstance(item, dict) and isinstance(item.get("argument_id"), str):
+                                state.attempted_argument_ids.add(item["argument_id"])
+                    else:
+                        state.claim_propose_attempted = True
                 elif name == output_tool_name:
                     state.prior_output_attempts.append(args)
                     if cid:
@@ -479,7 +521,9 @@ def _parse_state(env: ModelRequestEnvelope, output_tool_name: str) -> _Conversat
                     doc_status_by_id[sv_id] = status
                 if status in ("entered_in_error", "retracted"):
                     continue
-                if status == "active" and kind == "publication":
+                if status in ("corrected", "superseded"):
+                    _add_candidate_version(stale_doc_ids, sv_id)
+                elif status == "active" and kind == "publication":
                     _add_candidate_version(active_pub_ids, sv_id)
                 elif status == "active" and kind != "analysis_result":
                     _add_candidate_version(active_doc_ids, sv_id)
@@ -501,8 +545,16 @@ def _parse_state(env: ModelRequestEnvelope, output_tool_name: str) -> _Conversat
         elif tool_name == "inspect_knowledge":
             if payload.get("found") and isinstance(payload.get("data"), dict):
                 obj_id = str(payload.get("object_id") or "")
+                obj_type = str(payload.get("object_type") or "")
                 if obj_id:
-                    state.inspected_claims[obj_id] = payload["data"]
+                    if obj_type == "Argument" or obj_id.startswith("arg_"):
+                        state.inspected_arguments[obj_id] = payload["data"]
+                    else:
+                        state.inspected_claims[obj_id] = payload["data"]
+                        cur = payload["data"].get("current") or {}
+                        for arg_ref in cur.get("argument_ids") or []:
+                            if isinstance(arg_ref, str) and arg_ref.startswith("arg_"):
+                                _add_candidate_version(state.relevant_argument_ids, arg_ref)
 
         elif tool_name == "run_python":
             if payload.get("status") == "succeeded" and isinstance(payload.get("result"), dict):
@@ -513,11 +565,23 @@ def _parse_state(env: ModelRequestEnvelope, output_tool_name: str) -> _Conversat
                 if isinstance(vid, str) and vid not in state.accepted_claim_version_ids:
                     state.accepted_claim_version_ids.append(vid)
 
-    ranked_record_ids = _rank_record_items(state.record_items, state.keywords, state.question)
+    ranked_record_ids = [
+        sv_id
+        for sv_id in _rank_record_items(state.record_items, state.keywords, state.question)
+        if doc_status_by_id.get(sv_id, "active") == "active"
+    ]
     active_relevant = [
         sv_id for sv_id in state.relevant_source_ids if doc_status_by_id.get(sv_id, "active") == "active"
     ]
-    if "retracted" in state.question.casefold():
+    if state.mode == "consolidation":
+        candidate_order = (
+            *active_relevant,
+            *ranked_record_ids,
+            *active_doc_ids,
+            *active_pub_ids,
+            *other_doc_ids,
+        )
+    elif "retracted" in state.question.casefold():
         candidate_order = (
             *active_pub_ids,
             *active_doc_ids,
@@ -535,6 +599,9 @@ def _parse_state(env: ModelRequestEnvelope, output_tool_name: str) -> _Conversat
         )
     for sv_id in candidate_order:
         _add_candidate_version(state.candidate_version_ids, sv_id)
+    if not state.candidate_version_ids and stale_doc_ids:
+        for sv_id in stale_doc_ids:
+            _add_candidate_version(state.candidate_version_ids, sv_id)
     return state
 
 
@@ -655,10 +722,17 @@ def _detect_conflicting_dates(passages: list[dict[str, Any]]) -> tuple[bool, lis
 def _matching_passages(state: _ConversationState) -> list[dict[str, Any]]:
     if not state.read_passages:
         return []
+    active_only = [p for p in state.read_passages if p.get("status") == "active"]
+    pool = active_only if active_only else list(state.read_passages)
+    if state.mode == "consolidation" and state.relevant_source_ids:
+        relevant_set = set(state.relevant_source_ids)
+        from_review = [p for p in pool if p.get("source_version_id") in relevant_set]
+        if from_review:
+            return from_review
     if not state.keywords:
-        return list(state.read_passages)
+        return pool
     matched: list[dict[str, Any]] = []
-    for p in state.read_passages:
+    for p in pool:
         excerpt = str(p.get("excerpt") or "")
         clinical_text, _, _ = _extract_clinical_info(excerpt)
         haystack = f"{excerpt}\n{clinical_text}".lower()
@@ -666,8 +740,8 @@ def _matching_passages(state: _ConversationState) -> list[dict[str, Any]]:
             matched.append(p)
     if matched:
         return matched
-    if state.record_items:
-        return list(state.read_passages)
+    if state.record_items or state.mode == "consolidation":
+        return pool
     return []
 
 
@@ -696,6 +770,226 @@ def _citation_from_passage(p: dict[str, Any]) -> dict[str, Any] | None:
         "excerpt": excerpt,
         "access_level": p.get("access_level"),
     }
+
+
+def _build_assertions_and_citations(
+    citable: list[tuple[dict[str, Any], dict[str, Any]]],
+    *,
+    subject: str = "Testy McFixture",
+    experiencer: str = "patient",
+    polarity: str = "affirmed",
+    temporal_status: str = "historical",
+    prefix: str = "local:a",
+) -> tuple[list[dict[str, Any]], list[str], list[dict[str, Any]]]:
+    assertions: list[dict[str, Any]] = []
+    assertion_refs: list[str] = []
+    all_citations: list[dict[str, Any]] = []
+    for idx, (p, cit) in enumerate(citable[:4]):
+        clinical_text, is_med_only, _ = _extract_clinical_info(str(p.get("excerpt") or ""))
+        local_id = f"{prefix}_{idx}"
+        first_line = next(
+            (ln.strip() for ln in clinical_text.splitlines() if ln.strip()), clinical_text.strip()
+        )
+        stmt = first_line[:240] or f"Documented record from {cit['source_version_id']}"
+        assertions.append(
+            {
+                "local_id": local_id,
+                "statement": stmt,
+                "subject": subject,
+                "experiencer": experiencer,
+                "polarity": polarity,
+                "temporal_status": temporal_status,
+                "qualifiers": ["order", "actual_use_unknown"] if is_med_only else [],
+                "citations": [cit],
+                "attributed_to": "Dr. Fiona Fixture (fictional provider)",
+                "caveat": (
+                    "Order date only; actual medication use is unknown."
+                    if is_med_only
+                    else "Synthetic fixture clinical record."
+                ),
+            }
+        )
+        assertion_refs.append(local_id)
+        all_citations.append(cit)
+    return assertions, assertion_refs, all_citations
+
+
+def _active_citable_passages(state: _ConversationState) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    relevant_passages = _matching_passages(state)
+    citable: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    for p in relevant_passages:
+        if p.get("status") in ("retracted", "entered_in_error", "corrected", "superseded"):
+            continue
+        cit = _citation_from_passage(p)
+        if cit is not None:
+            citable.append((p, cit))
+    if citable:
+        return citable
+    for p in state.read_passages:
+        if p.get("status") != "active":
+            continue
+        cit = _citation_from_passage(p)
+        if cit is not None:
+            citable.append((p, cit))
+    return citable
+
+
+def _build_consolidation_claim_proposal(state: _ConversationState) -> dict[str, Any] | None:
+    if not state.relevant_claim_ids:
+        return None
+    claim_id = state.relevant_claim_ids[0]
+    claim_data = state.inspected_claims.get(claim_id)
+    if not claim_data:
+        return None
+    current = claim_data.get("current") or {}
+    cur_vid = current.get("id")
+    if not isinstance(cur_vid, str) or not cur_vid:
+        return None
+
+    citable = _active_citable_passages(state)
+    if not citable:
+        return None
+
+    subject = str(current.get("subject") or "Testy McFixture")
+    experiencer = str(current.get("experiencer") or "patient")
+    polarity = str(current.get("polarity") or "affirmed")
+    temporal_status = str(current.get("temporal_status") or "historical")
+    assertions, assertion_refs, all_citations = _build_assertions_and_citations(
+        citable,
+        subject=subject,
+        experiencer=experiencer,
+        polarity=polarity,
+        temporal_status=temporal_status,
+        prefix="local:a_rec",
+    )
+
+    has_conflict, dates = _detect_conflicting_dates([p for p, _ in citable])
+    date_list = ", ".join(dates)
+    date_clause = f" ({date_list})" if date_list else ""
+    orig_statement = str(current.get("statement") or "Reviewed claim")
+    is_chronology = bool(_CHRONOLOGY_RE.search(orig_statement) or _CHRONOLOGY_RE.search(state.question))
+
+    if has_conflict:
+        assessment = "contested"
+        statement = f"Reconciled claim remains contested across active records{date_clause}: {orig_statement}"
+        assessment_reason = (
+            f"Active cited sources document conflicting dates{date_clause}; qualified to documented scope."
+        )
+    elif is_chronology:
+        assessment = "provisionally_supported"
+        statement = (
+            f"Documented symptom onset predates the documented prescription order across reconciled "
+            f"active records{date_clause}; actual medication use remains unknown."
+        )
+        assessment_reason = (
+            f"Reconciled against independent review and active workspace sources{date_clause}; "
+            "qualified to documented scope; actual medication use remains unknown."
+        )
+    else:
+        assessment = "provisionally_supported"
+        statement = (
+            f"Reconciled '{orig_statement}' with active cited records{date_clause}; "
+            "qualified to documented scope."
+        )
+        assessment_reason = (
+            f"Reconciled against independent review and {len(assertions)} active cited source(s)"
+            f"{date_clause}; prior version preserved."
+        )
+
+    new_payload: dict[str, Any] = {
+        "statement": statement,
+        "kind": str(current.get("kind") or "personal_observation"),
+        "subject": subject,
+        "scope": str(current.get("scope") or "personal"),
+        "polarity": polarity,
+        "experiencer": experiencer,
+        "temporal_status": temporal_status,
+        "concept_codes": list(current.get("concept_codes") or []),
+        "qualifiers": list(current.get("qualifiers") or []),
+        "assessment": assessment,
+        "assessment_reason": assessment_reason,
+        "supporting_assertion_refs": assertion_refs,
+        "evidence_citations": all_citations,
+    }
+    if current.get("effective_time") is not None:
+        new_payload["effective_time"] = current["effective_time"]
+    if current.get("motivation") is not None:
+        new_payload["motivation"] = current["motivation"]
+
+    return {
+        "payload": {
+            "rationale": "Reconcile claim against independent review and active evidence.",
+            "create_assertions": assertions,
+            "revise_claims": [
+                {
+                    "claim_id": claim_id,
+                    "expected_current_version_id": cur_vid,
+                    "reason": "Reconciled with independent review using re-read active workspace sources.",
+                    "unchanged_aspects": ["Prior claim version preserved in history"],
+                    "limitations": [
+                        "Findings reflect only active catalogued sources read in this workspace.",
+                        "Documented records alone do not establish clinical mechanism or relationship.",
+                    ],
+                    "new": new_payload,
+                }
+            ],
+        },
+        "reason": "Reconcile claim with independent review findings",
+    }
+
+
+def _build_consolidation_argument_proposal(state: _ConversationState) -> dict[str, Any] | None:
+    new_cv_id = next((cid for cid in state.accepted_claim_version_ids if cid.startswith("cv_")), None)
+    if not new_cv_id:
+        return None
+    citable = _active_citable_passages(state)
+    all_citations = [cit for _, cit in citable[:4]]
+    if not all_citations:
+        return None
+
+    for arg_id in state.relevant_argument_ids:
+        if arg_id in state.attempted_argument_ids:
+            continue
+        arg_data = state.inspected_arguments.get(arg_id)
+        if not arg_data:
+            continue
+        arg_cur = arg_data.get("current") or {}
+        arg_cur_vid = arg_cur.get("id")
+        premise_refs = list(arg_cur.get("premise_refs") or [])
+        if not isinstance(arg_cur_vid, str) or not arg_cur_vid or not premise_refs:
+            continue
+        return {
+            "payload": {
+                "rationale": "Revise supporting argument for reconciled claim version.",
+                "revise_arguments": [
+                    {
+                        "argument_id": arg_id,
+                        "expected_current_version_id": arg_cur_vid,
+                        "reason": "Update argument conclusion_ref and backing to reconciled evidence.",
+                        "new": {
+                            "conclusion_ref": new_cv_id,
+                            "premise_refs": premise_refs,
+                            "backing_citations": all_citations,
+                            "warrant": str(
+                                arg_cur.get("warrant")
+                                or "Compare documented active records without inferring clinical mechanism."
+                            ),
+                            "assumption_refs": list(arg_cur.get("assumption_refs") or []),
+                            "limitations": [
+                                "Findings reflect only active catalogued sources read in this workspace.",
+                                "Documented records alone do not establish clinical mechanism or relationship.",
+                            ],
+                            "counterargument_refs": list(arg_cur.get("counterargument_refs") or []),
+                            "relation": str(arg_cur.get("relation") or "supports"),
+                            "target_argument_ref": arg_cur.get("target_argument_ref"),
+                            "applicability": str(arg_cur.get("applicability") or "personal"),
+                        },
+                    }
+                ],
+            },
+            "reason": "Update supporting argument after claim reconciliation",
+        }
+    return None
 
 
 def _build_knowledge_proposal(state: _ConversationState) -> dict[str, Any] | None:
@@ -764,37 +1058,7 @@ def _build_knowledge_proposal(state: _ConversationState) -> dict[str, Any] | Non
 
     has_conflict, dates = _detect_conflicting_dates([p for p, _ in citable])
     date_list = ", ".join(dates)
-
-    assertions: list[dict[str, Any]] = []
-    assertion_refs: list[str] = []
-    all_citations: list[dict[str, Any]] = []
-    for idx, (p, cit) in enumerate(citable[:4]):
-        clinical_text, is_med_only, _ = _extract_clinical_info(str(p.get("excerpt") or ""))
-        local_id = f"local:a_{idx}"
-        first_line = next(
-            (ln.strip() for ln in clinical_text.splitlines() if ln.strip()), clinical_text.strip()
-        )
-        stmt = first_line[:240] or f"Documented record from {cit['source_version_id']}"
-        assertions.append(
-            {
-                "local_id": local_id,
-                "statement": stmt,
-                "subject": "Testy McFixture",
-                "experiencer": "patient",
-                "polarity": "affirmed",
-                "temporal_status": "historical",
-                "qualifiers": ["order", "actual_use_unknown"] if is_med_only else [],
-                "citations": [cit],
-                "attributed_to": "Dr. Fiona Fixture (fictional provider)",
-                "caveat": (
-                    "Order date only; actual medication use is unknown."
-                    if is_med_only
-                    else "Synthetic fixture clinical record."
-                ),
-            }
-        )
-        assertion_refs.append(local_id)
-        all_citations.append(cit)
+    assertions, assertion_refs, all_citations = _build_assertions_and_citations(citable)
 
     if has_conflict:
         claim_statement = (
@@ -1020,6 +1284,15 @@ class DemoPolicy:
             )
 
         # Step 1: No search/read tool results yet -> list documents + search records.
+        needs_inspect = (
+            "retracted" in state.question.casefold() or state.mode == "consolidation"
+        ) and "inspect_knowledge" in tools_by_name
+        pending_inspect_ids = [
+            oid
+            for oid in (*state.relevant_claim_ids, *state.relevant_argument_ids)
+            if oid not in state.inspect_attempted_ids
+        ]
+
         if not state.has_search_or_read_results:
             calls: list[tuple[str, dict[str, Any]]] = []
             if "list_documents" in tools_by_name:
@@ -1027,33 +1300,27 @@ class DemoPolicy:
             if "search_records" in tools_by_name:
                 calls.append(("search_records", {"query": {"record_type": "event", "limit": 50}}))
                 calls.append(("search_records", {"query": {"record_type": "observation", "limit": 50}}))
-            if (
-                "retracted" in state.question.casefold()
-                and state.relevant_claim_ids
-                and "inspect_knowledge" in tools_by_name
-            ):
-                cid = state.relevant_claim_ids[0]
-                if cid not in state.inspect_attempted_ids:
-                    calls.append(("inspect_knowledge", {"object_id": cid}))
+            if needs_inspect:
+                for oid in pending_inspect_ids:
+                    calls.append(("inspect_knowledge", {"object_id": oid}))
             if calls:
                 return _make_assistant_calls(calls, state.assistant_turns)
 
-        # Step 1b: Inspect target claim if retracted review still needs inspection.
-        if (
-            "retracted" in state.question.casefold()
-            and state.relevant_claim_ids
-            and "inspect_knowledge" in tools_by_name
-        ):
-            cid = state.relevant_claim_ids[0]
-            if cid not in state.inspect_attempted_ids:
-                return _make_assistant_calls(
-                    [("inspect_knowledge", {"object_id": cid})],
-                    state.assistant_turns,
-                )
+        # Step 1b: Inspect target claims/arguments if still needed.
+        if needs_inspect and pending_inspect_ids:
+            return _make_assistant_calls(
+                [("inspect_knowledge", {"object_id": oid}) for oid in pending_inspect_ids],
+                state.assistant_turns,
+            )
 
-        # Step 2: Read up to _MAX_READ_SOURCES unread source versions discovered in search results.
-        if "read_source" in tools_by_name and len(state.attempted_read_ids) < _MAX_READ_SOURCES:
-            remaining_budget = _MAX_READ_SOURCES - len(state.attempted_read_ids)
+        # Step 2: Read up to read_budget unread source versions discovered in search results.
+        read_budget = (
+            min(8, max(_MAX_READ_SOURCES, len(state.relevant_source_ids)))
+            if state.mode == "consolidation"
+            else _MAX_READ_SOURCES
+        )
+        if "read_source" in tools_by_name and len(state.attempted_read_ids) < read_budget:
+            remaining_budget = read_budget - len(state.attempted_read_ids)
             unread = [
                 sv_id for sv_id in state.candidate_version_ids if sv_id not in state.attempted_read_ids
             ][:remaining_budget]
@@ -1087,13 +1354,28 @@ class DemoPolicy:
                 )
 
         # Step 4: Propose knowledge changes when available and not yet attempted.
-        if not state.propose_attempted and "propose_knowledge_changes" in tools_by_name:
-            proposal = _build_knowledge_proposal(state)
-            if proposal is not None:
-                return _make_assistant_calls(
-                    [("propose_knowledge_changes", proposal)],
-                    state.assistant_turns,
-                )
+        if "propose_knowledge_changes" in tools_by_name:
+            if state.mode == "consolidation":
+                if not state.claim_propose_attempted:
+                    proposal = _build_consolidation_claim_proposal(state)
+                    if proposal is not None:
+                        return _make_assistant_calls(
+                            [("propose_knowledge_changes", proposal)],
+                            state.assistant_turns,
+                        )
+                arg_proposal = _build_consolidation_argument_proposal(state)
+                if arg_proposal is not None:
+                    return _make_assistant_calls(
+                        [("propose_knowledge_changes", arg_proposal)],
+                        state.assistant_turns,
+                    )
+            elif not state.propose_attempted:
+                proposal = _build_knowledge_proposal(state)
+                if proposal is not None:
+                    return _make_assistant_calls(
+                        [("propose_knowledge_changes", proposal)],
+                        state.assistant_turns,
+                    )
 
         # Step 5: Conclude with a validated ResearchResult.
         return _make_assistant_calls(

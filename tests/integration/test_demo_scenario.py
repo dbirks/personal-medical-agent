@@ -13,7 +13,6 @@ from health_research.demo import (
     FIXTURES_DIR,
     DemoReport,
     _find_argument_id,
-    _publish_chronology_revision,
     _start_pool,
     _wait_for_job,
     arun_demo,
@@ -291,18 +290,32 @@ async def test_demo_step_3_correction_invalidates_argument_and_revises_claim(
         async with asyncio.timeout(10):
             assert await _wait_for_job(jobs, str(review_job_row["id"])) == JobStatus.SUCCEEDED
 
-        new_cv_id, _ = _publish_chronology_revision(
-            svc,
-            workspace_id=ws.id,
-            review_inv_id=review_inv.id,
-            claim_id=claim_id,
-            argument_id=arg_id,
-        )
+            reconciliations = [
+                i
+                for i in inv_repo.list(ws.id, limit=50).items
+                if i.origin == "system_event" and i.dedupe_key == f"reconcile:{review_inv.id}"
+            ]
+            assert len(reconciliations) == 1
+            rec_inv = reconciliations[0]
+            rec_job_row = svc.db.query_one(
+                "SELECT id FROM jobs WHERE investigation_id = ? ORDER BY created_at DESC LIMIT 1",
+                (rec_inv.id,),
+            )
+            assert rec_job_row is not None
+            assert await _wait_for_job(jobs, str(rec_job_row["id"])) == JobStatus.SUCCEEDED
+
+        completed_rec = inv_repo.get(rec_inv.id)
+        assert completed_rec is not None and completed_rec.outcome is not None
+        assert completed_rec.outcome.published_claim_version_ids
+        new_cv_id = completed_rec.outcome.published_claim_version_ids[0]
+
         revised = knowledge.get_claim(claim_id)
         assert revised.staleness == "current"
         assert revised.current.id == new_cv_id
         assert revised.current.assessment == Assessment.PROVISIONALLY_SUPPORTED
         assert revised.version_count == 2
+        assert not _CAUSAL_RE.search(revised.current.statement)
+        assert not _CAUSAL_RE.search(revised.current.assessment_reason)
         history = knowledge.claim_history(claim_id)
         assert [v.id for v in history] == [initial_cv_id, new_cv_id]
         assert history[0].assessment == Assessment.CONTESTED
@@ -513,6 +526,8 @@ def test_demo_step_7_full_run_summary_and_arun_demo(tmp_settings: Settings) -> N
     assert report.initial_claim_assessment == "contested"
     assert report.argument_invalidated is True
     assert len(report.review_investigation_ids) == 1
+    assert report.reconciliation_investigation_id is not None
+    assert report.reconciliation_job_id is not None
     assert report.revised_claim_assessment == "provisionally_supported"
     assert report.claim_revision_count == 2
     assert report.root_count_before_duplicate == report.root_count_after_duplicate
@@ -526,6 +541,7 @@ def test_demo_step_7_full_run_summary_and_arun_demo(tmp_settings: Settings) -> N
     assert len(lines) == 8
     for idx in range(8):
         assert lines[idx].startswith(f"{idx}.")
+    assert "reconciliation" in lines[3].lower()
     summary = lines[-1]
     assert report.revised_claim_statement in summary
     assert report.revised_claim_assessment in summary
