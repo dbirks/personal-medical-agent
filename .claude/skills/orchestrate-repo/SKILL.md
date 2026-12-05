@@ -68,3 +68,5 @@ Never use `-amd` variants. agy writes nothing to its log until it finishes, so a
   between slices (e.g. ArgumentView/AssertionView into KnowledgeDetail).
 - A read-only adversarial DoD audit (agy) against §22 and A01–A30 found real gaps (A13 wiring, provisional kinds)
   that name-based checks missed; run one before declaring done, then a fresh-clone rerun.
+- agy can hit a multi-day quota (`RESOURCE_EXHAUSTED 429 … Resets in NNh`) and then sits "running" with no output and
+  no IDLE event; check its log tail when a task is silent for 30 min and move the task to codex.
