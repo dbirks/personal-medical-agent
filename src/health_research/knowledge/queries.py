@@ -216,14 +216,11 @@ class KnowledgeQueries:
 
     def root_evidence(self, version_id):
         queue = deque([(version_id, [version_id])])
-        seen = set()
         roots = {}
+        truncated = False
         allowed = {RelType.EXTRACTED_FROM, RelType.DERIVED_FROM, RelType.ASSERTS, RelType.HAS_BACKING}
-        while queue and len(seen) < 32:
+        while queue:
             current, path = queue.popleft()
-            if current in seen:
-                continue
-            seen.add(current)
             label, value = node(self.graph, current)
             links = []
             current_edges = edges(self.graph, allowed, current)
@@ -239,14 +236,47 @@ class KnowledgeQueries:
                     links.append(e.to_id)
             # A derived artifact is not an original root when it has input lineage.
             if label == "EvidenceVersion" and not links:
-                roots[current] = {
-                    "evidence_version_id": current,
-                    "path": path,
-                    "study_group_id": value.get("study_group_id"),
-                    "external_ids": json.loads(value.get("external_ids_json") or "{}"),
-                }
-            queue.extend((n, [*path, n]) for n in links if n not in seen)
-        return RootEvidence(list(roots.values()), truncated=bool(queue))
+                root = roots.setdefault(
+                    current,
+                    {
+                        "evidence_version_id": current,
+                        "path": path,
+                        "study_group_id": value.get("study_group_id"),
+                        "external_ids": json.loads(value.get("external_ids_json") or "{}"),
+                        "analysis_results": [],
+                        "direct": False,
+                    },
+                )
+                path_analyses = []
+                for ref in path:
+                    path_label, path_value = node(self.graph, ref)
+                    if path_label == "EvidenceVersion" and path_value.get("kind") == "analysis_result":
+                        path_analyses.append(ref)
+                        if ref not in root["analysis_results"]:
+                            root["analysis_results"].append(ref)
+                root["direct"] |= not path_analyses
+            for target in links:
+                if target in path or len(path) - 1 >= 8:
+                    truncated = True
+                else:
+                    queue.append((target, [*path, target]))
+        inputs = {}
+        for root in roots.values():
+            for analysis in root["analysis_results"]:
+                inputs.setdefault(analysis, set()).add(root["evidence_version_id"])
+        repeated = {
+            analysis
+            for analysis, input_set in inputs.items()
+            if sum(other == input_set for other in inputs.values()) > 1
+        }
+        for root in roots.values():
+            direct = root.pop("direct")
+            root["repeated_analysis"] = (
+                not truncated
+                and not direct
+                and any(analysis in repeated for analysis in root["analysis_results"])
+            )
+        return RootEvidence(list(roots.values()), truncated=truncated)
 
     def independent_roots(self, claim_version_id):
         roots = self.root_evidence(claim_version_id)
@@ -258,6 +288,15 @@ class KnowledgeQueries:
             "groups": groups,
             "count": len([k for k in groups if k != "unknown"]),
             "unknown": groups.get("unknown", []),
+            "repeated_analysis": sorted(
+                {
+                    key
+                    for root in roots
+                    if root["repeated_analysis"]
+                    for key, ids in groups.items()
+                    if root["evidence_version_id"] in ids
+                }
+            ),
         }
 
     def competing(self, claim_id):
