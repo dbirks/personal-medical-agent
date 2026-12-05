@@ -8,7 +8,7 @@ This runbook explains how the system owner registers a patient-facing SMART on F
 
 Until you register an app and obtain a **Non-Production Client ID** from Epic:
 
-- **Blocked**: Live OAuth login against Epic's R4 sandbox (`https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4`) and any production Epic/MyChart organization endpoint. (Note: the `/api/v1/connections/fhir/callback` HTTP route is not wired in `src/health_research/api/__init__.py` yet; `SmartFhirClient` and `TokenStore` are implemented at the library level in `src/health_research/connectors/fhir/`.)
+- **Blocked**: Live OAuth login against Epic's R4 sandbox (`https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4`) and any production Epic/MyChart organization endpoint until an owner-registered `FHIR_CLIENT_ID` and `FHIR_REDIRECT_URI` are configured. (`SmartClient` and `TokenStore` live in `src/health_research/connectors/fhir/`, HTTP endpoints in `src/health_research/api/routes_connections.py`, and the `fhir.sync` worker in `src/health_research/connectors/fhir/sync.py`.)
 - **Not blocked**: Offline development, `respx`-mocked SMART/FHIR unit and integration tests, synthetic FHIR JSON/NDJSON fixture imports, and Synthea data ingestion.
 
 Never put real patient data or real credentials into fixtures, logs, screenshots, or commits.
@@ -67,12 +67,23 @@ Directory permissions are `0o700` and file permissions are `0o600`. This directo
 
 ---
 
-## 4. Test against Epic sandbox test patients
+## 4. Endpoints and testing against Epic sandbox test patients
 
-1. Start the local server on `127.0.0.1:8765` and initiate a SMART on FHIR connection pointing at Epic's R4 sandbox base URL.
-2. When redirected to Epic's authorization page in your browser, log in using one of Epic's official **Sandbox Test Patients** documented on `fhir.epic.com` (see Epic's *Patient-Facing Apps* and *Sandbox Test Data* documentation).
+Connection endpoints (all under `/api/v1`):
+
+- `POST /api/v1/workspaces/{workspace_id}/connections/fhir/authorize` with body `{"fhir_base_url": "<fhir_base>"}` → discovers SMART config and CapabilityStatement, persists single-use PKCE state, returns `{"authorize_url", "state"}` (returns `409` if `FHIR_CLIENT_ID` or `FHIR_REDIRECT_URI` is not configured).
+- `GET /api/v1/connections/fhir/callback?code=...&state=...` → consumes pending state, exchanges code + `code_verifier`, stores tokens in `TokenStore`, creates the connection, and redirects to `/settings?connected=<id>` (or `/settings?connection_error=<code>` on error).
+- `GET /api/v1/workspaces/{workspace_id}/connections` → lists workspace connections (provider host, patient id, scopes, last sync, status; never returns tokens).
+- `POST /api/v1/workspaces/{workspace_id}/connections/{connection_id}/sync` → queues a read-only `fhir.sync` job (`202 Accepted` with `job_id`).
+- `DELETE /api/v1/workspaces/{workspace_id}/connections/{connection_id}` → forgets stored tokens and removes the connection while preserving all already-imported records.
+
+Testing steps:
+
+1. Start the local server on `127.0.0.1:8765` and call `POST /api/v1/workspaces/{workspace_id}/connections/fhir/authorize` with Epic's R4 sandbox base URL.
+2. Open the returned `authorize_url` in your browser and log in using one of Epic's official **Sandbox Test Patients** documented on `fhir.epic.com` (see Epic's *Patient-Facing Apps* and *Sandbox Test Data* documentation).
 3. Approve only the requested read-only scopes for the selected test patient.
-4. Epic redirects back to `http://127.0.0.1:8765/api/v1/connections/fhir/callback` with `code` and `state`; the backend validates `state` (single-use, 15-minute expiry), exchanges `code` + `code_verifier`, verifies `patient` context is present, and saves tokens in `TokenStore`.
+4. Epic redirects back to `http://127.0.0.1:8765/api/v1/connections/fhir/callback` with `code` and `state`; the backend validates `state` (single-use, 15-minute expiry), exchanges `code` + `code_verifier`, verifies `patient` context is present, saves tokens in `TokenStore`, and redirects to `/settings?connected=<id>`.
+5. Call `POST /api/v1/workspaces/{workspace_id}/connections/{connection_id}/sync` to queue a read-only sync into the workspace under the provider host namespace.
 
 ---
 

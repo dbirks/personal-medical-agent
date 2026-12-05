@@ -241,7 +241,10 @@ async def start_worker_pool(services: Services):
     jobs = JobQueue(services.db)
     jobs.recover_expired_leases()
     runner = ResearchRunner(services, model_alias=services.settings.model_name)
-    pool = WorkerPool(jobs, {"research.run": runner.handle}, size=services.settings.research_workers)
+    from health_research.connectors.fhir.sync import make_sync_handler
+
+    handlers = {"research.run": runner.handle, "fhir.sync": make_sync_handler(services)}
+    pool = WorkerPool(jobs, handlers, size=services.settings.research_workers)
     await pool.start()
     services.extras["worker_pool"] = pool
     return pool

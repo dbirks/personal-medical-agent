@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from health_research.api import (
+    routes_connections,
     routes_events,
     routes_evidence,
     routes_health,
@@ -28,3 +29,4 @@ api_router.include_router(routes_questions.router)
 api_router.include_router(routes_knowledge.router)
 api_router.include_router(routes_profile.router)
 api_router.include_router(routes_records.router)
+api_router.include_router(routes_connections.router)
