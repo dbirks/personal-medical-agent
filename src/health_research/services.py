@@ -204,16 +204,32 @@ def _build_broker(services: Services):
     s = services.settings
     if s.model_mode == "live":
         if not s.model_base_url:
-            raise RuntimeError("MODEL_MODE=live requires MODEL_BASE_URL")
-        key = s.model_api_key.get_secret_value() if s.model_api_key else None
-        transport = OpenAICompatTransport(
-            s.model_base_url, s.model_name, api_key=key, timeout_s=s.model_timeout_s
-        )
+            # Spec §18/A01: stay usable and report the blocker; never substitute another model.
+            transport = UnavailableTransport("MODEL_MODE=live but MODEL_BASE_URL is not set")
+        else:
+            key = s.model_api_key.get_secret_value() if s.model_api_key else None
+            transport = OpenAICompatTransport(
+                s.model_base_url, s.model_name, api_key=key, timeout_s=s.model_timeout_s
+            )
     else:
         transport = demo_transport()
     broker = InferenceBroker(services.db, transport, s.inference_concurrency, timeout_s=s.model_timeout_s)
     broker.recover_on_startup()
     return broker
+
+
+class UnavailableTransport:
+    """Live mode without an endpoint: every request fails fast with the configuration blocker (no fallback)."""
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+
+    async def complete(self, env):
+        from health_research.inference.envelope import ModelResponseEnvelope
+
+        return ModelResponseEnvelope(
+            request_id=env.request_id, status="failed", message=None, error=self.reason
+        )
 
 
 async def start_worker_pool(services: Services):

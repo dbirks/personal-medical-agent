@@ -22,7 +22,7 @@ Run one with `uv run pytest -k aNN`.
 
 | Test | Name | State | Location / blocker |
 |---|---|---|---|
-| A01 | offline startup | pending | |
+| A01 | offline startup | implemented | tests/integration/test_a01_offline_startup.py (fake + live-without-endpoint: starts, readiness blocker, no outbound connections, work fails explicitly) |
 | A02 | exact import identity | implemented | tests/integration/test_fhir_import.py::test_a02_*; tests/unit/test_catalog.py |
 | A03 | provider scope | implemented | tests/integration/test_fhir_import.py::test_a03_*; tests/unit/test_fhir_reader.py |
 | A04 | pagination/coverage | implemented | tests/integration/test_fhir_import.py::test_a04_*; tests/unit/test_fhir_client.py |
