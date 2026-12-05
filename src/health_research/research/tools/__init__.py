@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic_ai.toolsets import FunctionToolset
 
 from health_research.research.deps import ResearchDeps
+from health_research.research.tools.analysis import register_analysis_tools
 from health_research.research.tools.delegation import register_delegation_tools
 from health_research.research.tools.evidence import register_evidence_tools
 from health_research.research.tools.knowledge import register_knowledge_tools
@@ -21,6 +22,7 @@ def build_toolset(
 ) -> FunctionToolset[ResearchDeps]:
     """Build the FunctionToolset exposed to the agent for the given context policy."""
     toolset: FunctionToolset[ResearchDeps] = FunctionToolset()
+    register_analysis_tools(toolset)
     register_records_tools(toolset)
     register_evidence_tools(toolset)
     register_knowledge_tools(toolset, context_policy=context_policy)

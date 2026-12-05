@@ -79,13 +79,26 @@ def _wire(services: Services) -> None:
     catalog = Catalog(services.db)
     citations = CitationRegistry(services.db, vault, catalog)
     services.extras.update(vault=vault, catalog=catalog, citations=citations)
+    from health_research.analysis.runner import AnalysisRunner
+    from health_research.analysis.service import AnalysisService
+    from health_research.operational.executions import ExecutionLog
+
+    services.extras["analysis"] = AnalysisService(
+        AnalysisRunner(services.settings.workspaces_dir, services.settings.analysis_execution_enabled),
+        services.db,
+        vault,
+        catalog,
+        ExecutionLog(services.db),
+    )
     knowledge = KnowledgeService(graph, citations=citations, catalog=catalog)
     services.extras["knowledge"] = knowledge
 
     from health_research.knowledge.publication import CommitGuard, PublicationCoordinator
 
     guard = CommitGuard()
-    coordinator = PublicationCoordinator(services.db, graph, knowledge, guard, events=services.extras["events"])
+    coordinator = PublicationCoordinator(
+        services.db, graph, knowledge, guard, events=services.extras["events"]
+    )
     coordinator.reconcile_pending()  # spec §18.2: reconcile before accepting new write work
     services.extras.update(commit_guard=guard, publication=coordinator)
     services.extras["publisher"] = CoordinatedPublisher(coordinator)
@@ -130,6 +143,7 @@ def _build_literature(services: Services):
     fixtures = Path(__file__).resolve().parents[2] / "fixtures" / "literature" / "fictional"
     return LiteratureService({"fixture": FixtureProvider(fixtures)}, enabled=True)
 
+
 def _build_broker(services: Services):
     """The single inference broker (spec §10.2). Live mode never falls back to anything else."""
     from health_research.inference.broker import InferenceBroker
@@ -141,7 +155,9 @@ def _build_broker(services: Services):
         if not s.model_base_url:
             raise RuntimeError("MODEL_MODE=live requires MODEL_BASE_URL")
         key = s.model_api_key.get_secret_value() if s.model_api_key else None
-        transport = OpenAICompatTransport(s.model_base_url, s.model_name, api_key=key, timeout_s=s.model_timeout_s)
+        transport = OpenAICompatTransport(
+            s.model_base_url, s.model_name, api_key=key, timeout_s=s.model_timeout_s
+        )
     else:
         transport = FakeTransport()
     broker = InferenceBroker(services.db, transport, s.inference_concurrency, timeout_s=s.model_timeout_s)

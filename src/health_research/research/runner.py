@@ -388,6 +388,7 @@ class ResearchRunner:
             knowledge=self.knowledge,
             publisher=self.publisher,
             literature=self.literature,
+            analysis=_resolve_extra(self.services, "analysis"),
             known_identifiers=self._known_identifiers_for(inv.workspace_id),
             cancel_requested=ctx.cancel_requested,
             model_context_limit=int(getattr(self.settings, "model_context_limit", 32768)),

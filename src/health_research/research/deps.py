@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
+from health_research.analysis.service import AnalysisService
 from health_research.domain.common import Page
 from health_research.domain.knowledge import ChangesetResult, ClaimView, GraphPath, KnowledgeChangeset
 from health_research.domain.research import ResearchObjective
@@ -120,3 +121,4 @@ class ResearchDeps:
     fingerprints: CallFingerprints = field(default_factory=CallFingerprints)
     model_context_limit: int = 32768
     model_output_reserve: int = 4096
+    analysis: AnalysisService | None = None
