@@ -1,0 +1,90 @@
+# Epic Sandbox & Patient-Facing SMART on FHIR Runbook
+
+This runbook explains how the system owner registers a patient-facing SMART on FHIR application with Epic for sandbox testing (and later MyChart/provider connectivity), and how authorization, refresh tokens, revocation, and reauthorization work.
+
+---
+
+## 1. What is blocked until Epic registration
+
+Until you register an app and obtain a **Non-Production Client ID** from Epic:
+
+- **Blocked**: Live OAuth login against Epic's R4 sandbox (`https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4`) and any production Epic/MyChart organization endpoint.
+- **Not blocked**: Offline development, `respx`-mocked SMART/FHIR unit and integration tests, synthetic FHIR JSON/NDJSON fixture imports, and Synthea data ingestion.
+
+Never put real patient data or real credentials into fixtures, logs, screenshots, or commits.
+
+---
+
+## 2. Register a patient-facing app at `fhir.epic.com`
+
+1. Sign in to [Epic on FHIR](https://fhir.epic.com/) and open **Build Apps** -> **Create**.
+2. Choose **Patients** as the **Application Audience** (patient-facing app).
+3. Configure the **Redirect URI** to match the local application callback exactly:
+   ```text
+   http://127.0.0.1:8765/api/v1/connections/fhir/callback
+   ```
+   (Do not use `localhost` here if you configure `127.0.0.1` in `FHIR_REDIRECT_URI`—Epic requires an exact string match.)
+4. Select **FHIR R4** read/search APIs only (never request write scopes):
+   - `Patient` (`Read`, `Search`)
+   - `Observation` (`Read`, `Search`)
+   - `Condition` (`Read`, `Search`)
+   - `Encounter` (`Read`, `Search`)
+   - `MedicationRequest` (`Read`, `Search`)
+   - `MedicationStatement` / `MedicationDispense` (`Read`, `Search`, if offered)
+   - `Procedure` (`Read`, `Search`)
+   - `DiagnosticReport` (`Read`, `Search`)
+   - `DocumentReference` (`Read`, `Search`)
+   - `Binary` (`Read`)
+   - `AllergyIntolerance` (`Read`, `Search`)
+   - `Immunization` (`Read`, `Search`)
+   - `CarePlan`, `FamilyMemberHistory`, `RelatedPerson` (`Read`, `Search`, optional)
+5. Save the app and note your **Non-Production Client ID**.
+   - **PKCE**: This connector always uses OAuth 2.0 Authorization Code flow with **PKCE `S256`**, `state`, and `aud`.
+   - **Epic Sandbox FHIR R4 base URL**:
+     ```text
+     https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4
+     ```
+
+---
+
+## 3. Configure environment variables
+
+Set these variables in your local `.env` or shell environment (never commit `.env` or secrets):
+
+```bash
+FHIR_CLIENT_ID="your-epic-non-production-client-id"
+FHIR_REDIRECT_URI="http://127.0.0.1:8765/api/v1/connections/fhir/callback"
+```
+
+Tokens and pending PKCE authorization requests are stored locally under:
+
+```text
+<data_dir>/secrets/fhir/<connection_id>.json
+<data_dir>/secrets/fhir/<state>.pending.json
+```
+
+Directory permissions are `0o700` and file permissions are `0o600`. This directory is strictly segregated from agent tools, model context, graph storage, and logs.
+
+---
+
+## 4. Test against Epic sandbox test patients
+
+1. Start the local server on `127.0.0.1:8765` and initiate a SMART on FHIR connection pointing at Epic's R4 sandbox base URL.
+2. When redirected to Epic's authorization page in your browser, log in using one of Epic's official **Sandbox Test Patients** documented on `fhir.epic.com` (see Epic's *Patient-Facing Apps* and *Sandbox Test Data* documentation).
+3. Approve only the requested read-only scopes for the selected test patient.
+4. Epic redirects back to `http://127.0.0.1:8765/api/v1/connections/fhir/callback` with `code` and `state`; the backend validates `state` (single-use, 15-minute expiry), exchanges `code` + `code_verifier`, verifies `patient` context is present, and saves tokens in `TokenStore`.
+
+---
+
+## 5. Refresh token caveats
+
+- **Public vs. confidential clients**: Standalone patient-facing public clients typically receive short-lived access tokens **without** a refresh token (or with limited lifetime).
+- **Confidential client requirement**: In Epic, `offline_access` / refresh tokens generally require a **confidential client** configuration (with a server-side client secret or asymmetric client assertion) and must be permitted for the app and target organization.
+- **No assumed perpetual unattended access**: Epic automatic distribution and refresh eligibility depend on Epic's app-review / organization policies. The connector only requests `offline_access` when explicitly requested and supported; when a token expires without refresh support, the user simply re-authorizes via the browser.
+
+---
+
+## 6. Revocation and reauthorization
+
+- **Revocation**: Revoking a FHIR connection deletes its stored tokens from `<data_dir>/secrets/fhir/<connection_id>.json` and stops all future provider syncs/requests. **Revocation does not delete local downloaded records or research**; deleting local workspace data is a separate, explicit operation.
+- **Reauthorization preserves local data**: Re-authorizing an expired or revoked connection obtains a fresh token set and resumes syncing into the same workspace and provider namespace without discarding or overwriting previously downloaded FHIR evidence versions, timelines, or research claims.
