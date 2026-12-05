@@ -1,0 +1,9 @@
+.knowledge-filters, .knowledge-pills { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+.knowledge-list { list-style: none; padding: 0; }
+.knowledge-list li { border-bottom: 1px solid var(--border, #ddd); padding: 1rem 0; }
+.knowledge-list small, .knowledge-pills span:last-child { color: var(--text-muted, #666); }
+.knowledge-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.knowledge-detail svg { width: min(100%, 500px); min-height: 300px; }
+.knowledge-detail svg circle { fill: #557b8a; }
+.knowledge-detail svg g:focus { outline: 2px solid currentColor; }
+.knowledge-detail textarea { display: block; width: min(100%, 40rem); min-height: 8rem; }
