@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Block pushes that contain secrets. Scans the commits being pushed with gitleaks.
+# Enable once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+command -v gitleaks >/dev/null || { echo "pre-push: gitleaks not installed; refusing to push (install it or bypass knowingly with --no-verify)" >&2; exit 1; }
+zero=0000000000000000000000000000000000000000
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue          # branch deletion
+  if [ "$remote_sha" = "$zero" ]; then range="$local_sha"; else range="$remote_sha..$local_sha"; fi
+  gitleaks git --no-banner --redact --log-opts="$range" . || { echo "pre-push: gitleaks found possible secrets in $range" >&2; exit 1; }
+done

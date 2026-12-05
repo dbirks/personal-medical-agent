@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Fast secret scan of staged changes.
+set -euo pipefail
+command -v gitleaks >/dev/null || exit 0
+gitleaks git --staged --no-banner --redact . 

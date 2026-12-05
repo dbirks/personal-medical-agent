@@ -33,3 +33,16 @@ Never use `-amd` variants. agy writes nothing to its log until it finishes, so a
 3. Wire new services/routers into `services.py` / `api/__init__.py` yourself.
 4. Update `docs/STATUS.md` (acceptance test rows) and ARCHITECTURE.md if interfaces changed.
 5. Commit explicit paths, push `main`, dispatch the next brief.
+
+## Commit / push policy
+- The repo is **public** (github.com/dbirks/personal-medical-agent). Commit and push `main` after every verified unit.
+- Secret scanning: `git config core.hooksPath .githooks` (pre-commit scans staged changes, pre-push scans the pushed
+  range with gitleaks; config `.gitleaks.toml`). CI re-scans full history (`.github/workflows/secrets.yml`).
+  Never bypass with `--no-verify`; if gitleaks flags fictional fixture data, allowlist the exact path in `.gitleaks.toml`.
+
+## pi-orch quirks seen here
+- codex logs echo the brief (including the rules' `STATUS: done | blocked` template), so `pi-orch report` may show
+  the template. Read the real report with:
+  `L=~/.cache/pi-orch/personal-medical-agent/logs/<slug>.log; tail -n +$(grep -n '^STATUS: ' $L | tail -1 | cut -d: -f1) $L`
+- Collective workers (flash/27b) take 10-20+ min per slice with 6 running; codex/agy finish faster — keep them fed
+  with dependency-free slices.

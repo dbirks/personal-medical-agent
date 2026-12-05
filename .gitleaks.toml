@@ -1,0 +1,7 @@
+# gitleaks config: default rules plus project allowlist.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Recorded public literature API fixtures and fictional test data"
+paths = ['''fixtures/literature/recorded/.*''']
