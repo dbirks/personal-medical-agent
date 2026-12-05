@@ -45,7 +45,7 @@ Run one with `uv run pytest -k aNN`.
 | A21 | cancel | implemented | tests/unit/test_jobs.py::test_a21_cancel_tree; tests/unit/test_investigations.py::test_a21_cancel_tree |
 | A22 | no progress | pending | |
 | A23 | independence | pending | |
-| A24 | analysis isolation | pending | |
+| A24 | analysis isolation | implemented | tests/integration/test_a24_analysis_isolation.py, ADR-0005 |
 | A25 | answer inbox | pending | |
 | A26 | notification restraint | pending | |
 | A27 | trace/UI | pending | |
