@@ -65,6 +65,17 @@ def doctor(
         raise typer.Exit(1)
 
 
+@app.command()
+def verify() -> None:
+    """Verify data-directory integrity read-only (SQLite, vault, graph, references). Stop the server first."""
+    from health_research.operational.verify import verify_data_dir
+
+    report = verify_data_dir(load_settings())
+    typer.echo(report.model_dump_json(indent=2))
+    if not report.ok:
+        raise typer.Exit(1)
+
+
 @app.command("import-fhir")
 def import_fhir(
     path: Path,
