@@ -1,0 +1,1830 @@
+{
+  "resourceType": "Bundle",
+  "id": "synthetic-fixture-bundle",
+  "type": "collection",
+  "identifier": {
+    "system": "urn:ietf:params:rfc:c2890:addr:9ce39f5c-fixture",
+    "value": "synthetic-fhir-base-bundle"
+  },
+  "timestamp": "2022-02-01T09:00:00Z",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000001",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "pat-testy",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-02-10T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "extension": [
+          {
+            "url": "http://example.test/fhir/StructureDefinition/fixture-patient",
+            "valueString": "Conspicuously fictional fixture patient; no real person is described."
+          }
+        ],
+        "identifier": [
+          {
+            "use": "usual",
+            "system": "urn:oid:1.2.360.1.999",
+            "value": "SYN-MRN-0001"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "family": "McFixture",
+            "given": [
+              "Testy"
+            ],
+            "text": "Testy McFixture (SYNTHETIC)"
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1980-01-01",
+        "telecom": [
+          {
+            "system": "phone",
+            "value": "000-000-0000",
+            "use": "home"
+          }
+        ],
+        "address": [
+          {
+            "use": "home",
+            "city": "Fictionville",
+            "country": "XX"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000002",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-2021-02-10",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-02-11T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "185389009",
+                "display": "routine outpatient visit"
+              }
+            ],
+            "text": "routine outpatient visit (synthetic fixture)"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "period": {
+          "start": "2021-02-10T09:15:00Z",
+          "end": "2021-02-10T09:45:00Z"
+        },
+        "reasonCode": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "11833004",
+                "display": "Cough (fictional indication)"
+              }
+            ],
+            "text": "Cough (fictional indication) (synthetic fixture)"
+          }
+        ],
+        "participant": [
+          {
+            "individual": {
+              "display": "Dr. Fiona Fixture (fictional provider)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000003",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-2021-06-15",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-06-16T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "185389009",
+                "display": "follow-up visit"
+              }
+            ],
+            "text": "follow-up visit (synthetic fixture)"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "period": {
+          "start": "2021-06-15T09:15:00Z",
+          "end": "2021-06-15T09:45:00Z"
+        },
+        "reasonCode": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "11833004",
+                "display": "Cough (fictional indication)"
+              }
+            ],
+            "text": "Cough (fictional indication) (synthetic fixture)"
+          }
+        ],
+        "participant": [
+          {
+            "individual": {
+              "display": "Dr. Fiona Fixture (fictional provider)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000004",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-2022-01-20",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-01-21T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "185389009",
+                "display": "annual wellness visit"
+              }
+            ],
+            "text": "annual wellness visit (synthetic fixture)"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "period": {
+          "start": "2022-01-20T09:15:00Z",
+          "end": "2022-01-20T09:45:00Z"
+        },
+        "reasonCode": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "11833004",
+                "display": "Cough (fictional indication)"
+              }
+            ],
+            "text": "Cough (fictional indication) (synthetic fixture)"
+          }
+        ],
+        "participant": [
+          {
+            "individual": {
+              "display": "Dr. Fiona Fixture (fictional provider)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000005",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-glucose-1",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-02-01T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ],
+            "text": "Laboratory (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose [Mass/volume] in Serum or Plasma",
+              "version": "2.74"
+            }
+          ],
+          "text": "Glucose [Mass/volume] in Serum or Plasma (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2021-02-10",
+        "issued": "2021-02-10T10:00:00Z",
+        "valueQuantity": {
+          "value": 98,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "type": {
+              "system": "http://loinc.org",
+              "code": "reference-range",
+              "display": "Reference range"
+            },
+            "text": "fasting reference interval (fictional)",
+            "low": {
+              "value": 70,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            },
+            "high": {
+              "value": 99,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            }
+          }
+        ],
+        "note": [
+          {
+            "text": "SYNTHETIC FIXTURE VALUE - not real laboratory data."
+          }
+        ],
+        "encounter": {
+          "reference": "Encounter/enc-2021-02-10"
+        },
+        "interpretation": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/observation-interpretation",
+            "code": "N",
+            "display": "normal"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000006",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-glucose-2",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-02-01T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ],
+            "text": "Laboratory (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose [Mass/volume] in Serum or Plasma",
+              "version": "2.74"
+            }
+          ],
+          "text": "Glucose [Mass/volume] in Serum or Plasma (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2021-06-15",
+        "issued": "2021-06-15T10:00:00Z",
+        "valueQuantity": {
+          "value": 112,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "type": {
+              "system": "http://loinc.org",
+              "code": "reference-range",
+              "display": "Reference range"
+            },
+            "text": "fasting reference interval (fictional)",
+            "low": {
+              "value": 70,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            },
+            "high": {
+              "value": 99,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            }
+          }
+        ],
+        "note": [
+          {
+            "text": "SYNTHETIC FIXTURE VALUE - not real laboratory data."
+          }
+        ],
+        "encounter": {
+          "reference": "Encounter/enc-2021-06-15"
+        },
+        "interpretation": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/observation-interpretation",
+            "code": "H",
+            "display": "high"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000007",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-glucose-3",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-01-21T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ],
+            "text": "Laboratory (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose [Mass/volume] in Serum or Plasma",
+              "version": "2.74"
+            }
+          ],
+          "text": "Glucose [Mass/volume] in Serum or Plasma (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2022-01-20",
+        "issued": "2022-01-20T10:00:00Z",
+        "valueQuantity": {
+          "value": 126,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "type": {
+              "system": "http://loinc.org",
+              "code": "reference-range",
+              "display": "Reference range"
+            },
+            "text": "fasting reference interval (fictional)",
+            "low": {
+              "value": 70,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            },
+            "high": {
+              "value": 99,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            }
+          }
+        ],
+        "note": [
+          {
+            "text": "SYNTHETIC FIXTURE VALUE - not real laboratory data."
+          }
+        ],
+        "encounter": {
+          "reference": "https://fhir.example.test/fhir-base/Encounter/enc-2022-01-20"
+        },
+        "derivedFrom": [
+          {
+            "reference": "Procedure/procedure-not-in-this-bundle"
+          }
+        ],
+        "specimen": [
+          {
+            "reference": "Specimen/spec-fictional-1",
+            "display": "fictional serum specimen"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000008",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-glucose-4",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-02-19T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ],
+            "text": "Laboratory (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose [Mass/volume] in Serum or Plasma",
+              "version": "2.74"
+            }
+          ],
+          "text": "Glucose [Mass/volume] in Serum or Plasma (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2022-02-18",
+        "issued": "2022-02-18T10:00:00Z",
+        "valueQuantity": {
+          "value": 118,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "type": {
+              "system": "http://loinc.org",
+              "code": "reference-range",
+              "display": "Reference range"
+            },
+            "text": "fasting reference interval (fictional)",
+            "low": {
+              "value": 70,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            },
+            "high": {
+              "value": 99,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            }
+          }
+        ],
+        "note": [
+          {
+            "text": "SYNTHETIC FIXTURE VALUE - not real laboratory data."
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000009",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-hba1c-1",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-06-16T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ],
+            "text": "Laboratory (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "Hemoglobin A1c/Hemoglobin.total in Blood"
+            }
+          ],
+          "text": "Hemoglobin A1c/Hemoglobin.total in Blood (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-2021-06-15"
+        },
+        "effectiveDateTime": "2021-06-15",
+        "valueQuantity": {
+          "value": 6.1,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        },
+        "referenceRange": [
+          {
+            "text": "fictional non-diabetic range",
+            "low": {
+              "value": 4.0,
+              "unit": "%"
+            },
+            "high": {
+              "value": 5.7,
+              "unit": "%"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000010",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-bp-panel-1",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-01-21T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "vital-signs",
+                "display": "Vital Signs"
+              }
+            ],
+            "text": "Vital Signs (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "85354-9",
+              "display": "Blood pressure panel with all children optional"
+            }
+          ],
+          "text": "Blood pressure panel with all children optional (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2022-01-20",
+        "component": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "84806-1",
+                  "display": "Systolic blood pressure"
+                }
+              ],
+              "text": "Systolic blood pressure (synthetic fixture)"
+            },
+            "valueQuantity": {
+              "value": 138,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          },
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "84624-4",
+                  "display": "Diastolic blood pressure"
+                }
+              ],
+              "text": "Diastolic blood pressure (synthetic fixture)"
+            },
+            "valueQuantity": {
+              "value": 88,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000011",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-smoking-value-string",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-01-21T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "social-history",
+                "display": "Social History"
+              }
+            ],
+            "text": "Social History (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "11367-0",
+              "display": "History of Tobacco use and exposure"
+            }
+          ],
+          "text": "History of Tobacco use and exposure (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2022-01-20",
+        "valueString": "Occasional cigar at family events (free text, no coded value)"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000012",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-glucose-absent",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-02-19T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "unknown",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ],
+            "text": "Laboratory (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose [Mass/volume] in Serum or Plasma"
+            }
+          ],
+          "text": "Glucose [Mass/volume] in Serum or Plasma (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2022-02-18",
+        "dataAbsentReason": {
+          "system": "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+          "code": "not-performed",
+          "display": "Not performed"
+        },
+        "note": [
+          {
+            "text": "Ordered but not performed: absence here is not evidence of a normal result."
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000013",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-glucose-period",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-04-02T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ],
+            "text": "Laboratory (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose [Mass/volume] in Serum or Plasma"
+            }
+          ],
+          "text": "Glucose [Mass/volume] in Serum or Plasma (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectivePeriod": {
+          "start": "2021-03-02T07:00:00Z",
+          "end": "2021-03-02T07:30:00Z"
+        },
+        "valueQuantity": {
+          "value": 104,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        },
+        "method": {
+          "system": "http://snomed.info/sct",
+          "code": "58864002",
+          "display": "Continuous infusion of blood specimen (fictional method)"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000014",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-glucose-month-only",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-04-02T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ],
+            "text": "Laboratory (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose [Mass/volume] in Serum or Plasma"
+            }
+          ],
+          "text": "Glucose [Mass/volume] in Serum or Plasma (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2021-03",
+        "valueQuantity": {
+          "value": 101,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        },
+        "note": [
+          {
+            "text": "Month-only effective time: do not invent a day."
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000015",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-glucose-5",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-01-20T18:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "preliminary",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ],
+            "text": "Laboratory (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose [Mass/volume] in Serum or Plasma",
+              "version": "2.74"
+            }
+          ],
+          "text": "Glucose [Mass/volume] in Serum or Plasma (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2022-01-20",
+        "issued": "2022-01-20T10:00:00Z",
+        "valueQuantity": {
+          "value": 119,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "type": {
+              "system": "http://loinc.org",
+              "code": "reference-range",
+              "display": "Reference range"
+            },
+            "text": "fasting reference interval (fictional)",
+            "low": {
+              "value": 70,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            },
+            "high": {
+              "value": 99,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            }
+          }
+        ],
+        "note": [
+          {
+            "text": "PRELIMINARY result - may be corrected by the (fictional) laboratory."
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000016",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-seasonal-rhinitis",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2019-04-04T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+          "code": "active",
+          "display": "Active"
+        },
+        "verificationStatus": {
+          "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+          "code": "confirmed",
+          "display": "Confirmed"
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "encounter-diagnosis",
+                "display": "Encounter diagnosis"
+              }
+            ],
+            "text": "Encounter diagnosis (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "urn:oid:1.2.360.999",
+              "code": "FX-100",
+              "display": "Fictional seasonal rhinitis"
+            }
+          ],
+          "text": "Fictional seasonal rhinitis (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-2021-02-10"
+        },
+        "onsetDateTime": "2019-03-01",
+        "recordedDate": "2019-04-04"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000017",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-refuted-strep",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-07-02T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+          "code": "inactive",
+          "display": "Inactive"
+        },
+        "verificationStatus": {
+          "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+          "code": "refuted",
+          "display": "Refuted"
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item",
+                "display": "Problem list item"
+              }
+            ],
+            "text": "Problem list item (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "urn:oid:1.2.360.999",
+              "code": "FX-200",
+              "display": "Fictional streptococcal pharyngitis"
+            }
+          ],
+          "text": "Fictional streptococcal pharyngitis (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "assertedDate": "2021-07-01",
+        "note": [
+          {
+            "text": "Refuted: this diagnosis did NOT happen (negated assertion)."
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000018",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-childhood-asthma",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-06-16T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+          "code": "resolved",
+          "display": "Resolved"
+        },
+        "verificationStatus": {
+          "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+          "code": "confirmed",
+          "display": "Confirmed"
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "history-of-past-illness",
+                "display": "History of past illness"
+              }
+            ],
+            "text": "History of past illness (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "urn:oid:1.2.360.999",
+              "code": "FX-300",
+              "display": "Childhood asthma (fictional, historical)"
+            }
+          ],
+          "text": "Childhood asthma (fictional, historical) (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "onsetDateTime": "1985-06",
+        "abatementDateTime": "1993-09-15",
+        "recordedDate": "2021-06-15"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000019",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-gout-2021",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-09-10T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+          "code": "active",
+          "display": "Active"
+        },
+        "verificationStatus": {
+          "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+          "code": "provisional",
+          "display": "Provisional"
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item",
+                "display": "Problem list item"
+              }
+            ],
+            "text": "Problem list item (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "urn:oid:1.2.360.999",
+              "code": "FX-400",
+              "display": "Fictional gout, provisional"
+            }
+          ],
+          "text": "Fictional gout, provisional (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "onsetDateTime": "2021-08",
+        "note": [
+          {
+            "text": "Withdrawn as entered in error in corrections/bundle-v2.json."
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000020",
+      "resource": {
+        "resourceType": "FamilyMemberHistory",
+        "id": "fmh-mother-hypertension",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-01-21T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "completed",
+        "relationship": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/family-member-relationship",
+              "code": "mother",
+              "display": "Mother"
+            }
+          ],
+          "text": "Mother (synthetic fixture)"
+        },
+        "date": "1952",
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "condition": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "urn:oid:1.2.360.999",
+                  "code": "FX-500",
+                  "display": "Fictional hypertension"
+                }
+              ],
+              "text": "Fictional hypertension (synthetic fixture)"
+            },
+            "onsetAge": {
+              "value": 55,
+              "unit": "a",
+              "system": "http://unitsofmeasure.org",
+              "code": "a"
+            },
+            "comment": "Family history belongs to the mother, not to the fixture patient."
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000021",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "medreq-fictionalol",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-06-15T11:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "urn:oid:1.2.360.999",
+              "code": "FX-MED-1",
+              "display": "Fictionalol 10 mg oral tablet"
+            }
+          ],
+          "text": "Fictionalol 10 mg oral tablet (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-2021-06-15"
+        },
+        "authoredOn": "2021-06-15",
+        "requester": {
+          "display": "Dr. Fiona Fixture (fictional provider)"
+        },
+        "dosageInstruction": [
+          {
+            "text": "Take one tablet (10 mg) by mouth once daily.",
+            "patientInstruction": "Morning."
+          }
+        ],
+        "note": [
+          {
+            "text": "An order is not proof the medication was taken."
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000022",
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "medstmt-fictionalol-use",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-01-21T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "unknown",
+        "category": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/medication-statement-category",
+              "code": "community",
+              "display": "Community"
+            }
+          ],
+          "text": "Community (synthetic fixture)"
+        },
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "urn:oid:1.2.360.999",
+              "code": "FX-MED-1",
+              "display": "Fictionalol 10 mg oral tablet"
+            }
+          ],
+          "text": "Fictionalol 10 mg oral tablet (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2022-01-20",
+        "dateAsserted": "2022-01-20",
+        "source": {
+          "display": "Patient (fictional)"
+        },
+        "taken": "unknown",
+        "note": [
+          {
+            "text": "Reported use unknown: adherence cannot be inferred from the prescription."
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000023",
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "allergy-penicillin-fictional",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-02-11T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+          "code": "active",
+          "display": "Active"
+        },
+        "verificationStatus": {
+          "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+          "code": "confirmed",
+          "display": "Confirmed"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "372687004",
+              "display": "Penicillin (fictional allergy record)"
+            }
+          ],
+          "text": "Penicillin (fictional allergy record) (synthetic fixture)"
+        },
+        "recordedDate": "2021-02-10",
+        "reactive": true,
+        "category": [
+          "medication"
+        ],
+        "criticality": "CR",
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000024",
+      "resource": {
+        "resourceType": "Immunization",
+        "id": "immun-influenza-2021",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-10-06T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "completed",
+        "vaccineCode": {
+          "coding": [
+            {
+              "system": "urn:oid:1.2.360.999",
+              "code": "FX-VAC-1",
+              "display": "Fictional influenza vaccine"
+            }
+          ],
+          "text": "Fictional influenza vaccine (synthetic fixture)"
+        },
+        "patient": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "occurrenceDateTime": "2021-10-05",
+        "protocolApplied": [
+          {
+            "series": "1",
+            "targetDisease": [
+              {
+                "coding": [
+                  {
+                    "system": "urn:oid:1.2.360.999",
+                    "code": "FX-DIS-1",
+                    "display": "Fictional influenza"
+                  }
+                ],
+                "text": "Fictional influenza (synthetic fixture)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000025",
+      "resource": {
+        "resourceType": "Procedure",
+        "id": "proc-chest-radiograph",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-06-18T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "completed",
+        "code": {
+          "coding": [
+            {
+              "system": "urn:oid:1.2.360.999",
+              "code": "FX-PROC-1",
+              "display": "Fictional chest radiograph, 2 views"
+            }
+          ],
+          "text": "Fictional chest radiograph, 2 views (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-2021-06-15"
+        },
+        "performedDateTime": "2021-06-18",
+        "report": [
+          {
+            "reference": "DiagnosticReport/rep-cough-2021",
+            "display": "Fictional imaging report"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000026",
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "rep-cough-2021",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-06-19T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "urn:oid:1.2.360.999",
+                "code": "FX-CAT-RAD",
+                "display": "Fictional radiology"
+              }
+            ],
+            "text": "Fictional radiology (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "urn:oid:1.2.360.999",
+              "code": "FX-PROC-1",
+              "display": "Fictional chest radiograph, 2 views"
+            }
+          ],
+          "text": "Fictional chest radiograph, 2 views (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-2021-06-15"
+        },
+        "effectiveDateTime": "2021-06-18",
+        "issued": "2021-06-19T08:30:00Z",
+        "performer": [
+          {
+            "display": "Fictional Imaging Center (fixture)"
+          }
+        ],
+        "result": [
+          {
+            "reference": "Observation/obs-glucose-2",
+            "display": "Glucose 112 mg/dL (relative reference)"
+          },
+          {
+            "reference": "urn:uuid:00000000-0000-4000-8000-000000000006",
+            "display": "Same observation by urn:uuid fullUrl"
+          }
+        ],
+        "basedOn": [
+          {
+            "reference": "urn:uuid:00000000-0000-4000-8000-000000000003",
+            "display": "Encounter by urn:uuid fullUrl"
+          }
+        ],
+        "diagnosis": [
+          {
+            "condition": [
+              {
+                "reference": "urn:uuid:00000000-0000-4000-8000-000000000999",
+                "display": "Deliberately dangling urn:uuid reference"
+              }
+            ]
+          }
+        ],
+        "conclusion": "No fictional acute finding. Links the glucose observation series."
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000027",
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "docref-note-a",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2021-06-16T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "current",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "11488-7",
+                "display": "Consultation note"
+              }
+            ],
+            "text": "Consultation note (synthetic fixture)"
+          }
+        ],
+        "type": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "11488-7",
+              "display": "Consultation note"
+            }
+          ],
+          "text": "Consultation note (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "date": "2021-06-15T10:30:00Z",
+        "author": [
+          {
+            "display": "Dr. Fiona Fixture (fictional provider)"
+          }
+        ],
+        "description": "Synthetic note A: cough onset about March 2021; denies fever; mother has hypertension; history of childhood asthma, resolved.",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "title": "note-a.txt",
+              "data": "U1lOVEhFVElDIEZJWFRVUkUgQ0xJTklDQUwgTk9URSAtIE5PVCBSRUFMIENMSU5JQ0FMIENBUkUKUGF0aWVudDogVGVzdHkgTWNGaXh0dXJlIChmaWN0aW9uYWwpLCBET0IgMTk4MC0wMS0wMQpOb3RlIEEsIGVuY291bnRlciAyMDIxLTA2LTE1LCBhdXRob3IgRHIuIEZpb25hIEZpeHR1cmUgKGZpY3Rpb25hbCBwcm92aWRlcikKClJlYXNvbiBmb3IgdmlzaXQ6IHBlcnNpc3RlbnQgY291Z2guCkhpc3Rvcnkgb2YgcHJlc2VudCBpbGxuZXNzOiB0aGUgcGF0aWVudCByZXBvcnRzIHRoZSBjb3VnaCBiZWdhbiBhYm91dCB0aHJlZSBtb250aHMgYWdvLAphcm91bmQgTWFyY2ggMjAyMS4gVGhlIHBhdGllbnQgZGVuaWVzIGZldmVyIGFuZCBkZW5pZXMgd2VpZ2h0IGxvc3MuCkZhbWlseSBoaXN0b3J5OiBtb3RoZXIgaGFzIGh5cGVydGVuc2lvbi4KUGFzdCBtZWRpY2FsIGhpc3Rvcnk6IGhpc3Rvcnkgb2YgY2hpbGRob29kIGFzdGhtYSwgcmVzb2x2ZWQuCkFzc2Vzc21lbnQ6IGFjdXRlIGNvdWdoLCBmaWN0aW9uYWwuIE5vIG1lZGljYXRpb24gY2hhbmdlcyB0b2RheS4K"
+            },
+            "format": {
+              "system": "urn:ietf:bcp:13",
+              "code": "txt"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000028",
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "docref-note-b",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-01-21T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "current",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "11488-7",
+                "display": "Consultation note"
+              }
+            ],
+            "text": "Consultation note (synthetic fixture)"
+          }
+        ],
+        "type": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "11488-7",
+              "display": "Consultation note"
+            }
+          ],
+          "text": "Consultation note (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "date": "2022-01-20T14:00:00Z",
+        "author": [
+          {
+            "display": "Dr. Fiona Fixture (fictional provider)"
+          }
+        ],
+        "description": "Synthetic note B: cough onset recalled as early 2020 (contradicts note A).",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "title": "note-b.txt",
+              "data": "U1lOVEhFVElDIEZJWFRVUkUgQ0xJTklDQUwgTk9URSAtIE5PVCBSRUFMIENMSU5JQ0FMIENBUkUKUGF0aWVudDogVGVzdHkgTWNGaXh0dXJlIChmaWN0aW9uYWwpLCBET0IgMTk4MC0wMS0wMQpOb3RlIEIsIGVuY291bnRlciAyMDIyLTAxLTIwLCBhdXRob3IgRHIuIEZpb25hIEZpeHR1cmUgKGZpY3Rpb25hbCBwcm92aWRlcikKCkhpc3Rvcnkgb2YgcHJlc2VudCBpbGxuZXNzOiB0aGUgcGF0aWVudCByZWNhbGxzIHRoYXQgdGhlIGNvdWdoIGJlZ2FuIGluIGVhcmx5IDIwMjAuCkFzc2Vzc21lbnQ6IHJlcG9ydGVkIGNocm9uaWMgY291Z2gsIG9uZ29pbmcuCg=="
+            },
+            "format": {
+              "system": "urn:ietf:bcp:13",
+              "code": "txt"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:00000000-0000-4000-8000-000000000029",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "basic-unsupported-flag",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-01-21T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "urn:oid:1.2.360.999",
+              "code": "FX-FLAG-1",
+              "display": "Fictional unsupported-type fixture flag"
+            }
+          ],
+          "text": "Fictional unsupported-type fixture flag (synthetic fixture)"
+        },
+        "author": {
+          "display": "Fixture author (fictional)"
+        },
+        "created": "2022-01-20",
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "content": "Archive-only resource: Basic has no normalization mapping and must be preserved, not discarded."
+      }
+    }
+  ]
+}

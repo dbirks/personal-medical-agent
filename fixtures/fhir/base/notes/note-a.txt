@@ -1,0 +1,10 @@
+SYNTHETIC FIXTURE CLINICAL NOTE - NOT REAL CLINICAL CARE
+Patient: Testy McFixture (fictional), DOB 1980-01-01
+Note A, encounter 2021-06-15, author Dr. Fiona Fixture (fictional provider)
+
+Reason for visit: persistent cough.
+History of present illness: the patient reports the cough began about three months ago,
+around March 2021. The patient denies fever and denies weight loss.
+Family history: mother has hypertension.
+Past medical history: history of childhood asthma, resolved.
+Assessment: acute cough, fictional. No medication changes today.

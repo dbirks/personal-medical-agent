@@ -1,0 +1,175 @@
+{
+  "resourceType": "Bundle",
+  "id": "synthetic-fixture-bundle",
+  "type": "searchset",
+  "link": [
+    {
+      "relation": "self",
+      "url": "https://fhir.example.test/fhir-base/Observation?patient=pat-testy&code=2345-7&page=2"
+    }
+  ],
+  "timestamp": "2022-02-02T09:01:00Z",
+  "total": 4,
+  "entry": [
+    {
+      "fullUrl": "https://fhir.example.test/fhir-base/Observation/obs-glucose-3",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-glucose-3",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-02-02T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ],
+            "text": "Laboratory (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose [Mass/volume] in Serum or Plasma",
+              "version": "2.74"
+            }
+          ],
+          "text": "Glucose [Mass/volume] in Serum or Plasma (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2022-01-20",
+        "issued": "2022-01-20T10:00:00Z",
+        "valueQuantity": {
+          "value": 126,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "type": {
+              "system": "http://loinc.org",
+              "code": "reference-range",
+              "display": "Reference range"
+            },
+            "text": "fasting reference interval (fictional)",
+            "low": {
+              "value": 70,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            },
+            "high": {
+              "value": 99,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            }
+          }
+        ],
+        "note": [
+          {
+            "text": "SYNTHETIC FIXTURE VALUE - not real laboratory data."
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://fhir.example.test/fhir-base/Observation/obs-glucose-4",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-glucose-4",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2022-02-02T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ],
+            "text": "Laboratory (synthetic fixture)"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose [Mass/volume] in Serum or Plasma",
+              "version": "2.74"
+            }
+          ],
+          "text": "Glucose [Mass/volume] in Serum or Plasma (synthetic fixture)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "effectiveDateTime": "2022-02-18",
+        "issued": "2022-02-18T10:00:00Z",
+        "valueQuantity": {
+          "value": 118,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "type": {
+              "system": "http://loinc.org",
+              "code": "reference-range",
+              "display": "Reference range"
+            },
+            "text": "fasting reference interval (fictional)",
+            "low": {
+              "value": 70,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            },
+            "high": {
+              "value": 99,
+              "unit": "mg/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/dL"
+            }
+          }
+        ],
+        "note": [
+          {
+            "text": "SYNTHETIC FIXTURE VALUE - not real laboratory data."
+          }
+        ]
+      }
+    }
+  ]
+}

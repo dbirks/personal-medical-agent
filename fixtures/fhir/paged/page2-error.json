@@ -1,0 +1,19 @@
+{
+  "resourceType": "OperationOutcome",
+  "id": "oo-page2-timeout",
+  "meta": {
+    "tag": [
+      {
+        "system": "urn:synthetic",
+        "code": "fictional"
+      }
+    ]
+  },
+  "issue": [
+    {
+      "severity": "error",
+      "code": "timeout",
+      "diagnostics": "Simulated partial failure of page 2 of the Observation search (synthetic fixture)."
+    }
+  ]
+}

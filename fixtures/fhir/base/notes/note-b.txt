@@ -1,0 +1,6 @@
+SYNTHETIC FIXTURE CLINICAL NOTE - NOT REAL CLINICAL CARE
+Patient: Testy McFixture (fictional), DOB 1980-01-01
+Note B, encounter 2022-01-20, author Dr. Fiona Fixture (fictional provider)
+
+History of present illness: the patient recalls that the cough began in early 2020.
+Assessment: reported chronic cough, ongoing.
