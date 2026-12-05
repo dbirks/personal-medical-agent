@@ -14,7 +14,7 @@ Living status of milestones, acceptance tests and blockers. Updated every wave.
 | M5 Analyses/revision | done | isolated run_python (ADR-0005), evidence triggers, review, stale-generation restart |
 | M6 Autonomous discovery | done (fake model) | initial discovery objectives, auto_discovery pause, notification restraint |
 | M7 Personal connection | blocked (provider) | SMART authorize/callback (PKCE), read-only `fhir.sync` job, refresh/needs_reauth, tested against a mocked fictional FHIR server; real sync needs the owner's provider client registration (see Blockers) |
-| M8 Refine/demo | in progress | e2e flow, §19.4 demo (`health-research demo`), safe mode, web hardening done; README, doctor/verify, profile polish, lazy research trace, live refresh, runbooks done; DoD audit in docs/dod-audit.md |
+| M8 Refine/demo | done | e2e flow, §19.4 demo (`health-research demo`), safe mode, web hardening done; README, doctor/verify, profile polish, lazy research trace, live refresh, runbooks done; DoD audit in docs/dod-audit.md |
 
 ## Acceptance tests (spec §19.3)
 
@@ -51,7 +51,7 @@ Run one with `uv run pytest -k aNN`.
 | A27 | trace/UI | implemented | tests/integration/test_a27_trace_after_restart.py (demo → restart → claim, citations, provenance roots, trace tree, revision history) |
 | A28 | backup/restore | implemented | tests/integration/test_backup.py (incl. test_a28_backup_restore_after_real_publication); docs/runbooks/backup-restore.md |
 | A29 | privacy | implemented | tests/unit/test_literature_privacy.py (outbound query guard); tests/unit/test_executions.py (trace redaction) |
-| A30 | non-diagnosis | implemented | tests/integration/test_research_harness.py::test_a30_* |
+| A30 | non-diagnosis | implemented | tests/integration/test_research_harness.py::test_a30_*; tests/integration/test_a30_care_notice_at_submission.py (notice returned at submission and shown on the investigation page before research runs) |
 
 ## Blockers
 
@@ -59,3 +59,10 @@ Run one with `uv run pytest -k aNN`.
 |---|---|---|
 | MedGemma 2 endpoint not yet available (LLM collective lists no MedGemma model as of 2026-12-05) | S0-A live, live smoke tests | Hourly availability check; fake/scripted model meanwhile |
 | No owner Epic/MyChart registration | M7 real provider sync | Owner registers a patient-facing app; sandbox flow implemented against fixtures |
+
+## Definition of done (spec §22)
+
+Met for everything that does not need external access; see `docs/dod-audit.md` (fresh-clone run: unit + integration
+suites, frontend lint/test/build, one-command e2e (18 steps) and demo, sandbox self-check, Docker build and smoke).
+Remaining items are the two external blockers above: the live MedGemma smoke and real Epic/MyChart authorization.
+When MedGemma appears, follow `docs/runbooks/live-model.md` (probe, `-m live` tests, record results).

@@ -71,6 +71,7 @@ export interface ResearchResult {
 }
 
 export interface InvestigationOut {
+  care_notice?: string | null
   id: string
   workspace_id: string
   question: string

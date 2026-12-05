@@ -222,6 +222,11 @@ export default function InvestigationDetail() {
 
   return (
     <div className="stack">
+      {detail.care_notice ? (
+        <div className="error-box" role="alert" data-testid="care-notice">
+          {detail.care_notice}
+        </div>
+      ) : null}
       <header className="detail-header">
         <div className="detail-header-main">
           <h1 className="detail-title">{detail.question}</h1>

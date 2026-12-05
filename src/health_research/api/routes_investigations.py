@@ -19,6 +19,8 @@ from health_research.operational.events import EventBus
 from health_research.operational.executions import ExecutionLog, ExecutionRecord
 from health_research.operational.investigations import InvalidTransitionError, InvestigationRepo
 from health_research.operational.jobs import JobQueue
+from health_research.research.context import detect_urgent_symptoms
+from health_research.research.prompts import urgent_symptom_notice
 from health_research.services import Services
 
 router = APIRouter(tags=["investigations"])
@@ -95,7 +97,15 @@ def _to_investigation_out(inv: Investigation) -> InvestigationOut:
         created_at=inv.created_at,
         updated_at=inv.updated_at,
         reopened_from_id=inv.reopened_from_id,
+        care_notice=_care_notice(inv.objective.question, inv.objective.motivation),
     )
+
+
+def _care_notice(*texts: str | None) -> str | None:
+    """Spec §17/A30: urgent-symptom care-seeking guidance is shown at once, never after research."""
+    if any(detect_urgent_symptoms(text or "") for text in texts):
+        return urgent_symptom_notice()
+    return None
 
 
 def _to_investigation_summary(inv: Investigation) -> InvestigationSummary:
@@ -149,6 +159,7 @@ class InvestigationOut(Strict):
     created_at: str
     updated_at: str
     reopened_from_id: str | None = None
+    care_notice: str | None = None
 
 
 class InvestigationSummary(Strict):

@@ -275,6 +275,22 @@ describe('InvestigationDetail view', () => {
     expect(screen.getByText('145 ms')).toBeInTheDocument()
   })
 
+  it('shows the urgent-symptom care notice above the investigation (A30)', async () => {
+    const detail = makeDetail({ care_notice: 'Seek immediate professional medical evaluation rather than waiting.' })
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url === '/api/v1/investigations/inv_42') return jsonResponse(detail)
+      if (url === '/api/v1/investigations/inv_42/executions?parent=root')
+        return jsonResponse({ items: [], next_cursor: null } satisfies ExecutionListOut)
+      return jsonResponse({}, 404)
+    }) as unknown as typeof fetch
+
+    renderDetail('inv_42')
+    const notice = await screen.findByTestId('care-notice')
+    expect(notice).toHaveAttribute('role', 'alert')
+    expect(notice).toHaveTextContent('rather than waiting')
+  })
+
   it('labels the tablist and wires the active tabpanel to the selected tab', async () => {
     const detail = makeDetail()
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
