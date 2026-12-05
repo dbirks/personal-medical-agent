@@ -8,3 +8,4 @@ model contract, graph schema and milestones.
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-stack-and-single-process.md) | Stack, single owning process, same-origin React UI | accepted |
+| [0002](0002-model-contract-and-agent-persistence.md) | Model contract: BrokeredModel, output modes, conversation snapshots | accepted |

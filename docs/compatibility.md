@@ -31,8 +31,8 @@ Detailed spike write-ups live in `docs/spikes/`.
 
 | Spike | Result | Details |
 |---|---|---|
-| S0-A Pydantic AI + endpoint | pending | docs/spikes/s0a-s0b-pydantic-ai.md |
-| S0-B Persistence and delegation | pending | docs/spikes/s0a-s0b-pydantic-ai.md |
+| S0-A Pydantic AI + endpoint | PASS (scripted model); live endpoint **blocked** | docs/spikes/s0a-s0b-pydantic-ai.md |
+| S0-B Persistence and delegation | PASS (ConversationTypeAdapter snapshot + effect ledger, cross-process) | docs/spikes/s0a-s0b-pydantic-ai.md |
 | S0-C LadybugDB | pending | docs/spikes/s0c-ladybug.md |
 | S0-D Cross-store recovery | pending | |
 | S0-E FHIR | pending | |
