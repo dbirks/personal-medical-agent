@@ -70,3 +70,19 @@ Never use `-amd` variants. agy writes nothing to its log until it finishes, so a
   that name-based checks missed; run one before declaring done, then a fresh-clone rerun.
 - agy can hit a multi-day quota (`RESOURCE_EXHAUSTED 429 … Resets in NNh`) and then sits "running" with no output and
   no IDLE event; check its log tail when a task is silent for 30 min and move the task to codex.
+- Collective models get parked on the cluster (e.g. qwen3-8-27b). Symptom: the worker log ends with
+  `404 ... model "david-birks/qwen3-8-27b" is not currently available` and the slot looks idle. Stop it and redispatch
+  as `<slug>-2` on codex with a note that the partial edits are in the tree and must be reviewed and finished.
+- Briefs that describe an external data format from docs can be wrong: Epic's Brands bundle links resources with
+  `urn:uuid:<id>` references, not `Endpoint/<id>`. Build against the real artifact (download it to the scratchpad) before
+  committing; the worker's fictional sample passed while the real file produced 0 items.
+- SQLite CHECK constraints (e.g. `connections.status`) block new enum values; a new status needs a table-rebuild
+  migration (orchestrator-owned `operational/migrations/`).
+
+## Deployment
+- CI job `image` pushes `ghcr.io/dbirks/personal-medical-agent:main` (public) after backend/frontend/docker pass.
+- home-k8s: `apps/personal-medical-agent/` (tailnet-only Tailscale ingress, Tailscale-User-Login auth, PVC on
+  talos-8me-tcy because talos-210-73x memory requests are full). Flux image automation bumps the digest within ~5 min;
+  force it by annotating `reconcile.fluxcd.io/requestedAt` on the imagerepository, imageupdateautomation, the
+  flux-system gitrepository and the apps kustomization (no `flux` CLI here).
+- Probes use `/api/v1/health` (accepts any Host). Verify auth from inside the cluster with a curl pod: no header → 401.

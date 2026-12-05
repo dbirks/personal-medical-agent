@@ -13,7 +13,7 @@ Living status of milestones, acceptance tests and blockers. Updated every wave.
 | M4 Directed research | done (fake model) | BrokeredModel, harness + tools, literature (fixture/offline default), demo policy; live model blocked |
 | M5 Analyses/revision | done | isolated run_python (ADR-0005), evidence triggers, review, stale-generation restart |
 | M6 Autonomous discovery | done (fake model) | initial discovery objectives, auto_discovery pause, notification restraint |
-| M7 Personal connection | blocked (provider) | SMART authorize/callback (PKCE), read-only `fhir.sync` job, refresh/needs_reauth, tested against a mocked fictional FHIR server; real sync needs the owner's provider client registration (see Blockers) |
+| M7 Personal connection | blocked (provider) | SMART authorize/callback (PKCE), read-only `fhir.sync` job, refresh/needs_reauth/Reconnect, confidential-client refresh tokens; guided Settings flow (setup guide with redirect URI, offline search of Epic's 95k-organization Brands directory, sandbox preset, review step, automatic first import); discovery verified live against Epic's sandbox. Real sync needs the owner's fhir.epic.com registration (see Blockers, docs/runbooks/epic-sandbox.md) |
 | M8 Refine/demo | done | e2e flow, §19.4 demo (`health-research demo`), safe mode, web hardening done; README, doctor/verify, profile polish, lazy research trace, live refresh, runbooks done; DoD audit in docs/dod-audit.md |
 
 ## Acceptance tests (spec §19.3)
@@ -58,7 +58,12 @@ Run one with `uv run pytest -k aNN`.
 | Blocker | Impact | Resolution path |
 |---|---|---|
 | MedGemma 2 endpoint not yet available (LLM collective lists no MedGemma model as of 2026-12-05) | S0-A live, live smoke tests | Hourly availability check; fake/scripted model meanwhile |
-| No owner Epic/MyChart registration | M7 real provider sync | Owner registers a patient-facing app; sandbox flow implemented against fixtures |
+| No owner Epic/MyChart registration | M7 real provider sync | Owner registers a patient-facing app on fhir.epic.com and sets FHIR_CLIENT_ID (Settings shows the steps and the redirect URI) |
+
+## Deployment
+
+CI publishes `ghcr.io/dbirks/personal-medical-agent:main` after green checks; the home cluster runs it tailnet-only
+behind the Tailscale ingress with trusted-identity auth (ADR-0008, docs/runbooks/deploy-kubernetes.md), fake model.
 
 ## Definition of done (spec §22)
 
