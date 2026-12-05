@@ -1,0 +1,182 @@
+/* Connections panel: setup guide + connect wizard ------------------------ */
+
+.connect-banner {
+  padding: var(--sp-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--ok);
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: var(--fs-sm);
+}
+
+.setup-guide .setup-intro,
+.setup-guide .setup-missing,
+.setup-guide .setup-footer {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.setup-steps,
+.connect-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.setup-steps {
+  list-style: decimal;
+  padding-left: var(--sp-6);
+  gap: var(--sp-3);
+  counter-reset: none;
+}
+
+.setup-steps li {
+  font-size: var(--fs-sm);
+}
+
+.setup-steps li code,
+.setup-missing code,
+.review code {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  padding: 2px var(--sp-1);
+  word-break: break-all;
+}
+
+.redirect-uri-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+
+.copy-btn {
+  font-size: var(--fs-xs);
+}
+
+/* Numbered wizard steps -------------------------------------------------- */
+
+.connect-steps {
+  gap: var(--sp-4);
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.connect-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  counter-increment: step;
+}
+
+.connect-steps li::before {
+  content: counter(step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.connect-steps li.is-current {
+  color: var(--text);
+}
+
+/* Health system picker --------------------------------------------------- */
+
+.picker-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.picker-results li {
+  border-bottom: 1px solid var(--border);
+}
+
+.picker-results li:last-child {
+  border-bottom: none;
+}
+
+.picker-result {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: none;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.picker-result:hover {
+  background: var(--surface-2);
+}
+
+.picker-loc {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.picker-empty,
+.picker-status {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.manual-entry {
+  font-size: var(--fs-sm);
+}
+
+.manual-entry summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.manual-entry .form-row {
+  margin-top: var(--sp-2);
+}
+
+/* Review step ------------------------------------------------------------ */
+
+.note-box {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
+.btn--link {
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+}

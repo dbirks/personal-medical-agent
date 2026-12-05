@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { RECORD_KINDS, listTimeline, type RecordKind, type TimelineOut } from '../api/records'
 import { useDebouncedCallback, useEventStream, type StreamEvent } from '../api/events'
 import { useCurrentWorkspace } from '../api/investigations'
@@ -144,7 +145,7 @@ export default function Timeline() {
         {(error || workspaceError) && (
           <p role="alert" className="error-box">{error || workspaceError?.message}</p>
         )}
-        {showEmpty && <EmptyState title="No records imported" hint={<ImportButton onImported={refetch} />} />}
+        {showEmpty && <EmptyState title="No records imported" hint={<><ImportButton onImported={refetch}/> <Link to="/settings">Connect your MyChart</Link></>} />}
         {loading && <p>Loading…</p>}
         {page && hasData && (
           <>

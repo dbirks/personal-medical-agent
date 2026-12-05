@@ -1,19 +1,28 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import {
   authorizeFhirConnection,
   deleteConnection,
+  getFhirSetup,
   listConnections,
+  reauthorizeConnection,
   syncConnection,
+  validateFhirBaseUrl,
   type Connection,
   type ConnectionStatus,
+  type FhirSetup,
 } from '../api/connections'
 import { subscribeEvents, type StreamEvent } from '../api/events'
 import { useCurrentWorkspace } from '../api/investigations'
+import FhirSetupGuide from './FhirSetupGuide'
+import HealthSystemPicker, { type HealthSystemChoice } from './HealthSystemPicker'
 import RelativeTime from './RelativeTime'
 import StatusPill, { type PillTone } from './StatusPill'
+import '../styles/connections.css'
 
-const IMPORT_TERMINAL_STATUSES = new Set(['completed', 'failed', 'partial'])
+const IMPORT_TERMINAL_STATUSES = new Set(['completed', 'failed', 'partial', 'needs_reauth', 'error'])
+const IMPORT_ERROR_STATUSES = new Set(['needs_reauth', 'error'])
 
 const CONNECTION_ERROR_MESSAGES: Record<string, string> = {
   access_denied: 'Authorization was cancelled or denied by the provider.',
@@ -35,13 +44,19 @@ const CONNECTION_ERROR_MESSAGES: Record<string, string> = {
 interface Notice {
   kind: 'ok' | 'error'
   message: string
+  connectionId?: string
 }
 
 function readCallbackNotice(): Notice | null {
   if (typeof window === 'undefined') return null
   const params = new URLSearchParams(window.location.search)
-  if (params.has('connected')) {
-    return { kind: 'ok', message: 'Provider connected. You can sync records now.' }
+  const connectedId = params.get('connected')
+  if (connectedId) {
+    return {
+      kind: 'ok',
+      message: 'Provider connected. Importing your records now…',
+      connectionId: connectedId,
+    }
   }
   const errorCode = params.get('connection_error')
   if (errorCode !== null) {
@@ -66,39 +81,33 @@ function connectionStatusDisplay(status: ConnectionStatus): { tone: PillTone; la
   }
 }
 
-function validateHttpsUrl(raw: string): { valid: true; url: string } | { valid: false; reason: string } {
-  const trimmed = raw.trim()
-  if (!trimmed) {
-    return { valid: false, reason: 'Enter a FHIR base URL starting with https://.' }
-  }
-  let parsed: URL
-  try {
-    parsed = new URL(trimmed)
-  } catch {
-    return { valid: false, reason: 'Enter a valid https:// FHIR base URL.' }
-  }
-  if (parsed.protocol !== 'https:' || !parsed.hostname) {
-    return { valid: false, reason: 'FHIR base URL must use https://.' }
-  }
-  return { valid: true, url: trimmed }
-}
-
 export default function ConnectionsPanel() {
   const { workspaceId, loading: workspaceLoading, error: workspaceError } = useCurrentWorkspace()
   const [notice] = useState<Notice | null>(() => readCallbackNotice())
+  const [setup, setSetup] = useState<FhirSetup | null>(null)
+  const [setupError, setSetupError] = useState('')
   const [connections, setConnections] = useState<Connection[] | undefined>()
   const [listError, setListError] = useState('')
   const [nonce, setNonce] = useState(0)
 
   const [queuedIds, setQueuedIds] = useState<Record<string, boolean>>({})
+  const [rowMessages, setRowMessages] = useState<Record<string, string>>({})
   const [busySyncId, setBusySyncId] = useState<string | null>(null)
+  const [busyReauthId, setBusyReauthId] = useState<string | null>(null)
   const [busyForgetId, setBusyForgetId] = useState<string | null>(null)
   const [rowError, setRowError] = useState('')
+  const [importFinished, setImportFinished] = useState(false)
 
-  const [fhirBaseUrl, setFhirBaseUrl] = useState('')
+  const [step, setStep] = useState<1 | 2>(1)
+  const [choice, setChoice] = useState<HealthSystemChoice | null>(null)
+  const [offlineAccess, setOfflineAccess] = useState(true)
   const [authorizing, setAuthorizing] = useState(false)
   const [connectError, setConnectError] = useState('')
   const [connectConflict, setConnectConflict] = useState('')
+
+  const autoSyncedRef = useRef(false)
+  const autoImportRef = useRef(false)
+  const lastSyncIdRef = useRef<string | null>(null)
 
   const refetch = useCallback(() => setNonce((value) => value + 1), [])
 
@@ -111,6 +120,24 @@ export default function ConnectionsPanel() {
     const query = params.toString()
     const cleanUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
     window.history.replaceState(null, '', cleanUrl)
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    getFhirSetup().then(
+      (res) => {
+        if (active) {
+          setSetup(res)
+          setSetupError('')
+        }
+      },
+      (cause: unknown) => {
+        if (active) setSetupError(cause instanceof Error ? cause.message : String(cause))
+      },
+    )
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {
@@ -132,6 +159,29 @@ export default function ConnectionsPanel() {
     }
   }, [workspaceId, nonce])
 
+  const queueSync = useCallback(
+    async (connectionId: string) => {
+      if (!workspaceId) return
+      lastSyncIdRef.current = connectionId
+      try {
+        await syncConnection(workspaceId, connectionId)
+        setQueuedIds((current) => ({ ...current, [connectionId]: true }))
+      } catch (cause) {
+        setRowError(cause instanceof Error ? cause.message : String(cause))
+      }
+    },
+    [workspaceId],
+  )
+
+  useEffect(() => {
+    const connectionId = notice?.connectionId
+    if (!connectionId || autoSyncedRef.current || !workspaceId) return
+    autoSyncedRef.current = true
+    autoImportRef.current = true
+    setBusySyncId(connectionId)
+    void queueSync(connectionId).finally(() => setBusySyncId(null))
+  }, [notice, workspaceId, queueSync])
+
   useEffect(() => {
     if (!workspaceId) return
     return subscribeEvents({
@@ -143,6 +193,17 @@ export default function ConnectionsPanel() {
         const status = typeof event.payload.status === 'string' ? event.payload.status : ''
         if (status && !IMPORT_TERMINAL_STATUSES.has(status)) return
         setQueuedIds({})
+        const failed = IMPORT_ERROR_STATUSES.has(status)
+        if (failed) {
+          const connectionId =
+            (typeof event.payload.connection_id === 'string' && event.payload.connection_id) ||
+            lastSyncIdRef.current
+          const message = typeof event.payload.message === 'string' ? event.payload.message : ''
+          if (connectionId && message) setRowMessages((current) => ({ ...current, [connectionId]: message }))
+        } else if (autoImportRef.current) {
+          autoImportRef.current = false
+          setImportFinished(true)
+        }
         refetch()
       },
     })
@@ -153,12 +214,23 @@ export default function ConnectionsPanel() {
     setBusySyncId(connectionId)
     setRowError('')
     try {
-      await syncConnection(workspaceId, connectionId)
-      setQueuedIds((current) => ({ ...current, [connectionId]: true }))
+      await queueSync(connectionId)
+    } finally {
+      setBusySyncId(null)
+    }
+  }
+
+  async function handleReconnect(connectionId: string) {
+    if (!workspaceId || busyReauthId) return
+    setBusyReauthId(connectionId)
+    setRowError('')
+    try {
+      const response = await reauthorizeConnection(workspaceId, connectionId, { offline_access: true })
+      window.location.assign(response.authorize_url)
     } catch (cause) {
       setRowError(cause instanceof Error ? cause.message : String(cause))
     } finally {
-      setBusySyncId(null)
+      setBusyReauthId(null)
     }
   }
 
@@ -186,21 +258,31 @@ export default function ConnectionsPanel() {
     }
   }
 
-  async function handleConnect(event: FormEvent) {
-    event.preventDefault()
-    if (!workspaceId || authorizing) return
+  function handleSelect(choice: HealthSystemChoice) {
+    setChoice(choice)
+    setConnectError('')
+    setConnectConflict('')
+    setStep(2)
+  }
+
+  async function handleAuthorize() {
+    if (!workspaceId || !choice || authorizing) return
     setConnectError('')
     setConnectConflict('')
 
-    const check = validateHttpsUrl(fhirBaseUrl)
+    const check = validateFhirBaseUrl(choice.fhir_base_url)
     if (!check.valid) {
       setConnectError(check.reason)
+      setStep(1)
       return
     }
 
     setAuthorizing(true)
     try {
-      const response = await authorizeFhirConnection(workspaceId, { fhir_base_url: check.url })
+      const body = setup?.offline_access_available
+        ? { fhir_base_url: check.url, offline_access: offlineAccess }
+        : { fhir_base_url: check.url }
+      const response = await authorizeFhirConnection(workspaceId, body)
       window.location.assign(response.authorize_url)
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
@@ -214,6 +296,7 @@ export default function ConnectionsPanel() {
   }
 
   const loadingList = workspaceLoading || (Boolean(workspaceId) && connections === undefined && !listError)
+  const loadingSetup = setup === null && !setupError
 
   return (
     <div className="stack">
@@ -224,14 +307,7 @@ export default function ConnectionsPanel() {
           (notice.kind === 'ok' ? (
             <p
               role="status"
-              style={{
-                padding: 'var(--sp-3)',
-                borderRadius: 'var(--radius)',
-                border: '1px solid var(--ok)',
-                background: 'var(--ok-bg)',
-                color: 'var(--ok)',
-                fontSize: 'var(--fs-sm)',
-              }}
+              className="connect-banner"
             >
               {notice.message}
             </p>
@@ -241,9 +317,15 @@ export default function ConnectionsPanel() {
             </p>
           ))}
 
-        {(workspaceError || listError || rowError) && (
+        {importFinished && (
+          <p role="status" className="connect-banner">
+            Import finished. <Link to="/timeline">View your timeline</Link>
+          </p>
+        )}
+
+        {(workspaceError || listError || setupError || rowError) && (
           <p className="error-box" role="alert">
-            {rowError || listError || workspaceError?.message}
+            {rowError || listError || setupError || workspaceError?.message}
           </p>
         )}
 
@@ -258,6 +340,7 @@ export default function ConnectionsPanel() {
             {connections.map((conn) => {
               const badge = connectionStatusDisplay(conn.status)
               const isQueued = Boolean(queuedIds[conn.id])
+              const needsReauth = conn.status === 'needs_reauth'
               return (
                 <div key={conn.id} className="inv-row">
                   <div className="inv-row-main">
@@ -276,14 +359,25 @@ export default function ConnectionsPanel() {
                       )}
                     </div>
                     <div className="btn-group">
-                      <button
-                        type="button"
-                        className="btn btn--secondary"
-                        disabled={busySyncId === conn.id || busyForgetId === conn.id || conn.status !== 'connected'}
-                        onClick={() => void handleSync(conn.id)}
-                      >
-                        {busySyncId === conn.id ? 'Syncing…' : 'Sync now'}
-                      </button>
+                      {needsReauth ? (
+                        <button
+                          type="button"
+                          className="btn btn--secondary"
+                          disabled={busyReauthId === conn.id || busyForgetId === conn.id}
+                          onClick={() => void handleReconnect(conn.id)}
+                        >
+                          {busyReauthId === conn.id ? 'Reconnecting…' : 'Reconnect'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn--secondary"
+                          disabled={busySyncId === conn.id || busyForgetId === conn.id || conn.status !== 'connected'}
+                          onClick={() => void handleSync(conn.id)}
+                        >
+                          {busySyncId === conn.id ? 'Syncing…' : 'Sync now'}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn btn--danger-outline"
@@ -308,8 +402,10 @@ export default function ConnectionsPanel() {
                       ))}
                     </div>
                   )}
-                  {conn.last_error && (
-                    <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>{conn.last_error}</p>
+                  {(conn.last_error || rowMessages[conn.id]) && (
+                    <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>
+                      {conn.last_error || rowMessages[conn.id]}
+                    </p>
                   )}
                 </div>
               )
@@ -317,35 +413,77 @@ export default function ConnectionsPanel() {
           </div>
         )}
 
-        <form className="stack" noValidate onSubmit={(e) => void handleConnect(e)}>
-          <h3>Connect a provider</h3>
-          <div className="form-row" style={{ alignItems: 'flex-end' }}>
-            <label className="form-field">
-              <span className="form-label">FHIR base URL</span>
-              <input
-                type="url"
-                className="form-control"
-                placeholder="https://fhir.example.org/R4"
-                value={fhirBaseUrl}
-                onChange={(e) => setFhirBaseUrl(e.target.value)}
-              />
-            </label>
-            <button type="submit" className="btn btn--primary" disabled={!workspaceId || authorizing}>
-              {authorizing ? 'Connecting…' : 'Connect provider'}
-            </button>
-          </div>
-          {connectError && (
-            <p className="error-box" role="alert">
-              {connectError}
-            </p>
-          )}
-          {connectConflict && (
-            <p className="warn-box" role="alert">
-              {connectConflict}{' '}
-              See <a href="/docs/runbooks/epic-sandbox.md">docs/runbooks/epic-sandbox.md</a>.
-            </p>
-          )}
-        </form>
+        {loadingSetup && <p>Loading setup status…</p>}
+
+        {setup && !setup.configured && <FhirSetupGuide setup={setup} />}
+
+        {setup && setup.configured && (
+          <section className="stack connect-wizard" aria-labelledby="connect-wizard-heading">
+            <h3 id="connect-wizard-heading">Connect your health system</h3>
+            <ol className="connect-steps">
+              <li className={step === 1 ? 'is-current' : 'is-done'}>Choose your health system</li>
+              <li className={step === 2 ? 'is-current' : undefined}>Review and sign in</li>
+            </ol>
+
+            {step === 1 && (
+              <HealthSystemPicker onSelect={handleSelect} sandboxBaseUrl={setup.sandbox_fhir_base_url} />
+            )}
+
+            {step === 2 && choice && (
+              <div className="stack review">
+                <p>
+                  <strong>{choice.name}</strong>
+                </p>
+                <p>
+                  <code>{choice.fhir_base_url}</code>
+                </p>
+                <p>
+                  {"You'll go to your health system's MyChart sign-in page. Sign in, approve read-only access, and you'll"}{' '}
+                  come back here. We never see your password.
+                </p>
+                {choice.sandbox && (
+                  <p className="note-box">
+                    Sandbox test logins (fictional patients from Epic): fhircamila, fhirderrick or fhirdesiree, password
+                    epicepic1. Use your non-production client ID.
+                  </p>
+                )}
+                {setup.offline_access_available ? (
+                  <label className="form-field">
+                    <span>
+                      <input
+                        type="checkbox"
+                        checked={offlineAccess}
+                        onChange={(e) => setOfflineAccess(e.target.checked)}
+                      />{' '}
+                      Keep access so records can sync without signing in again
+                    </span>
+                  </label>
+                ) : (
+                  <p>{"Access lasts about an hour; you'll sign in again to sync later."}</p>
+                )}
+                <div className="btn-group">
+                  <button type="button" className="btn btn--primary" disabled={!workspaceId || authorizing} onClick={() => void handleAuthorize()}>
+                    {authorizing ? 'Connecting…' : 'Continue to sign in'}
+                  </button>
+                  <button type="button" className="btn btn--link" onClick={() => setStep(1)}>
+                    Change
+                  </button>
+                </div>
+                {connectError && (
+                  <p className="error-box" role="alert">
+                    {connectError}
+                  </p>
+                )}
+                {connectConflict && (
+                  <p className="warn-box" role="alert">
+                    {connectConflict}
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
       </section>
       <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
         Read-only access. Imported records stay on this machine. Coverage shows what the provider returned, not your

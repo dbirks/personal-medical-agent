@@ -55,12 +55,47 @@ def _granted_resource_types(scope_str: str, fallback_scopes: list[str] | None = 
     return [rtype for rtype in SUPPORTED_RESOURCE_TYPES if rtype in granted]
 
 
-def _mark_needs_reauth(services: Services, connection_id: str, workspace_id: str, reason: str) -> None:
+def _publish_terminal(
+    services: Services,
+    connection_id: str,
+    workspace_id: str,
+    status: str,
+    message: str,
+) -> None:
+    """Mark a connection terminal (``needs_reauth`` or ``error``) and publish a terminal
+    ``import.progress`` event so the UI's sync pill clears. Message must carry no secrets."""
+    events = services.extras.get("events")
     with services.db.tx() as conn:
         conn.execute(
-            "UPDATE connections SET status = 'needs_reauth', last_error = ? WHERE id = ? AND workspace_id = ?",
-            (reason, connection_id, workspace_id),
+            "UPDATE connections SET status = ?, last_error = ? WHERE id = ? AND workspace_id = ?",
+            (status, message, connection_id, workspace_id),
         )
+        if events is not None:
+            events.publish(
+                "import.progress",
+                {"status": status, "connection_id": connection_id, "message": message},
+                workspace_id=workspace_id,
+                subject_id=connection_id,
+                conn=conn,
+            )
+
+
+class _TransportFailure(Exception):
+    def __init__(self, error: httpx.RequestError) -> None:
+        self.error_name = type(error).__name__
+
+
+class _SyncHttpClient(httpx.AsyncClient):
+    async def get(self, *args: Any, **kwargs: Any) -> httpx.Response:
+        try:
+            return await super().get(*args, **kwargs)
+        except httpx.RequestError as exc:
+            raise _TransportFailure(exc) from exc
+
+
+def _transport_message(provider_base: str) -> str:
+    host = urlparse(provider_base).hostname or "unknown host"
+    return f"FHIR request failed at {host}"
 
 
 def _fail_non_retryable(job_ctx: JobContext | None, job: Job, reason: str) -> None:
@@ -88,10 +123,17 @@ async def _refresh_tokens(
     tokens: TokenSet,
 ) -> TokenSet:
     client_id = (services.settings.fhir_client_id or "").strip()
-    redirect_uri = (services.settings.fhir_redirect_uri or "").strip()
-    if not client_id or not redirect_uri:
-        raise SmartAuthError("FHIR_CLIENT_ID or FHIR_REDIRECT_URI is not configured for token refresh")
-    smart = SmartClient(http, client_id=client_id, redirect_uri=redirect_uri)
+    redirect_uri = services.settings.effective_fhir_redirect_uri
+    if not client_id or redirect_uri is None:
+        raise SmartAuthError(
+            "FHIR_CLIENT_ID or FHIR_REDIRECT_URI (or PUBLIC_BASE_URL) is not configured for token refresh"
+        )
+    smart = SmartClient(
+        http,
+        client_id=client_id,
+        redirect_uri=redirect_uri,
+        client_secret=services.settings.fhir_client_secret,
+    )
     base = provider_base.rstrip("/")
     try:
         config = await smart._fetch_smart_config(base)
@@ -120,82 +162,106 @@ async def _run_sync(services: Services, job: Job, job_ctx: JobContext | None) ->
     try:
         tokens = token_store.load(connection_id)
     except (ValueError, SecretStoreError) as exc:
-        _mark_needs_reauth(services, connection_id, job.workspace_id, "unreadable token store entry")
+        _publish_terminal(
+            services, connection_id, job.workspace_id, "needs_reauth", "unreadable token store entry"
+        )
         _fail_non_retryable(job_ctx, job, f"needs_reauth: {exc}")
         return {"connection_id": connection_id, "status": "needs_reauth"}
 
     if tokens is None:
-        _mark_needs_reauth(
-            services, connection_id, job.workspace_id, "tokens not found; reauthorization required"
+        _publish_terminal(
+            services,
+            connection_id,
+            job.workspace_id,
+            "needs_reauth",
+            "tokens not found; reauthorization required",
         )
         _fail_non_retryable(job_ctx, job, "needs_reauth: missing tokens")
         return {"connection_id": connection_id, "status": "needs_reauth"}
 
-    async with httpx.AsyncClient(timeout=30.0) as http:
-        client = FhirClient(http, provider_base, tokens)
-        if client.token_expired():
-            if tokens.refresh_token is None:
-                reason = "access token expired and no refresh token available"
-                _mark_needs_reauth(services, connection_id, job.workspace_id, reason)
-                _fail_non_retryable(job_ctx, job, f"needs_reauth: {reason}")
-                return {"connection_id": connection_id, "status": "needs_reauth"}
-            try:
-                tokens = await _refresh_tokens(services, http, provider_base, tokens)
-                token_store.save(connection_id, tokens)
-            except (SmartAuthError, httpx.HTTPError, SecretStoreError) as exc:
-                reason = client._sanitize_error(f"token refresh failed: {exc}")
-                _mark_needs_reauth(services, connection_id, job.workspace_id, reason)
-                _fail_non_retryable(job_ctx, job, f"needs_reauth: {reason}")
-                return {"connection_id": connection_id, "status": "needs_reauth"}
-
-            refreshed_scopes = tokens.scope.split()
-            with services.db.tx() as conn:
-                conn.execute(
-                    "UPDATE connections SET patient_id = COALESCE(?, patient_id), scopes_json = ? "
-                    "WHERE id = ? AND workspace_id = ?",
-                    (tokens.patient, json.dumps(refreshed_scopes), connection_id, job.workspace_id),
-                )
+    try:
+        async with _SyncHttpClient(timeout=30.0) as http:
             client = FhirClient(http, provider_base, tokens)
+            if client.token_expired():
+                if tokens.refresh_token is None:
+                    reason = "access token expired and no refresh token available"
+                    _publish_terminal(services, connection_id, job.workspace_id, "needs_reauth", reason)
+                    _fail_non_retryable(job_ctx, job, f"needs_reauth: {reason}")
+                    return {"connection_id": connection_id, "status": "needs_reauth"}
+                try:
+                    tokens = await _refresh_tokens(services, http, provider_base, tokens)
+                    token_store.save(connection_id, tokens)
+                except (SmartAuthError, SecretStoreError) as exc:
+                    reason = client._sanitize_error(f"token refresh failed: {exc}")
+                    _publish_terminal(services, connection_id, job.workspace_id, "needs_reauth", reason)
+                    _fail_non_retryable(job_ctx, job, f"needs_reauth: {reason}")
+                    return {"connection_id": connection_id, "status": "needs_reauth"}
 
-        patient_id = tokens.patient or row["patient_id"]
-        fallback_scopes = json.loads(row["scopes_json"]) if row["scopes_json"] else []
-        types_to_fetch = _granted_resource_types(tokens.scope, fallback_scopes)
+                refreshed_scopes = tokens.scope.split()
+                with services.db.tx() as conn:
+                    conn.execute(
+                        "UPDATE connections SET patient_id = COALESCE(?, patient_id), scopes_json = ? "
+                        "WHERE id = ? AND workspace_id = ?",
+                        (tokens.patient, json.dumps(refreshed_scopes), connection_id, job.workspace_id),
+                    )
+                client = FhirClient(http, provider_base, tokens)
 
-        documents: list[tuple[str, bytes, str]] = []
-        for rtype in types_to_fetch:
-            if job_ctx is not None and job_ctx.cancel_requested():
-                raise asyncio.CancelledError("cancelled")
+            patient_id = tokens.patient or row["patient_id"]
+            fallback_scopes = json.loads(row["scopes_json"]) if row["scopes_json"] else []
+            types_to_fetch = _granted_resource_types(tokens.scope, fallback_scopes)
 
-            if rtype == "Patient":
-                if not patient_id:
+            documents: list[tuple[str, bytes, str]] = []
+            for rtype in types_to_fetch:
+                if job_ctx is not None and job_ctx.cancel_requested():
+                    raise asyncio.CancelledError("cancelled")
+
+                if rtype == "Patient":
+                    if not patient_id:
+                        continue
+                    page = await client.read("Patient", patient_id)
+                    if page.status == 0 and page.error is not None:
+                        reason = _transport_message(provider_base)
+                        _publish_terminal(services, connection_id, job.workspace_id, "error", reason)
+                        _fail_non_retryable(job_ctx, job, f"error: {reason}")
+                        return {"connection_id": connection_id, "status": "error"}
+                    if page.status == 401:
+                        reason = "HTTP 401 unauthorized fetching Patient"
+                        _publish_terminal(services, connection_id, job.workspace_id, "needs_reauth", reason)
+                        _fail_non_retryable(job_ctx, job, f"needs_reauth: {reason}")
+                        return {"connection_id": connection_id, "status": "needs_reauth"}
+                    if page.error is not None:
+                        documents.append((page.url_redacted, b"", f"error:{page.error}"))
+                    else:
+                        documents.append(
+                            (page.url_redacted, page.raw_bytes, page.media_type or "application/fhir+json")
+                        )
                     continue
-                page = await client.read("Patient", patient_id)
-                if page.status == 401:
-                    reason = "HTTP 401 unauthorized fetching Patient"
-                    _mark_needs_reauth(services, connection_id, job.workspace_id, reason)
-                    _fail_non_retryable(job_ctx, job, f"needs_reauth: {reason}")
-                    return {"connection_id": connection_id, "status": "needs_reauth"}
-                if page.error is not None:
-                    documents.append((page.url_redacted, b"", f"error:{page.error}"))
-                else:
-                    documents.append(
-                        (page.url_redacted, page.raw_bytes, page.media_type or "application/fhir+json")
-                    )
-                continue
 
-            params = {"patient": patient_id} if patient_id else None
-            async for page in client.search(rtype, params):
-                if page.status == 401:
-                    reason = f"HTTP 401 unauthorized fetching {rtype}"
-                    _mark_needs_reauth(services, connection_id, job.workspace_id, reason)
-                    _fail_non_retryable(job_ctx, job, f"needs_reauth: {reason}")
-                    return {"connection_id": connection_id, "status": "needs_reauth"}
-                if page.error is not None:
-                    documents.append((page.url_redacted, b"", f"error:{page.error}"))
-                else:
-                    documents.append(
-                        (page.url_redacted, page.raw_bytes, page.media_type or "application/fhir+json")
-                    )
+                params = {"patient": patient_id} if patient_id else None
+                async for page in client.search(rtype, params):
+                    if page.status == 0 and page.error is not None:
+                        reason = _transport_message(provider_base)
+                        _publish_terminal(services, connection_id, job.workspace_id, "error", reason)
+                        _fail_non_retryable(job_ctx, job, f"error: {reason}")
+                        return {"connection_id": connection_id, "status": "error"}
+                    if page.status == 401:
+                        reason = f"HTTP 401 unauthorized fetching {rtype}"
+                        _publish_terminal(services, connection_id, job.workspace_id, "needs_reauth", reason)
+                        _fail_non_retryable(job_ctx, job, f"needs_reauth: {reason}")
+                        return {"connection_id": connection_id, "status": "needs_reauth"}
+                    if page.error is not None:
+                        documents.append((page.url_redacted, b"", f"error:{page.error}"))
+                    else:
+                        documents.append(
+                            (page.url_redacted, page.raw_bytes, page.media_type or "application/fhir+json")
+                        )
+    except (httpx.HTTPError, _TransportFailure) as exc:
+        host = urlparse(provider_base).hostname or "unknown host"
+        name = exc.error_name if isinstance(exc, _TransportFailure) else type(exc).__name__
+        reason = f"{name} at {host}"
+        _publish_terminal(services, connection_id, job.workspace_id, "error", reason)
+        _fail_non_retryable(job_ctx, job, f"error: {reason}")
+        return {"connection_id": connection_id, "status": "error"}
 
     namespace = urlparse(provider_base).hostname or provider_base
     importer = _get_importer(services)

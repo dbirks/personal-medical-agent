@@ -194,7 +194,10 @@ class SmartClient:
         capability: dict[str, Any] | None = None,
     ) -> SmartConfiguration:
         well_known_url = f"{base}/.well-known/smart-configuration"
-        resp = await self.http.get(well_known_url, headers={"Accept": "application/json"})
+        resp = await self.http.get(
+            well_known_url,
+            headers={"Accept": "application/json", "Epic-Client-ID": self.client_id},
+        )
         if resp.status_code == 200:
             raw = resp.json()
             if not isinstance(raw, dict):
@@ -255,7 +258,10 @@ class SmartClient:
 
         cap_resp = await self.http.get(
             f"{base}/metadata",
-            headers={"Accept": "application/fhir+json, application/json"},
+            headers={
+                "Accept": "application/fhir+json, application/json",
+                "Epic-Client-ID": self.client_id,
+            },
         )
         if cap_resp.status_code != 200:
             raise SmartAuthError(f"CapabilityStatement fetch failed with HTTP {cap_resp.status_code}")
