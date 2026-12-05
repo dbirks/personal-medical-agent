@@ -13,7 +13,7 @@ Living status of milestones, acceptance tests and blockers. Updated every wave.
 | M4 Directed research | done (fake model) | BrokeredModel, harness + tools, literature (fixture/offline default), demo policy; live model blocked |
 | M5 Analyses/revision | done | isolated run_python (ADR-0005), evidence triggers, review, stale-generation restart |
 | M6 Autonomous discovery | done (fake model) | initial discovery objectives, auto_discovery pause, notification restraint |
-| M7 Personal connection | blocked | SMART client implemented against fixtures; needs owner provider registration (see Blockers) |
+| M7 Personal connection | blocked (provider) | SMART authorize/callback (PKCE), read-only `fhir.sync` job, refresh/needs_reauth, tested against a mocked fictional FHIR server; real sync needs the owner's provider client registration (see Blockers) |
 | M8 Refine/demo | in progress | e2e flow, §19.4 demo (`health-research demo`), safe mode, web hardening done; README, doctor/verify, profile polish in progress |
 
 ## Acceptance tests (spec §19.3)
