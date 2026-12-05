@@ -36,24 +36,68 @@ class Settings(BaseSettings):
     # Extra Host header values accepted besides loopback (DNS-rebinding allowlist), JSON list in env ALLOWED_HOSTS.
     allowed_hosts: list[str] = []
     listen_port: int = 8765
-    fhir_client_id: str | None = None
-    fhir_redirect_uri: str | None = None
+    public_base_url: str | None = Field(
+        default=None,
+        description=(
+            "External origin when served behind a TLS proxy, e.g. https://medical.example.ts.net; its host is "
+            "allowed, write requests must carry this Origin, and the default FHIR redirect URI derives from it"
+        ),
+    )
+    auth_user_header: str | None = Field(
+        default=None,
+        description=(
+            "Header set by a trusted identity proxy (e.g. Tailscale-User-Login); when set, every request except "
+            "health/readiness must carry a value listed in AUTH_ALLOWED_USERS"
+        ),
+    )
+    auth_allowed_users: list[str] = Field(
+        default=[], description="Identities accepted from AUTH_USER_HEADER (JSON list, case-insensitive)"
+    )
+    fhir_client_id: str | None = Field(
+        default=None, description="SMART on FHIR client ID from your app registration (e.g. fhir.epic.com)"
+    )
+    fhir_client_secret: SecretStr | None = Field(
+        default=None,
+        description=(
+            "Optional confidential-client secret; Epic issues refresh tokens (offline_access) only to "
+            "confidential clients. Never logged."
+        ),
+    )
+    fhir_redirect_uri: str | None = Field(
+        default=None,
+        description=(
+            "OAuth redirect URI registered with the provider; defaults to "
+            "PUBLIC_BASE_URL + /api/v1/connections/fhir/callback when unset"
+        ),
+    )
     ncbi_api_key: SecretStr | None = None
     contact_email: str | None = Field(
         default=None, description="Optional polite-pool email for literature APIs"
     )
 
-    @field_validator("model_base_url")
+    @field_validator("model_base_url", "public_base_url")
     @classmethod
     def _strip_url(cls, v: str | None) -> str | None:
         return v.rstrip("/") if v else v
+
+    @property
+    def auth_enabled(self) -> bool:
+        return bool(self.auth_user_header and self.auth_allowed_users)
+
+    @property
+    def effective_fhir_redirect_uri(self) -> str | None:
+        if self.fhir_redirect_uri:
+            return self.fhir_redirect_uri
+        if self.public_base_url:
+            return f"{self.public_base_url}/api/v1/connections/fhir/callback"
+        return None
 
     def validate_runtime(self) -> list[str]:
         """Return human-readable readiness blockers (never secrets)."""
         problems: list[str] = []
         if self.model_mode == "live" and not self.model_base_url:
             problems.append("MODEL_MODE=live but MODEL_BASE_URL is not set")
-        if self.listen_host not in ("127.0.0.1", "localhost", "::1"):
+        if self.listen_host not in ("127.0.0.1", "localhost", "::1") and not self.auth_enabled:
             problems.append("LISTEN_HOST is not loopback; authentication is required for network exposure")
         return problems
 
