@@ -28,17 +28,53 @@ def _authority(value: str) -> tuple[str, int | None] | None:
         return None
 
 
+def _origin(value: str) -> tuple[str, str, int] | None:
+    try:
+        parsed = urlsplit(value)
+        host = _authority(parsed.netloc)
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not host
+            or parsed.path
+            or parsed.query
+            or parsed.fragment
+        ):
+            return None
+        return (
+            parsed.scheme,
+            host[0],
+            host[1] if host[1] is not None else (443 if parsed.scheme == "https" else 80),
+        )
+    except ValueError:
+        return None
+
+
 def install_security(app: FastAPI, settings: Settings) -> None:
     allowed = {"127.0.0.1", "localhost", "::1", settings.listen_host.lower().strip("[]")}
     allowed.update(host.lower().strip("[]") for host in getattr(settings, "allowed_hosts", ()))
+    public_origin = _origin(settings.public_base_url) if settings.public_base_url else None
+    if public_origin:
+        allowed.add(public_origin[1])
+    users = {user.strip().lower() for user in settings.auth_allowed_users}
+    probes = {"/api/v1/health", "/api/v1/ready"}
 
     @app.middleware("http")
     async def security(request: Request, call_next):
         host_headers = request.headers.getlist("host")
         host = _authority(host_headers[0]) if len(host_headers) == 1 else None
         response = None
-        if host is None or host[0] not in allowed:
+        probe = request.url.path in probes
+        if not (probe and request.method == "GET") and (host is None or host[0] not in allowed):
             response = JSONResponse({"detail": "invalid host"}, status_code=421)
+        elif (
+            settings.auth_enabled
+            and not probe
+            and (
+                len(request.headers.getlist(settings.auth_user_header)) != 1
+                or request.headers[settings.auth_user_header].strip().lower() not in users
+            )
+        ):
+            response = JSONResponse({"detail": "authentication required"}, status_code=401)
         elif (
             request.url.path.startswith("/api/v1/") or request.url.path == "/api/v1"
         ) and request.method in {"POST", "PATCH", "PUT", "DELETE"}:
@@ -50,7 +86,7 @@ def install_security(app: FastAPI, settings: Settings) -> None:
                     origin_port = origin_host[1] if origin_host else None
                     host_port = host[1]
                     default_port = 443 if request.url.scheme == "https" else 80
-                    valid = (
+                    valid = (public_origin is not None and _origin(origin) == public_origin) or (
                         parsed.scheme == request.url.scheme
                         and not parsed.path
                         and not parsed.query
