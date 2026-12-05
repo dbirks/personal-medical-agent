@@ -53,22 +53,16 @@ def serve(
 
 
 @app.command()
-def doctor() -> None:
-    """Report readiness without printing secrets."""
-    settings = load_settings()
-    report = {
-        "data_dir": str(settings.data_dir),
-        "model_mode": settings.model_mode,
-        "model_name": settings.model_name,
-        "model_base_url_set": bool(settings.model_base_url),
-        "model_api_key_set": settings.model_api_key is not None,
-        "inference_concurrency": settings.inference_concurrency,
-        "external_literature_enabled": settings.external_literature_enabled,
-        "analysis_execution_enabled": settings.analysis_execution_enabled,
-        "frontend_built": (FRONTEND / "dist" / "index.html").exists(),
-        "blockers": settings.validate_runtime(),
-    }
-    typer.echo(json.dumps(report, indent=2))
+def doctor(
+    network: bool = typer.Option(False, "--network", help="Also query the live model endpoint's model list"),
+) -> None:
+    """Report readiness (config, stores, model, analysis runner) without printing secrets."""
+    from health_research.operational.doctor import run_checks
+
+    checks = run_checks(load_settings(), network=network)
+    typer.echo(json.dumps([c.model_dump() for c in checks], indent=2))
+    if any(c.status == "fail" for c in checks):
+        raise typer.Exit(1)
 
 
 @app.command("import-fhir")
