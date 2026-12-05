@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from health_research.api import api_router
 from health_research.api.security import install_security
 from health_research.config import Settings, load_settings
+from health_research.safe_mode import SafeMode, install_safe_mode
 from health_research.services import Services, build_services, start_worker_pool
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -23,10 +24,11 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        svc = services or build_services(settings)
+        svc = services or build_services(settings, safe_mode=safe_mode)
+        svc.extras.setdefault("safe_mode", safe_mode)
         app.state.services = svc
         pool = None
-        if services is None and settings.run_workers:
+        if services is None and settings.run_workers and not safe_mode.active:
             pool = await start_worker_pool(svc)
         try:
             yield
@@ -36,8 +38,10 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             if services is None:
                 svc.close()
 
+    safe_mode = (services.extras.get("safe_mode") if services else None) or SafeMode()
     app = FastAPI(title="Health Research", version="0.1.0", lifespan=lifespan)
     install_security(app, settings)
+    install_safe_mode(app, safe_mode)
     app.include_router(api_router)
     _mount_frontend(app)
     return app

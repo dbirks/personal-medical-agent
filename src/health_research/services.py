@@ -49,24 +49,45 @@ def acquire_data_dir(data_dir: Path) -> int:
     return fd
 
 
-def build_services(settings: Settings, *, lock: bool = True) -> Services:
+def build_services(settings: Settings, *, lock: bool = True, safe_mode=None) -> Services:
     lock_fd = acquire_data_dir(settings.data_dir) if lock else None
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     db = Database(settings.sqlite_path)
     db.migrate()
     services = Services(settings=settings, db=db, _lock_fd=lock_fd)
+    from health_research.safe_mode import SafeMode
+
+    services.extras["safe_mode"] = safe_mode if safe_mode is not None else SafeMode()
     _wire(services)
     return services
 
 
 def _wire(services: Services) -> None:
     """Construct long-lived services. Order matters: dependencies first."""
-    from health_research.knowledge.graph_db import GraphDB
+    from health_research.knowledge.graph_db import GraphDB, IncompatibleGraphError
     from health_research.operational.events import EventBus
 
     services.extras["events"] = EventBus(services.db)
-    graph = GraphDB(services.settings.graph_path)
-    graph.migrate()
+    try:
+        graph = GraphDB(services.settings.graph_path)
+        graph.migrate()
+    except IncompatibleGraphError as exc:
+        # Spec §18: never silently discard an incompatible graph; stay up read-only with instructions.
+        services.extras["safe_mode"].enter(
+            str(exc),
+            [
+                "The knowledge graph was not opened (newer schema or unreadable); nothing was deleted or modified.",
+                (
+                    f"Path: {exc.path}; stored version(s): {exc.stored_versions}; "
+                    f"this code supports up to {exc.max_supported_version}."
+                ),
+                (
+                    "Run the code version that wrote this graph or restore a compatible backup "
+                    "(docs/runbooks/backup-restore.md), then restart."
+                ),
+            ],
+        )
+        return
     services.extras["graph"] = graph
     services.extras["broker"] = _build_broker(services)
 
