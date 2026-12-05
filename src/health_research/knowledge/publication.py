@@ -198,18 +198,14 @@ class PublicationCoordinator:
                     ),
                 )
 
-        row = self._db.query_one(
-            "SELECT * FROM publication_intents WHERE operation_id = ?", (op_id,)
-        )
+        row = self._db.query_one("SELECT * FROM publication_intents WHERE operation_id = ?", (op_id,))
         assert row is not None
         status = str(row["status"])
         if status in ("applied", "rejected", "quarantined"):
             return ChangesetResult.model_validate_json(str(row["result_json"]))
 
         # New or pending: reconcile (finalizes from receipt, or re-runs, or rejects).
-        return self._reconcile_intent(
-            row, changeset=changeset, author=author, affected_jobs=affected
-        )
+        return self._reconcile_intent(row, changeset=changeset, author=author, affected_jobs=affected)
 
     # -- startup reconciliation (call BEFORE accepting writes) --------------
 
@@ -291,9 +287,7 @@ class PublicationCoordinator:
                     ],
                 )
             self._crash("before_graph")
-            result = self._knowledge.commit(
-                changeset, current_generation=current_gen, author=author
-            )
+            result = self._knowledge.commit(changeset, current_generation=current_gen, author=author)
             self._crash("after_graph")
             self._apply_finalization(
                 op_id,
@@ -400,9 +394,7 @@ class PublicationCoordinator:
         payload: dict,
         dedupe_key: str,
     ) -> str:
-        existing = conn.execute(
-            "SELECT id FROM outbox WHERE dedupe_key = ?", (dedupe_key,)
-        ).fetchone()
+        existing = conn.execute("SELECT id FROM outbox WHERE dedupe_key = ?", (dedupe_key,)).fetchone()
         if existing is not None:
             return str(existing["id"])
         out_id = new_id("out")

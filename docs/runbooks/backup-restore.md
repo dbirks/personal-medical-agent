@@ -1,0 +1,7 @@
+# Backup and restore
+
+Run `uv run health-research backup` while the application can pause writes and settle pending publication operations. Backups are placed in `DATA_DIR/backups/<backup_id>/`. The manifest records hashes, schema versions, workspace generations, and publication receipt counts. Referenced vault blobs and workspace analysis files are included; orphan blobs, secrets, `.env`, and `.owner.lock` are excluded. Re-authorize providers after restoring because their credentials are not backed up.
+
+Stop the application before restoring. Restore the chosen backup offline into a new, empty directory using `uv run health-research restore BACKUP_PATH TARGET_DATA_DIR`. Restore verifies the backup, imports the graph into an isolated instance, checks migrations, vault hashes and publication receipts, and runs representative queries. Review the report and resolve any problems before switching `DATA_DIR` to the restored directory and restarting the application. Keep the original data until the restored instance has been checked.
+
+Keep multiple dated backups according to your recovery needs, and periodically test a restore. Store copies separately from the live data: deleting live data does not delete separately stored backups, but backups inside the live data directory will be deleted with that directory. Encryption at rest is the host's responsibility; use an encrypted volume for both live data and backups.

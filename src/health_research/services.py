@@ -79,8 +79,31 @@ def _wire(services: Services) -> None:
     catalog = Catalog(services.db)
     citations = CitationRegistry(services.db, vault, catalog)
     services.extras.update(vault=vault, catalog=catalog, citations=citations)
-    services.extras["knowledge"] = KnowledgeService(graph, citations=citations, catalog=catalog)
+    knowledge = KnowledgeService(graph, citations=citations, catalog=catalog)
+    services.extras["knowledge"] = knowledge
+
+    from health_research.knowledge.publication import CommitGuard, PublicationCoordinator
+
+    guard = CommitGuard()
+    coordinator = PublicationCoordinator(services.db, graph, knowledge, guard, events=services.extras["events"])
+    coordinator.reconcile_pending()  # spec §18.2: reconcile before accepting new write work
+    services.extras.update(commit_guard=guard, publication=coordinator)
+    services.extras["publisher"] = CoordinatedPublisher(coordinator)
     services.extras["literature"] = _build_literature(services)
+
+
+class CoordinatedPublisher:
+    """Adapts PublicationCoordinator to the harness KnowledgePublisher protocol (cross-store, idempotent, §8.6).
+
+    The coordinator re-reads the generation under the commit guard; ``current_generation`` is accepted for
+    protocol compatibility only.
+    """
+
+    def __init__(self, coordinator) -> None:
+        self._coordinator = coordinator
+
+    def commit(self, changeset, *, current_generation: int, author: str):
+        return self._coordinator.publish(changeset, author=author)
 
 
 def _build_literature(services: Services):
