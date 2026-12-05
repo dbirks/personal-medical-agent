@@ -41,10 +41,11 @@ withdraws support. Step-by-step expected output: [`docs/runbooks/demo.md`](docs/
 | `uv run health-research serve [--build/--rebuild] [--host] [--port]` | Run the whole app (one process owns all data) |
 | `uv run health-research demo [--no-reset]` | Rebuild the synthetic demo workspace |
 | `uv run health-research import-fhir PATH [--namespace NS] [--workspace ID]` | Import a FHIR bundle / NDJSON file or directory (idempotent) |
-| `uv run health-research doctor` | Readiness report (model, analysis runner, config); never prints secrets |
+| `uv run health-research doctor [--network]` | Readiness report (model, analysis runner, config); never prints secrets |
+| `uv run health-research verify` | Read-only integrity check of the data directory (SQLite, vault, graph, references) |
 | `uv run health-research backup [--dest DIR]` / `restore BACKUP TARGET` | Consistent backup; restore into a new directory and verify |
 
-Stop the server before `demo`, `import-fhir` or `backup`: the data directory has a single owner (`DATA_DIR/.owner.lock`).
+Stop the server before `demo`, `import-fhir`, `verify` or `backup`: the data directory has a single owner (`DATA_DIR/.owner.lock`).
 
 ## Tests
 

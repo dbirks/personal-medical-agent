@@ -24,8 +24,10 @@ closes services and releases the data-dir lock. Running model requests are not
 aborted by the API itself; in-flight jobs simply outlive the process and are
 recovered on the next start (section 4).
 
-CLI commands (confirmed with `uv run health-research --help`): `serve`, `doctor`,
-`backup [--dest PATH]`, `restore BACKUP_DIR TARGET_DATA_DIR`.
+CLI commands (confirmed with `uv run health-research --help`): `serve`,
+`doctor [--network]`, `import-fhir PATH [--workspace ID] [--namespace NS]`,
+`demo [--reset/--no-reset]`, `backup [--dest PATH]`,
+`restore BACKUP_DIR TARGET_DATA_DIR`.
 
 ### Docker
 
@@ -48,7 +50,9 @@ volume outside the image; never bake data into the image.
 One process owns the data directory (`services.py:acquire_data_dir`): it takes an
 exclusive non-blocking `flock` on `<DATA_DIR>/.owner.lock` (mode 0600, contains the
 owner PID) before opening SQLite (`operational.sqlite`) and the LadybugDB graph
-(`knowledge.lbdb`). `serve`, `backup`, and `restore` all acquire it.
+(`knowledge.lbdb`). `serve`, `demo`, `import-fhir`, and `backup` all acquire it
+(`restore` writes offline to a new empty target directory; `doctor` probes the
+lock non-blocking and skips data checks while a live server holds it).
 
 If a second process starts against the same directory it fails fast with
 `DataDirLocked: data directory <dir> is owned by another process`. Meaning:
@@ -85,6 +89,7 @@ working directory (`config.py:Settings`). Every field:
 | `analysis_execution_enabled` | `ANALYSIS_EXECUTION_ENABLED` | `false` | Allow the isolated analysis runner to execute generated scripts (see section 3). |
 | `trace_content` | `TRACE_CONTENT` | `false` | Store full execution content in traces (see section 7). |
 | `listen_host` | `LISTEN_HOST` | `127.0.0.1` | Bind address; non-loopback is flagged as a readiness blocker. |
+| `allowed_hosts` | `ALLOWED_HOSTS` | `[]` | Extra `Host` header values accepted besides loopback (JSON list in env, DNS-rebinding allowlist). |
 | `listen_port` | `LISTEN_PORT` | `8765` | Bind port. |
 | `fhir_client_id` | `FHIR_CLIENT_ID` | unset | FHIR SMART-on-FHIR client id (read-only sync). |
 | `fhir_redirect_uri` | `FHIR_REDIRECT_URI` | unset | SMART redirect URI. |
@@ -146,9 +151,9 @@ isolation self-test (`AnalysisRunner.probe`): bubblewrap at `/usr/bin/bwrap`,
 self-run that proves secrets/home/network are invisible. Any check failing leaves
 the runner `enabled: false` with a `reason`, and analysis executions are rejected
 (`AnalysisResult.status == "rejected"`) instead of running unsafe. Fixes: install
-`bubblewrap`, ensure `uv` and a system Python are present, then re-probe. The
-readiness reason surfaces through the `PATCH /settings` 409 detail; there is no
-dedicated GET endpoint for runner status (see "Not yet available").
+`bubblewrap`, ensure `uv` and a system Python are present, then re-probe. Runner
+readiness is reported on `GET /api/v1/ready` (`analysis_runner: {enabled, reason}`),
+in `uv run health-research doctor`, and through the `PATCH /settings` 409 gate.
 
 **Queue/operations view.** `GET /operations/queue` → job status counts, broker
 stats (`in_flight`, `pending`, `succeeded/failed/cancelled`, p50
@@ -340,15 +345,13 @@ What is recorded, and what never is:
   indefinitely; your retention policy is to back up, prune via explicit deletion
   workflows, and treat every file under `DATA_DIR` as sensitive.
 
-## Not yet available
+## Data integrity verification
 
-Spec §18 wants these; the code does not have them yet:
+`uv run health-research verify` (server stopped) opens every store read-only and reports SQLite
+`integrity_check` / foreign-key violations / applied migrations, vault blob problems (missing, corrupt, orphan),
+graph open + schema version, source versions whose blob is missing, and pending publication intents. Exit code 1
+when anything is wrong; it never migrates or repairs. Use it before and after a restore, and after a crash.
+`doctor` reports readiness/configuration; `verify` reports integrity.
 
-- **Read-only safe mode** on database errors ("Database errors may put app into
-  read-only safe mode with clear recovery instructions") — not implemented; a
-  DB error currently surfaces as a request error.
-- **CLI vault verification** — `Vault.verify_all` exists but only as a library
-  call (section 5.4); no `health-research verify` subcommand.
-- **GET endpoint for analysis runner readiness** — status is only surfaced via
-  the `PATCH /settings` 409 gate (section 3); a dedicated
-  `GET /operations/analysis` would be natural.
+Read-only safe mode (`safe_mode.py`; `GET /api/v1/ready` → `safe_mode`) and analysis-runner readiness
+(`GET /api/v1/ready` → `analysis_runner`) are implemented; the UI shows a banner while safe mode is active.
