@@ -48,6 +48,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+      - name: built SPA has no inline scripts (CSP script-src 'self', ADR-0006)
+        run: "! grep -E '<script(>| (type=\"module\" )?>)' dist/index.html"
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 20
