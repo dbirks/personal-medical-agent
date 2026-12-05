@@ -14,8 +14,9 @@ from health_research.api.routes_investigations import (
     _publish_created,
     _require_workspace_generation,
 )
-from health_research.domain.common import Strict
+from health_research.domain.common import CitationRef, Strict
 from health_research.domain.research import PriorityClass, ResearchObjective
+from health_research.evidence.passages import LocatorError, resolve_locator
 from health_research.knowledge.queries import node
 from health_research.operational.investigations import InvestigationRepo
 from health_research.operational.jobs import JobQueue
@@ -55,6 +56,48 @@ def search(
     )
 
 
+def _citation_item(services, workspace_id: str, citation: CitationRef) -> dict:
+    catalog = services.extras["catalog"]
+    version = catalog.get_version(citation.source_version_id, workspace_id)
+    ids = version.external_identifiers
+    kind = ids.get("resource_type") or version.kind
+    title = ids.get("title") or ids.get("filename") or ids.get("id") or version.kind
+    try:
+        raw = services.extras["vault"].get(version.raw_blob_sha256)
+        resource = (
+            json.loads(raw)
+            if version.media_type.split(";")[0] in ("application/json", "application/fhir+json")
+            else {}
+        )
+        if version.kind == "publication":
+            title = resource.get("title") or title
+        if ids.get("resource_type") == "DocumentReference":
+            title = resource.get("description") or title
+            date = resource.get("date", "")[:10]
+            title = f"{title}, {date}" if date else title
+        excerpt = resolve_locator(raw, version.media_type, citation.locator)
+    except LocatorError, ValueError, UnicodeError, KeyError:
+        excerpt = citation.excerpt
+    return {
+        **citation.model_dump(mode="json"),
+        "source_label": f"{kind} — {title}",
+        "status": catalog.current_status(version.id).value,
+        "excerpt": excerpt[:240],
+    }
+
+
+def _citations_on_path(knowledge, path):
+    citations = []
+    for ident in path:
+        _, value = node(knowledge.graph, ident)
+        if not value:
+            continue
+        payload = json.loads(value.get("payload_json") or "{}")
+        for key in ("evidence_citations", "citations", "backing_citations"):
+            citations.extend(CitationRef.model_validate(c) for c in payload.get(key, []))
+    return citations
+
+
 @router.get("/knowledge/{ident}")
 def detail(request: Request, ident: str, workspace_id: str):
     knowledge, label, value = _object(request, ident, workspace_id)
@@ -63,6 +106,10 @@ def detail(request: Request, ident: str, workspace_id: str):
             "type": "claim",
             "claim": knowledge.get_claim(ident),
             "versions": knowledge.claim_history(ident),
+            "citation_details": [
+                _citation_item(request.app.state.services, workspace_id, c)
+                for c in knowledge.get_claim(ident).current.evidence_citations
+            ],
         }
     if label == "Argument":
         return {"type": "argument", "argument": knowledge.get_argument(ident)}
@@ -95,10 +142,45 @@ def provenance(request: Request, ident: str, workspace_id: str):
     knowledge, label, value = _object(request, ident, workspace_id)
     version = value["current_version_id"] if label == "Claim" else ident
     roots = knowledge.root_evidence(version)
+    # Direct claim citations use DEPENDS_ON and are not returned by the graph's
+    # assertion-based root traversal. Preserve them as independently unknown roots.
+    direct = _citations_on_path(knowledge, [version])
+    known = {root["evidence_version_id"] for root in roots}
+    for citation in direct:
+        if citation.source_version_id not in known:
+            roots.append(
+                {
+                    "evidence_version_id": citation.source_version_id,
+                    "path": [version, citation.source_version_id],
+                    "study_group_id": None,
+                    "external_ids": {},
+                }
+            )
+            known.add(citation.source_version_id)
+    groups = knowledge.independent_roots(version)
+    grouped = {item for ids in groups["groups"].values() for item in ids}
+    for root in roots:
+        if root["evidence_version_id"] not in grouped:
+            groups["groups"].setdefault("unknown", []).append(root["evidence_version_id"])
+            if groups["unknown"] is not groups["groups"]["unknown"]:
+                groups["unknown"].append(root["evidence_version_id"])
+    enriched_roots = []
+    for root in roots:
+        citations = [
+            c
+            for c in _citations_on_path(knowledge, root["path"])
+            if c.source_version_id == root["evidence_version_id"]
+        ]
+        enriched_roots.append(
+            {
+                **root,
+                "citations": [_citation_item(request.app.state.services, workspace_id, c) for c in citations],
+            }
+        )
     return {
-        "roots": roots,
+        "roots": enriched_roots,
         "truncated": roots.truncated,
-        "independent_roots": knowledge.independent_roots(version),
+        "independent_roots": groups,
     }
 
 

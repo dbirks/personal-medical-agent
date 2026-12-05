@@ -136,3 +136,23 @@ def test_workspace_mismatch(setup, suffix):
     path = f"/api/v1/knowledge/{ident}{suffix}?workspace_id=other"
     response = client.post(path, json={"objection": "No"}) if suffix == "/challenge" else client.get(path)
     assert response.status_code == 404
+
+
+def test_provenance_includes_citation_locator_and_source(setup):
+    client, ident, _, _ = setup
+    data = client.get(f"/api/v1/knowledge/{ident}/provenance", params={"workspace_id": "ws"}).json()
+    citation = data["roots"][0]["citations"][0]
+    assert citation["locator"]["start"] == 0
+    assert citation["locator"]["end"] == 14
+    assert citation["excerpt"] == "Fictional note"
+    assert citation["status"] == "active"
+    assert citation["source_label"]
+
+
+def test_provenance_reflects_superseded_source(setup):
+    client, ident, _, _ = setup
+    params = {"workspace_id": "ws"}
+    path = f"/api/v1/knowledge/{ident}/provenance"
+    source = client.get(path, params=params).json()["roots"][0]["evidence_version_id"]
+    client.app.state.services.extras["catalog"].add_status_event(source, "superseded", "fixture")
+    assert client.get(path, params=params).json()["roots"][0]["citations"][0]["status"] == "superseded"

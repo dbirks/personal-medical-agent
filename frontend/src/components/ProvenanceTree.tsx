@@ -1,5 +1,15 @@
 import { Link } from 'react-router-dom'
-import type { Provenance } from '../api/knowledge'
+import type { Citation, Provenance } from '../api/knowledge'
+
+type CitationDetail = Citation & { source_label: string; status: string }
+type Root = Provenance['roots'][number] & { citations?: CitationDetail[] }
+
+export function CitationItem({ citation }: { citation: CitationDetail }) {
+  const loc = citation.locator || {}
+  const locator = Object.entries(loc).filter(([key, value]) => key !== 'format' && value !== null && value !== undefined).map(([key, value]) => `${key}: ${String(value)}`).join(', ')
+  return <div><Link to={`/evidence/${citation.source_version_id}`}>{citation.source_label}</Link> <span className="status-pill">{citation.status}</span><p>Locator: {String(loc.format || 'unknown')}{locator ? ` — ${locator}` : ''}</p><blockquote>{citation.excerpt?.slice(0, 240)}</blockquote></div>
+}
 export default function ProvenanceTree({ data }: { data: Provenance }) {
-  return <section><h2>Root evidence paths</h2><ul>{data.roots.map(root => <li key={root.evidence_version_id}><ol>{root.path.map((id, i) => <li key={`${id}-${i}`}>{id === root.evidence_version_id ? <Link to={`/evidence/${id}`}>{id}</Link> : id}</li>)}</ol></li>)}</ul>{data.truncated && <p>Paths truncated.</p>}<h2>Independent root groups</h2><ul>{Object.entries(data.independent_roots.groups).map(([group, ids]) => <li key={group}>{group === 'unknown' ? 'Unknown independence' : group}: {ids.join(', ')}</li>)}</ul></section>
+  const roots = data.roots as Root[]
+  return <section><h2>Root evidence paths</h2><ul>{roots.map(root => <li key={root.evidence_version_id}><ol>{root.path.map((id, i) => <li key={`${id}-${i}`}>{id === root.evidence_version_id ? <Link to={`/evidence/${id}`}>{id}</Link> : id}</li>)}</ol>{root.citations?.map((c, i) => <CitationItem key={i} citation={c} />)}</li>)}</ul>{data.truncated && <p>Paths truncated.</p>}<h2>Independent root groups</h2><ul>{Object.entries(data.independent_roots.groups).map(([group, ids]) => <li key={group}>{group === 'unknown' ? 'Unknown independence' : group}<ul>{ids.map(id => <li key={id}>{roots.find(root => root.evidence_version_id === id)?.citations?.map((c, i) => <CitationItem key={i} citation={c} />) || <Link to={`/evidence/${id}`}>{id}</Link>}</li>)}</ul></li>)}</ul></section>
 }

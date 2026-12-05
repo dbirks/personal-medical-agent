@@ -28,9 +28,11 @@ ARTIFACTS_DIR = Path(__file__).resolve().parent / "artifacts"
 PORT_MIN = 9100
 PORT_MAX = 9999
 SERVER_READY_TIMEOUT_S = 30.0
-RUN_TIMEOUT_S = 165.0
+RUN_TIMEOUT_S = 230.0
 SNAPSHOT_POLL_TIMEOUT_S = 15.0
 
+DEMO_CLAIM = "symptom onset predates"
+DEMO_QUESTION = "Does the documented symptom onset predate the prescription?"
 SYNTHETIC_QUESTION = "Does fictional patient Testy McFixture have elevated glucose trends?"
 KNOWN_INVESTIGATION_STATUSES = (
     "Queued",
@@ -59,6 +61,7 @@ class E2EContext:
     investigation_id: str | None = None
     investigation_status: str | None = None
     last_snapshot: str = ""
+    source_ref: str = ""
     screenshots: list[Path] = field(default_factory=list)
 
 
@@ -190,6 +193,23 @@ def step_ensure_frontend_dist(ctx: E2EContext) -> str:
     return f"built {dist_index.relative_to(REPO_ROOT)}"
 
 
+def step_run_demo(ctx: E2EContext) -> str:
+    env = os.environ.copy()
+    env.update(DATA_DIR=str(ctx.tmp_dir / "data"), MODEL_MODE="fake")
+    result = subprocess.run(
+        ["uv", "run", "health-research", "demo"],
+        check=False,
+        cwd=REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=min(120.0, _remaining(ctx)),
+    )
+    if result.returncode:
+        raise RuntimeError(f"demo exited {result.returncode}: {(result.stderr or result.stdout)[-1500:]}")
+    return "demo completed before server startup using fresh DATA_DIR"
+
+
 def step_start_server(ctx: E2EContext) -> str:
     port = _pick_free_port()
     ctx.port = port
@@ -238,7 +258,11 @@ def step_seed_via_api(ctx: E2EContext) -> str:
         )
         if ws_resp.status_code != 201:
             raise AssertionError(f"POST /workspaces failed ({ws_resp.status_code}): {ws_resp.text}")
-        ctx.workspace_id = ws_resp.json()["id"]
+        workspaces = client.get("/workspaces")
+        workspaces.raise_for_status()
+        ctx.workspace_id = next(
+            ws["id"] for ws in workspaces.json()["items"] if ws["name"] == "Demo (synthetic)"
+        )
 
         inv_resp = client.post(
             f"/workspaces/{ctx.workspace_id}/investigations",
@@ -402,11 +426,145 @@ def step_settings_fake_readiness(ctx: E2EContext) -> str:
     return f"fake model readiness visible; screenshot={shot.name}"
 
 
+def _goto(ctx: E2EContext, path: str, name: str, predicate: Callable[[str], bool]) -> str:
+    _run_playwright(ctx, "goto", ctx.base_url + path)
+    snap = _wait_for_snapshot(ctx, name, predicate, desc=name, timeout_s=6.0)
+    _assert_no_error_banner(snap, name)
+    return snap
+
+
+def step_demo_home(ctx: E2EContext) -> str:
+    snap = _goto(ctx, "/", "demo_home", lambda s: "Records coverage" in s)
+    if DEMO_CLAIM not in snap:
+        raise AssertionError(
+            "Home: expected Documented cough symptom onset claim; actual current claim has different text"
+        )
+    if not re.search(r"\b[1-9]\d* complete\b", snap):
+        raise AssertionError("Home: expected non-zero complete records coverage; snapshot: " + snap[:2000])
+    _take_screenshot(ctx, "09-demo-home.png")
+    return "demo claim and non-zero complete coverage visible"
+
+
+def step_demo_timeline(ctx: E2EContext) -> str:
+    snap = _goto(ctx, "/timeline", "demo_timeline", lambda s: "demo-base" in s and "demo-chronology" in s)
+    if not re.search(r"\b\d+(?:\.\d+)?\s+(?:mg/dL|mmol/L|kg|cm|mm\[Hg\])", snap):
+        raise AssertionError("Timeline Observations: expected values with units; snapshot: " + snap[:2500])
+    _take_screenshot(ctx, "10-demo-timeline.png")
+    _run_playwright(ctx, "click", _find_ref(snap, r'tab "Events'))
+    snap = _take_snapshot(ctx, "demo_events")
+    if re.search(r"- generic \[ref=[^]]+\]: Corrected$", snap, re.MULTILINE):
+        raise AssertionError("Timeline: corrected row already visible before toggle")
+    _run_playwright(ctx, "click", _find_ref(snap, r'checkbox "Show corrected/superseded"'))
+    snap = _wait_for_snapshot(
+        ctx,
+        "demo_corrected",
+        lambda s: bool(re.search(r"- generic \[ref=[^]]+\]: Corrected$", s, re.MULTILINE)),
+        desc="Timeline: corrected/superseded event row",
+        timeout_s=6.0,
+    )
+    _take_screenshot(ctx, "11-demo-corrected.png")
+    return "coverage namespaces, observation units and corrected row visible"
+
+
+def step_demo_knowledge(ctx: E2EContext) -> str:
+    snap = _goto(
+        ctx, "/knowledge", "demo_knowledge", lambda s: 'heading "Knowledge"' in s and "Loading" not in s
+    )
+    if DEMO_CLAIM not in snap:
+        raise AssertionError(
+            "Knowledge list: expected Documented cough symptom onset claim; actual current claim has different text"
+        )
+    claim_line = next(i for i, line in enumerate(snap.splitlines()) if DEMO_CLAIM in line)
+    if "2 versions" not in "\n".join(snap.splitlines()[claim_line : claim_line + 10]):
+        raise AssertionError("Knowledge list: demo claim expected 2 versions; snapshot: " + snap[:2500])
+    _take_screenshot(ctx, "12-demo-knowledge.png")
+    _run_playwright(ctx, "click", _find_ref(snap, r'link ".*symptom onset predates'))
+    snap = _wait_for_snapshot(ctx, "demo_claim", lambda s: 'button "History"' in s, desc="claim detail")
+    _run_playwright(ctx, "click", _find_ref(snap, r'button "History"'))
+    snap = _wait_for_snapshot(ctx, "demo_history", lambda s: "Version history" in s, desc="version history")
+    if "Revision 1:" not in snap or "Revision 2:" not in snap:
+        raise AssertionError("Knowledge History: expected revisions 1 and 2; snapshot: " + snap[:2500])
+    _take_screenshot(ctx, "13-demo-history.png")
+    return "claim shows two versions and preserved revision history"
+
+
+def step_demo_provenance(ctx: E2EContext) -> str:
+    snap = _goto(
+        ctx, "/knowledge", "source_claim_list", lambda s: 'heading "Knowledge"' in s and "Loading" not in s
+    )
+    _run_playwright(ctx, "click", _find_ref(snap, r'link ".*symptom onset predates'))
+    snap = _wait_for_snapshot(ctx, "source_claim", lambda s: 'button "Provenance"' in s, desc="claim detail")
+    _run_playwright(ctx, "click", _find_ref(snap, r'button "Provenance"'))
+    snap = _wait_for_snapshot(ctx, "demo_provenance", lambda s: "Root evidence paths" in s, desc="provenance")
+    _take_screenshot(ctx, "14-demo-provenance.png")
+    ctx.source_ref = _find_ref(snap, r'link "sver_')
+    if not re.search(r"(?:locator|offset|span|page|paragraph)\s*[:#]\s*\w", snap, re.IGNORECASE):
+        raise AssertionError(
+            "Knowledge Provenance: expected a source locator; actual view lists evidence IDs only"
+        )
+    if "blockquote" not in snap:
+        raise AssertionError("Knowledge Provenance: expected quoted excerpt")
+    return "provenance source locator and excerpt visible"
+
+
+def step_demo_source(ctx: E2EContext) -> str:
+    if not ctx.source_ref:
+        raise AssertionError("Evidence: no source link found in claim provenance")
+    _run_playwright(ctx, "click", ctx.source_ref)
+    source = _wait_for_snapshot(
+        ctx,
+        "demo_source",
+        lambda s: "Source content" in s and "resourceType" in s,
+        desc="source viewer",
+        timeout_s=6.0,
+    )
+    _take_screenshot(ctx, "15-demo-source.png")
+    if not re.search(
+        r"generic \[ref=[^]]+\]: .*resourceType", source.split('heading "Source content"', 1)[-1]
+    ):
+        raise AssertionError(
+            "Evidence: expected source text rendered in safe viewer; snapshot: " + source[:2500]
+        )
+    return "source text visible in safe viewer"
+
+
+def step_demo_investigation(ctx: E2EContext) -> str:
+    snap = _goto(ctx, "/investigations", "demo_investigations", lambda s: DEMO_QUESTION in s)
+    _run_playwright(ctx, "click", _find_ref(snap, rf'link "{re.escape(DEMO_QUESTION)}"'))
+    snap = _wait_for_snapshot(
+        ctx, "demo_investigation", lambda s: "Partially answered" in s, desc="persisted demo outcome"
+    )
+    if not re.search(r"Ended[\s\S]{0,150}\w", snap):
+        raise AssertionError("Investigation summary: expected termination reason; snapshot: " + snap[:2500])
+    _take_screenshot(ctx, "16-demo-investigation.png")
+    _run_playwright(ctx, "click", _find_ref(snap, r'tab "Executions|button "Executions'))
+    trace = _wait_for_snapshot(
+        ctx, "demo_executions", lambda s: "Loading executions" not in s, desc="executions"
+    )
+    _take_screenshot(ctx, "17-demo-executions.png")
+    if not re.search(r"tool.call|tool call|search_clinical|read_document", trace, re.IGNORECASE):
+        raise AssertionError(
+            "Investigation detail: expected research trace/tree with a tool call; snapshot: " + trace[:2500]
+        )
+    if not re.search(r'\b(?:tree|heading "Research trace)\b', trace, re.IGNORECASE):
+        raise AssertionError(
+            "Investigation detail: expected research trace/tree; actual Executions view is a flat table of tool calls"
+        )
+    return "persisted outcome, termination reason and research trace visible"
+
+
 STEPS: list[Step] = [
     Step("ensure_frontend_dist", step_ensure_frontend_dist),
+    Step("run_demo", step_run_demo),
     Step("start_server", step_start_server),
-    Step("seed_via_api", step_seed_via_api),
     Step("home_banner", step_home_banner),
+    Step("demo_home", step_demo_home),
+    Step("demo_timeline", step_demo_timeline),
+    Step("demo_knowledge", step_demo_knowledge),
+    Step("demo_provenance", step_demo_provenance),
+    Step("demo_source", step_demo_source),
+    Step("demo_investigation", step_demo_investigation),
+    Step("seed_via_api", step_seed_via_api),
     Step("investigations_list_and_detail", step_investigations_list_and_detail),
     Step("operations_broker_stats", step_operations_broker_stats),
     Step("evidence_page", step_evidence_page),
@@ -452,8 +610,8 @@ def main() -> int:
     try:
         for step in STEPS:
             try:
-                detail = step.fn(ctx)
-                print(f"PASS {step.name}: {detail}", flush=True)
+                step.fn(ctx)
+                print(f"PASS {step.name}", flush=True)
             except (
                 AssertionError,
                 KeyError,
@@ -464,9 +622,10 @@ def main() -> int:
                 httpx.HTTPError,
                 subprocess.SubprocessError,
             ) as exc:
-                print(f"FAIL {step.name}: {exc}", flush=True)
+                print(f"FAIL {step.name}: {str(exc).splitlines()[0]}", flush=True)
                 failed = True
-                break
+                if step.name in {"ensure_frontend_dist", "run_demo", "start_server", "home_banner"}:
+                    break
     finally:
         _cleanup(ctx)
 

@@ -28,6 +28,7 @@ import RelativeTime from '../components/RelativeTime'
 import ResearchCard from '../components/ResearchCard'
 import StatusPill from '../components/StatusPill'
 import Tabs, { type TabItem } from '../components/Tabs'
+import ResearchTree from '../components/ResearchTree'
 
 type DetailTab = 'summary' | 'research' | 'executions'
 
@@ -319,6 +320,7 @@ export default function InvestigationDetail() {
         </div>
       ) : null}
 
+      {detail.termination_reason && (activeTab !== 'summary' || !detail.outcome) && <p><strong>Ended:</strong> {detail.termination_reason}</p>}
       <Tabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
 
       {activeTab === 'summary' ? (
@@ -422,38 +424,11 @@ export default function InvestigationDetail() {
           ) : null}
           {execLoading ? (
             <p className="muted">Loading executions…</p>
-          ) : executions.length === 0 ? (
+          ) : executions.length === 0 && detail.children.length === 0 ? (
             <EmptyState title="No executions recorded" />
           ) : (
             <>
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Type</th>
-                      <th>Name</th>
-                      <th>Status</th>
-                      <th>Duration</th>
-                      <th>Started</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {executions.map((rec) => (
-                      <tr key={rec.id}>
-                        <td className="mono">{rec.type}</td>
-                        <td className="mono">{rec.name}</td>
-                        <td>
-                          <StatusPill tone={jobStatusTone(rec.status)}>{rec.status}</StatusPill>
-                        </td>
-                        <td>{rec.duration_ms !== null ? `${rec.duration_ms} ms` : '—'}</td>
-                        <td>
-                          <RelativeTime value={rec.started_at} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ResearchTree executions={executions} investigations={detail.children} />
               {execCursor ? (
                 <div className="load-more-row">
                   <button
