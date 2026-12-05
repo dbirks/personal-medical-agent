@@ -55,12 +55,13 @@ When an interface changes, update this file in the same commit. Architectural de
 | 0002 | `0002_evidence.sql` | blobs, sources, source_versions, source_status_events, acquisitions |
 | 0003 | `0003_inference.sql` | inference_requests |
 | 0004 | `0004_jobs.sql` | investigations, jobs, job_dependencies, research_notes, information_requests |
-| 0005 | `0005_fhir.sql` | import_runs, resource_index, resource_versions, coverage, normalized_observations, encounters, documents |
+| 0005 | `0005_fhir.sql` | import_runs, resource_index, resource_versions, coverage, normalized_observations, encounters, documents (done) |
 | 0006 | `0006_executions.sql` | executions, tool_effects, agent_sessions |
 | 0007 | `0007_publication.sql` | publication_intents, outbox |
 | 0008 | `0008_citations.sql` | citation_handles |
 | 0009 | `0009_events.sql` | durable event stream (SSE) |
-| 0010+ | allocate here first | |
+| 0010 | `0010_*.sql` | fhir indexes (synthea-import), if needed |
+| 0011+ | allocate here first | |
 
 Rules: `TEXT` ids from `new_id()`; timestamps ISO-8601 UTC `TEXT`; JSON in `*_json TEXT`; foreign keys on;
 add indexes for every lookup column. Migrations run via `Database.migrate()` on startup.
