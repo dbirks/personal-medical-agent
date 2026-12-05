@@ -1,12 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
-
-import pytest
-
-from health_research.config import Settings
-from health_research.operational.db import Database
-
 # --- RSS watchdog -----------------------------------------------------------------------------------------
 # The dev box is memory-constrained and shared by several agents. A runaway test once reached 12 GB and got
 # the OOM killer to take down unrelated processes. Abort this pytest process early instead.
@@ -14,6 +7,12 @@ import os
 import sys
 import threading
 import time
+from pathlib import Path
+
+import pytest
+
+from health_research.config import Settings
+from health_research.operational.db import Database
 
 _RSS_LIMIT_MB = int(os.environ.get("PYTEST_RSS_LIMIT_MB", "3072"))
 
