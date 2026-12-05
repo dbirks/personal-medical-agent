@@ -35,7 +35,7 @@ Detailed spike write-ups live in `docs/spikes/`.
 | S0-B Persistence and delegation | PASS (ConversationTypeAdapter snapshot + effect ledger, cross-process) | docs/spikes/s0a-s0b-pydantic-ai.md |
 | S0-C LadybugDB | PASS 10/10 (one FROM/TO pair per rel table for EXPORT; no FTS → CONTAINS; explicit buffer pool / max_db_size) | docs/spikes/s0c-ladybug.md |
 | S0-D Cross-store recovery | PASS 3/3 crash boundaries (subprocess os._exit) → exactly-once publication | docs/spikes/s0d-cross-store.md |
-| S0-E FHIR | pending | |
+| S0-E FHIR | Synthea generation PASS (Docker eclipse-temurin:21-jre, latest jar; `-p 1 -s 42` → 3 bundles incl. deceased, 5–17 MB); fixture import pending importer; Epic sandbox auth **blocked** (no client registration) | fixtures/fhir/README.md, docs/runbooks/epic-sandbox.md |
 | S0-F Script runner | pending | docs/spikes/s0f-runner.md |
 
 ## Model endpoint
