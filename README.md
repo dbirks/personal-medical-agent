@@ -79,7 +79,10 @@ Environment variables (or a `.env` file outside version control). The most impor
 | `INFERENCE_CONCURRENCY` / `RESEARCH_WORKERS` | `2` / `4` | Model slots vs research workers (separate on purpose) |
 | `ANALYSIS_EXECUTION_ENABLED` | `false` | Allow sandboxed PEP 723 analyses (bubblewrap); no unsandboxed fallback |
 | `EXTERNAL_LITERATURE_ENABLED` | `false` | Allow de-identified queries to Europe PMC / PubMed / Crossref |
-| `LISTEN_HOST` / `LISTEN_PORT` | `127.0.0.1` / `8765` | Bind address; keep it on loopback |
+| `LISTEN_HOST` / `LISTEN_PORT` | `127.0.0.1` / `8765` | Bind address; keep it on loopback unless an identity proxy is in front |
+| `PUBLIC_BASE_URL`, `ALLOWED_HOSTS` | – | External HTTPS origin behind a TLS proxy, extra accepted Host names |
+| `AUTH_USER_HEADER`, `AUTH_ALLOWED_USERS` | – | Trusted identity header from the proxy (e.g. `Tailscale-User-Login`) and the accepted users (ADR-0008) |
+| `FHIR_CLIENT_ID`, `FHIR_CLIENT_SECRET`, `FHIR_REDIRECT_URI` | – | MyChart / SMART on FHIR app registration; the redirect URI defaults to `PUBLIC_BASE_URL` + `/api/v1/connections/fhir/callback` |
 
 The full table, crash recovery behavior and troubleshooting are in [`docs/runbooks/operations.md`](docs/runbooks/operations.md).
 
@@ -117,6 +120,6 @@ docs/                  ARCHITECTURE, STATUS, compatibility, adr/, runbooks/, spi
 
 - Decisions: [`docs/adr/`](docs/adr/README.md) (append-only; a changed decision gets a new superseding ADR)
 - Runbooks: [operations & recovery](docs/runbooks/operations.md), [backup & restore](docs/runbooks/backup-restore.md),
-  [demo](docs/runbooks/demo.md), [Epic sandbox](docs/runbooks/epic-sandbox.md),
-  [switching to a live model](docs/runbooks/live-model.md)
+  [demo](docs/runbooks/demo.md), [connecting MyChart](docs/runbooks/epic-sandbox.md),
+  [switching to a live model](docs/runbooks/live-model.md), [Kubernetes deployment](docs/runbooks/deploy-kubernetes.md)
 - Library/endpoint findings: [`docs/compatibility.md`](docs/compatibility.md); spike write-ups in [`docs/spikes/`](docs/spikes/)
