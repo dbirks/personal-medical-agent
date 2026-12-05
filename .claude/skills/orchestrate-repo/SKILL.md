@@ -57,3 +57,14 @@ Never use `-amd` variants. agy writes nothing to its log until it finishes, so a
   `@pytest.mark.xfail(strict=True, reason=...)` (decorator goes *above* `async def`) and tell that slice to remove it.
 - After any shared-wiring change, check CI (`gh run list -w ci`): local runs only exercise each worker's files; CI found
   the sandbox/uv-path problem that local runs could not.
+- `pi-orch dispatch` without `PIORCH_MODEL` uses the default (flash). Always set `PIORCH_MODEL` (and `PIORCH_KIND`
+  for codex/agy) on every dispatch; restart immediately if a task landed on the wrong model.
+- Never `git stash` while workers run: it rewrites their files under them. To test only committed+staged work, apply
+  `git diff --cached` onto a fresh `git worktree` at HEAD (the scratchpad `verify_staged.sh` does this; for the e2e,
+  create the worktree by hand, `pnpm install --prefer-offline`, then run `tests/e2e/run_e2e.py` there).
+- A UI change that loads data lazily (e.g. the research tree) can break e2e snapshot assertions; expand the UI in the
+  step (`eval` to open `<details>`) rather than weakening the assertion.
+- When two workers need the same file, split ownership: one builds new components, the orchestrator wires them in
+  between slices (e.g. ArgumentView/AssertionView into KnowledgeDetail).
+- A read-only adversarial DoD audit (agy) against §22 and A01–A30 found real gaps (A13 wiring, provisional kinds)
+  that name-based checks missed; run one before declaring done, then a fresh-clone rerun.
