@@ -113,7 +113,7 @@ class HTTPProvider:
                                 delay = 0
                         await asyncio.sleep(max(0, min(30, delay)))
                         continue
-                    raise ProviderError("rate_limited")
+                    raise ProviderError("rate_limited" if response.status_code == 429 else "unavailable")
                 if response.status_code == 404:
                     raise ProviderError("not_found")
                 if response.is_error:
