@@ -12,7 +12,7 @@ When an interface changes, update this file in the same commit. Architectural de
   `health_research.app` (`/assets/*` static, every other non-`/api` path → `index.html`).
 - API prefix `/api/v1`. Long operations return `202` + id. Progress via SSE at `/api/v1/events`.
 - Entry point: `uv run health-research serve --build` (builds the UI if missing, then serves on
-  `127.0.0.1:8765`). Other commands: `doctor`, `import-fhir`, `demo`, `backup`, `restore`.
+  `127.0.0.1:8765`). Other commands: `doctor`, `verify`, `import-fhir`, `demo`, `backup`, `restore`.
 
 ## Layout and ownership
 
@@ -61,7 +61,7 @@ When an interface changes, update this file in the same commit. Architectural de
 | 0008 | `0008_citations.sql` | citation_handles (done) |
 | 0009 | `0009_events.sql` | durable event stream (SSE) (done) |
 | 0010 | `0010_fhir_timeline_indexes.sql` | timeline lookup indexes (done) |
-| 0011 | `0011_connections.sql` | SMART connections (connections-api) |
+| 0011 | `0011_connections.sql` | SMART connections (connections-api) (done) |
 | 0012+ | allocate here first | |
 
 Rules: `TEXT` ids from `new_id()`; timestamps ISO-8601 UTC `TEXT`; JSON in `*_json TEXT`; foreign keys on;

@@ -6,7 +6,7 @@ Living status of milestones, acceptance tests and blockers. Updated every wave.
 
 | Milestone | State | Notes |
 |---|---|---|
-| Phase 0 spikes | in progress | S0-A/B/C pass; S0-A live blocked (no endpoint); S0-D, S0-F in progress; S0-E via fixtures |
+| Phase 0 spikes | done | S0-A…S0-F pass (see docs/compatibility.md); S0-A live and Epic sandbox auth blocked (external) |
 | M1 Foundation | done | uv app + UI shell, SQLite migrations, graph, vault, broker, jobs, CI, Docker image (built + smoke-tested; CI job) |
 | M2 Records | done (fixtures) | fixtures, reader, SMART client, idempotent importer, timeline, `import-fhir` CLI; Synthea generation verified |
 | M3 Knowledge | done | contracts, service, citations, identity/consolidation, cross-store publication + reconciliation, explorer UI |
@@ -14,7 +14,7 @@ Living status of milestones, acceptance tests and blockers. Updated every wave.
 | M5 Analyses/revision | done | isolated run_python (ADR-0005), evidence triggers, review, stale-generation restart |
 | M6 Autonomous discovery | done (fake model) | initial discovery objectives, auto_discovery pause, notification restraint |
 | M7 Personal connection | blocked (provider) | SMART authorize/callback (PKCE), read-only `fhir.sync` job, refresh/needs_reauth, tested against a mocked fictional FHIR server; real sync needs the owner's provider client registration (see Blockers) |
-| M8 Refine/demo | in progress | e2e flow, §19.4 demo (`health-research demo`), safe mode, web hardening done; README, doctor/verify, profile polish in progress |
+| M8 Refine/demo | in progress | e2e flow, §19.4 demo (`health-research demo`), safe mode, web hardening done; README, doctor/verify, profile polish, lazy research trace, live refresh, runbooks done; DoD audit in docs/dod-audit.md |
 
 ## Acceptance tests (spec §19.3)
 
@@ -48,7 +48,7 @@ Run one with `uv run pytest -k aNN`.
 | A24 | analysis isolation | implemented | tests/integration/test_a24_analysis_isolation.py, tests/integration/test_analysis_runner.py::test_a24_analysis_isolation, ADR-0005 |
 | A25 | answer inbox | implemented | tests/unit/test_api_questions.py; tests/integration/test_research_harness.py::test_a25_* |
 | A26 | notification restraint | implemented | tests/integration/test_revision_workflows.py::test_a26_* |
-| A27 | trace/UI | pending | |
+| A27 | trace/UI | implemented | tests/integration/test_a27_trace_after_restart.py (demo → restart → claim, citations, provenance roots, trace tree, revision history) |
 | A28 | backup/restore | implemented | tests/integration/test_backup.py (incl. test_a28_backup_restore_after_real_publication); docs/runbooks/backup-restore.md |
 | A29 | privacy | implemented | tests/unit/test_literature_privacy.py (outbound query guard); tests/unit/test_executions.py (trace redaction) |
 | A30 | non-diagnosis | implemented | tests/integration/test_research_harness.py::test_a30_* |
