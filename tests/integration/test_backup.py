@@ -64,3 +64,102 @@ def test_a28_backup_restore(tmp_settings, tmp_path: Path) -> None:
     finally:
         graph.close()
         db.close()
+
+
+def test_a28_backup_restore_after_real_publication(tmp_settings, tmp_path: Path) -> None:
+    """Real PublicationCoordinator + KnowledgeService commits keep matching receipt digests for backup."""
+    from health_research.domain.common import Locator
+    from health_research.domain.knowledge import KnowledgeChangeset
+    from health_research.evidence.citations import CitationRegistry
+    from health_research.knowledge.publication import CommitGuard, PublicationCoordinator
+    from health_research.knowledge.service import KnowledgeService
+
+    tmp_settings.data_dir.mkdir()
+    db = Database(tmp_settings.sqlite_path)
+    db.migrate()
+    graph = GraphDB(tmp_settings.graph_path)
+    graph.migrate()
+    try:
+        with db.tx() as conn:
+            conn.execute(
+                "INSERT INTO workspaces(id, name, kind) VALUES ('ws_real', 'Testy McFixture', 'synthetic')"
+            )
+            conn.execute(
+                "INSERT INTO investigations"
+                "(id, workspace_id, objective_json, origin, priority, generation, status, created_at, updated_at)"
+                " VALUES ('inv_real', 'ws_real', '{}', 'user', 2, 0, 'running', 'now', 'now')"
+            )
+            conn.execute(
+                "INSERT INTO executions"
+                "(id, workspace_id, investigation_id, type, name, status, started_at)"
+                " VALUES ('exec_real', 'ws_real', 'inv_real', 'agent_run', 'test', 'running', 'now')"
+            )
+        vault = Vault(tmp_settings.vault_dir, db)
+        sha = vault.put(b"fictional clinical note", "text/plain")
+        catalog = Catalog(db)
+        source_id = catalog.upsert_source("ws_real", "fhir", "test", "doc-1", {})
+        sv_id, _ = catalog.add_version(
+            workspace_id="ws_real",
+            source_id=source_id,
+            kind="fhir",
+            raw_blob_sha256=sha,
+            media_type="text/plain",
+        )
+        citations = CitationRegistry(db, vault, catalog)
+        cit_ref = citations.issue(
+            workspace_id="ws_real",
+            investigation_id="inv_real",
+            execution_id="exec_real",
+            source_version_id=sv_id,
+            locator=Locator(format="text_span", start=0, end=9),
+        )
+        coordinator = PublicationCoordinator(
+            db, graph, KnowledgeService(graph, citations, catalog), CommitGuard()
+        )
+        changeset = KnowledgeChangeset(
+            operation_id="op_real_backup",
+            investigation_id="inv_real",
+            workspace_id="ws_real",
+            expected_patient_generation=0,
+            payload={
+                "rationale": "fictional backup test",
+                "create_assertions": [
+                    {
+                        "local_id": "local:a1",
+                        "statement": "Fictional symptom note",
+                        "subject": "patient",
+                        "experiencer": "patient",
+                        "polarity": "affirmed",
+                        "temporal_status": "current",
+                        "citations": [cit_ref.model_dump(mode="json")],
+                        "attributed_to": "Testy McFixture",
+                    }
+                ],
+                "create_claims": [
+                    {
+                        "local_id": "local:c1",
+                        "statement": "Fictional symptom claim",
+                        "kind": "documented_fact",
+                        "subject": "patient",
+                        "scope": "personal",
+                        "polarity": "affirmed",
+                        "experiencer": "patient",
+                        "temporal_status": "current",
+                        "assessment": "unexamined",
+                        "assessment_reason": "fixture",
+                        "supporting_assertion_refs": ["local:a1"],
+                    }
+                ],
+            },
+        )
+        result = coordinator.publish(changeset, author="fixture")
+        assert result.status == "accepted"
+
+        backup = create_backup(tmp_settings, sqlite=db, graph=graph)
+        assert verify_backup(backup) == []
+        report = restore_backup(backup, tmp_path / "restored_real")
+        assert report.ok, report.problems
+        assert report.counts == {"workspaces": 1, "blobs": 1, "claims": 1}
+    finally:
+        graph.close()
+        db.close()

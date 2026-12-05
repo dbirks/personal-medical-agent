@@ -77,8 +77,12 @@ def _check_analysis_gate(services: Services) -> None:
     """Reject enabling analysis execution unless the configured runner reports isolation available."""
     runner = services.extras.get("analysis_runner")
     if runner is None:
+        analysis = services.extras.get("analysis")
+        runner = getattr(analysis, "runner", None)
+    if runner is None:
         raise HTTPException(status_code=409, detail="analysis runner not configured")
-    status = getattr(runner, "status", None)
+    raw_status = getattr(runner, "status", None)
+    status = raw_status() if callable(raw_status) else raw_status
     if not getattr(status, "enabled", False):
         reason = getattr(status, "reason", None) or "unknown"
         raise HTTPException(status_code=409, detail=f"analysis runner isolation unavailable: {reason}")

@@ -31,12 +31,12 @@ Run one with `uv run pytest -k aNN`.
 | A07 | derivation | implemented | tests/integration/test_knowledge_service.py::test_a07_derivation |
 | A08 | semantic identity | implemented | tests/integration/test_a08_semantic_identity.py (knowledge/identity.py) |
 | A09 | graph structure | implemented | tests/integration/test_knowledge_service.py::test_a09_graph_structure |
-| A10 | correction | implemented | tests/integration/test_a10_correction_via_import.py (import → invalidation → one review → reconciliation revision); test_review_reconcile.py; ADR-0007 |
+| A10 | correction | implemented | tests/integration/test_a10_correction_via_import.py (import → invalidation → one review → reconciliation revision); tests/integration/test_review_reconcile.py; ADR-0007 |
 | A11 | new event vs correction | implemented | tests/integration/test_fhir_import.py::test_a11_* |
-| A12 | new paper | implemented | tests/integration/test_a12_new_paper.py; test_revision_workflows.py |
+| A12 | new paper | implemented | tests/integration/test_a12_new_paper.py; tests/integration/test_revision_workflows.py |
 | A13 | study duplicates | implemented | tests/integration/test_knowledge_service.py::test_a13_study_duplicates |
 | A14 | retraction | implemented | tests/integration/test_revision_workflows.py::test_a14_* |
-| A15 | stale input | implemented | tests/integration/test_a15_stale_input.py; test_publication.py::test_a15_* |
+| A15 | stale input | implemented | tests/integration/test_a15_stale_input.py; tests/integration/test_publication.py::test_a15_* |
 | A16 | idempotent commit | implemented | tests/integration/test_publication.py::test_a16_* |
 | A17 | broker concurrency | implemented | tests/unit/test_inference_broker.py::test_a17_broker_concurrency |
 | A18 | fairness | implemented | tests/unit/test_inference_broker.py::test_a18_fairness |
@@ -45,11 +45,11 @@ Run one with `uv run pytest -k aNN`.
 | A21 | cancel | implemented | tests/unit/test_jobs.py::test_a21_cancel_tree; tests/unit/test_investigations.py::test_a21_cancel_tree |
 | A22 | no progress | implemented | tests/integration/test_research_harness.py::test_a22_* |
 | A23 | independence | implemented | tests/integration/test_research_harness.py::test_a23_* |
-| A24 | analysis isolation | implemented | tests/integration/test_a24_analysis_isolation.py, ADR-0005 |
-| A25 | answer inbox | implemented | tests/unit/test_api_questions.py; test_research_harness.py::test_a25_* |
+| A24 | analysis isolation | implemented | tests/integration/test_a24_analysis_isolation.py, tests/integration/test_analysis_runner.py::test_a24_analysis_isolation, ADR-0005 |
+| A25 | answer inbox | implemented | tests/unit/test_api_questions.py; tests/integration/test_research_harness.py::test_a25_* |
 | A26 | notification restraint | implemented | tests/integration/test_revision_workflows.py::test_a26_* |
 | A27 | trace/UI | pending | |
-| A28 | backup/restore | implemented | tests/integration/test_backup.py; docs/runbooks/backup-restore.md |
+| A28 | backup/restore | implemented | tests/integration/test_backup.py (incl. test_a28_backup_restore_after_real_publication); docs/runbooks/backup-restore.md |
 | A29 | privacy | implemented | tests/unit/test_literature_privacy.py (outbound query guard); tests/unit/test_executions.py (trace redaction) |
 | A30 | non-diagnosis | implemented | tests/integration/test_research_harness.py::test_a30_* |
 

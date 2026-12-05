@@ -57,7 +57,7 @@ class KnowledgeService(KnowledgeQueries):
 
     def commit(self, changeset, *, current_generation, author):
         op = changeset.operation_id
-        digest = canonical_hash(changeset.model_dump(mode="json"))
+        digest = canonical_hash(changeset.payload.model_dump(mode="json"))
         with self.graph.write() as tx:
 
             class Reader:

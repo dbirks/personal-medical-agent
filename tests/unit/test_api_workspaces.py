@@ -152,11 +152,22 @@ def test_patch_unknown_key_and_bad_value_422(client: TestClient):
     assert client.get("/api/v1/settings").json()["editable"]["inference_concurrency"] == 2
 
 
-def test_analysis_enable_without_runner_409(client: TestClient):
+def test_analysis_enable_without_runner_409(tmp_settings: Settings):
+    services = build_services(tmp_settings, lock=False)
+    services.extras.pop("analysis", None)
+    services.extras.pop("analysis_runner", None)
+    with _client(tmp_settings, services) as c:
+        resp = c.patch("/api/v1/settings", json={"analysis_execution_enabled": True})
+        assert resp.status_code == 409
+        assert resp.json() == {"detail": "analysis runner not configured"}
+        assert c.get("/api/v1/settings").json()["editable"]["analysis_execution_enabled"] is False
+    services.close()
+
+
+def test_analysis_enable_uses_wired_analysis_service_runner(client: TestClient):
     resp = client.patch("/api/v1/settings", json={"analysis_execution_enabled": True})
     assert resp.status_code == 409
-    assert resp.json() == {"detail": "analysis runner not configured"}
-    assert client.get("/api/v1/settings").json()["editable"]["analysis_execution_enabled"] is False
+    assert resp.json() == {"detail": "analysis runner isolation unavailable: disabled by configuration"}
 
 
 def test_analysis_enable_with_disabled_runner_409(tmp_settings: Settings):
@@ -165,7 +176,10 @@ def test_analysis_enable_with_disabled_runner_409(tmp_settings: Settings):
     with _client(tmp_settings, services) as c:
         resp = c.patch("/api/v1/settings", json={"analysis_execution_enabled": True})
         assert resp.status_code == 409
-        assert resp.json()["detail"] == "analysis runner isolation unavailable: bubblewrap not found at /usr/bin/bwrap"
+        assert (
+            resp.json()["detail"]
+            == "analysis runner isolation unavailable: bubblewrap not found at /usr/bin/bwrap"
+        )
     services.close()
 
 

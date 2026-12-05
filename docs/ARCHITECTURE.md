@@ -52,14 +52,14 @@ When an interface changes, update this file in the same commit. Architectural de
 | # | File | Owner slice |
 |---|---|---|
 | 0001 | `0001_core.sql` | workspaces, app_settings, generation_events (done) |
-| 0002 | `0002_evidence.sql` | blobs, sources, source_versions, source_status_events, acquisitions |
-| 0003 | `0003_inference.sql` | inference_requests |
-| 0004 | `0004_jobs.sql` | investigations, jobs, job_dependencies, research_notes, information_requests |
+| 0002 | `0002_evidence.sql` | blobs, sources, source_versions, source_status_events, acquisitions (done) |
+| 0003 | `0003_inference.sql` | inference_requests (done) |
+| 0004 | `0004_jobs.sql` | investigations, jobs, job_dependencies, research_notes, information_requests (done) |
 | 0005 | `0005_fhir.sql` | import_runs, resource_index, resource_versions, coverage, normalized_observations, encounters, documents (done) |
-| 0006 | `0006_executions.sql` | executions, tool_effects, agent_sessions |
-| 0007 | `0007_publication.sql` | publication_intents, outbox |
-| 0008 | `0008_citations.sql` | citation_handles |
-| 0009 | `0009_events.sql` | durable event stream (SSE) |
+| 0006 | `0006_executions.sql` | executions, tool_effects, agent_sessions (done) |
+| 0007 | `0007_publication.sql` | publication_intents, outbox (done) |
+| 0008 | `0008_citations.sql` | citation_handles (done) |
+| 0009 | `0009_events.sql` | durable event stream (SSE) (done) |
 | 0010 | `0010_fhir_timeline_indexes.sql` | timeline lookup indexes (done) |
 | 0011+ | allocate here first | |
 
@@ -119,7 +119,8 @@ class ModelResponseEnvelope(BaseModel):
 class ModelTransport(Protocol):
     async def complete(self, env: ModelRequestEnvelope) -> ModelResponseEnvelope
 class InferenceBroker:
-    def __init__(self, db: Database, transport: ModelTransport, concurrency: int, *, aging_s: float = 30.0)
+    def __init__(self, db: Database, transport: ModelTransport, concurrency: int, *, aging_s: float = 30.0,
+                 timeout_s: float = 600.0, cancel_cooldown_s: float = 0.0)
     async def submit(self, env) -> ModelResponseEnvelope   # persists, waits for fair slot, records result
     async def cancel(self, request_id) -> None
     def set_concurrency(self, n: int) -> None

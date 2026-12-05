@@ -4,7 +4,13 @@ This demonstration runs completely offline using the deterministic fake/demo mod
 
 ## How to run
 
-Run against a fresh or existing `DATA_DIR` via Python or the CLI (once wired):
+Run against a fresh or existing `DATA_DIR` via the CLI:
+
+```bash
+uv run health-research demo --reset
+```
+
+Or via Python directly:
 
 ```bash
 DATA_DIR=$(mktemp -d) uv run python -c "
@@ -12,12 +18,6 @@ from health_research.config import load_settings
 from health_research.demo import run_demo
 run_demo(load_settings(), reset=True)
 "
-```
-
-When the CLI command is wired (`health-research demo [--reset/--no-reset]`):
-
-```bash
-uv run health-research demo --reset
 ```
 
 To also exercise sandboxed Python chronology analysis (`run_python` via bubblewrap), set `ANALYSIS_EXECUTION_ENABLED=true`. When disabled, `run_python` rejects cleanly and the investigation proceeds using the primary cited notes.

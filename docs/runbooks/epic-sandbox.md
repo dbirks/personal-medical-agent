@@ -8,7 +8,7 @@ This runbook explains how the system owner registers a patient-facing SMART on F
 
 Until you register an app and obtain a **Non-Production Client ID** from Epic:
 
-- **Blocked**: Live OAuth login against Epic's R4 sandbox (`https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4`) and any production Epic/MyChart organization endpoint.
+- **Blocked**: Live OAuth login against Epic's R4 sandbox (`https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4`) and any production Epic/MyChart organization endpoint. (Note: the `/api/v1/connections/fhir/callback` HTTP route is not wired in `src/health_research/api/__init__.py` yet; `SmartFhirClient` and `TokenStore` are implemented at the library level in `src/health_research/connectors/fhir/`.)
 - **Not blocked**: Offline development, `respx`-mocked SMART/FHIR unit and integration tests, synthetic FHIR JSON/NDJSON fixture imports, and Synthea data ingestion.
 
 Never put real patient data or real credentials into fixtures, logs, screenshots, or commits.
