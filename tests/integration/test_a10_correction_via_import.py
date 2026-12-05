@@ -157,8 +157,10 @@ def test_a10_unrelated_claim_unchanged(case):
     assert svc.extras["knowledge"].get_argument(ids["local:arg1"]).staleness == "current"
 
 
-async @pytest.mark.xfail(strict=True, reason="demo policy does not yet publish a revision in review mode (demo-scenario task)")
-def test_a10_review_job_records_revision(case):
+@pytest.mark.xfail(
+    strict=True, reason="demo policy does not yet publish a revision in review mode (demo-scenario task)"
+)
+async def test_a10_review_job_records_revision(case):
     async with asyncio.timeout(10):
         svc, ws, _, ids = case
         correct(case)
