@@ -11,3 +11,44 @@ export interface Revision { id: string; reason: string; trigger: string; created
 export const label = (value: string) => value.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())
 export const knowledgePath = (id: string, workspace: string, suffix = '') => `/knowledge/${encodeURIComponent(id)}${suffix}?workspace_id=${encodeURIComponent(workspace)}`
 export const challenge = (id: string, workspace: string, objection: string) => api.post<{ investigation_id: string; source_version_id: string }>(knowledgePath(id, workspace, '/challenge'), { objection })
+
+export interface ArgumentDetail {
+  id: string
+  lifecycle: string
+  staleness: string
+  version_count: number
+  current: {
+    id: string
+    argument_id: string
+    revision: number
+    staleness: string
+    created_at: string
+    operation_id: string
+    conclusion_ref: string
+    premise_refs: string[]
+    backing_citations: Citation[]
+    warrant: string
+    assumption_refs: string[]
+    limitations: string[]
+    counterargument_refs: string[]
+    relation: 'supports' | 'contradicts' | 'undercuts'
+    target_argument_ref: string | null
+    applicability: string
+  }
+}
+
+export interface AssertionDetail {
+  id: string
+  extraction_execution_id: string
+  statement: string
+  subject: string
+  experiencer: string
+  polarity: string
+  temporal_status: string
+  effective_time: { original: string | null; start?: string | null; end?: string | null; precision?: string } | null
+  qualifiers: string[]
+  concept_codes: { system: string | null; code: string; display: string | null; version?: string | null }[]
+  citations: Citation[]
+  attributed_to: string
+  caveat: string | null
+}
