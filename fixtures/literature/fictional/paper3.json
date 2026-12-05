@@ -1,0 +1,24 @@
+{
+  "provider": "fixture",
+  "ids": {
+    "doi": "10.5555/fictional.3",
+    "pmid": null,
+    "pmcid": null,
+    "trial_registrations": []
+  },
+  "title": "[FICTIONAL TEST ARTIFACT] Fictionalol and fictional outcomes",
+  "authors": [
+    "Testy McFixture"
+  ],
+  "journal": "Fictional Journal",
+  "year": 2020,
+  "publication_types": [
+    "fictional"
+  ],
+  "abstract": "This fictional paper has a fictional retraction notice.",
+  "is_open_access": true,
+  "full_text_available": true,
+  "license": "fictional",
+  "body": "This fictional paper has a fictional retraction notice.",
+  "status": "retraction"
+}

@@ -1,0 +1,24 @@
+{
+  "provider": "fixture",
+  "ids": {
+    "doi": "10.5555/fictional.1",
+    "pmid": null,
+    "pmcid": null,
+    "trial_registrations": []
+  },
+  "title": "[FICTIONAL TEST ARTIFACT] Fictionalol improves fictional symptoms",
+  "authors": [
+    "Testy McFixture"
+  ],
+  "journal": "Fictional Journal",
+  "year": 2020,
+  "publication_types": [
+    "fictional"
+  ],
+  "abstract": "Fictionalol improved fictional symptoms in a fictional trial.",
+  "is_open_access": true,
+  "full_text_available": true,
+  "license": "fictional",
+  "body": "Fictionalol improved fictional symptoms in a fictional trial.",
+  "status": null
+}
