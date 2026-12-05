@@ -1,0 +1,35 @@
+---
+name: orchestrate-repo
+description: How to orchestrate development of this repo with pi-orch workers (models, slicing, shared files, review loop, briefs). Use when dispatching or reviewing worker tasks for personal-medical-agent.
+---
+
+# Orchestrating this repo
+
+Generic workflow: the user-level `pi-orch` skill. This file holds the repo-specific parts.
+
+## Seats
+| Seat | Command | Use for |
+|---|---|---|
+| flash-next (3-4) | `PIORCH_MODEL=collective/david-birks/qwen3-8-flash-next:medium pi-orch dispatch <slug>` | well-specified modules + tests, UI views, fixtures |
+| 27b (1-2) | `PIORCH_MODEL=collective/david-birks/qwen3-8-27b:medium pi-orch dispatch <slug>` | graph, broker, recovery, concurrency |
+| codex | `PIORCH_KIND=codex PIORCH_MODEL=gpt-6.1-terra pi-orch dispatch <slug>` | library-API research spikes, hardest integration |
+| agy | `PIORCH_KIND=agy PIORCH_MODEL=gemini-4-hydrogen-high pi-orch dispatch <slug>` | large stateful subsystems (scheduler) |
+
+Never use `-amd` variants. agy writes nothing to its log until it finishes, so an empty log is normal.
+
+## Rules that keep parallel work from colliding
+- `~/.cache/pi-orch/personal-medical-agent/tasks/_rules.md` is prepended to every brief: tooling, the
+  orchestrator-owned shared files list, and ports.
+- Orchestrator-owned files: `services.py`, `app.py`, `cli.py`, `api/__init__.py`, `config.py`, `ids.py`,
+  `domain/common.py`, `operational/db.py`, `tests/conftest.py`, `docs/ARCHITECTURE.md`,
+  `docs/compatibility.md`, `docs/STATUS.md`, `README.md`, `pyproject.toml`. Workers describe needed changes in NOTES.
+- SQLite migration numbers are pre-allocated in `docs/ARCHITECTURE.md`; allocate there before briefing.
+- Spikes write `docs/spikes/<name>.md`; the orchestrator folds a summary into `docs/compatibility.md`.
+- Workers may not add dependencies; add them yourself with `uv add` / `pnpm add` and mention in the brief.
+
+## Review loop per DONE
+1. `pi-orch report <slug>`; `git status --short`; diff only the brief's files.
+2. Run `uv run pytest -q` (full) + `uv run ruff check src tests`; frontend: `pnpm --dir frontend test && pnpm --dir frontend build`.
+3. Wire new services/routers into `services.py` / `api/__init__.py` yourself.
+4. Update `docs/STATUS.md` (acceptance test rows) and ARCHITECTURE.md if interfaces changed.
+5. Commit explicit paths, push `main`, dispatch the next brief.
