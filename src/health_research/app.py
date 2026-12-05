@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from health_research.api import api_router
+from health_research.api.security import install_security
 from health_research.config import Settings, load_settings
 from health_research.services import Services, build_services, start_worker_pool
 
@@ -36,6 +37,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
                 svc.close()
 
     app = FastAPI(title="Health Research", version="0.1.0", lifespan=lifespan)
+    install_security(app, settings)
     app.include_router(api_router)
     _mount_frontend(app)
     return app
@@ -44,6 +46,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
 def _mount_frontend(app: FastAPI) -> None:
     dist = FRONTEND_DIST
     if not (dist / "index.html").exists():
+
         @app.get("/", include_in_schema=False)
         def no_frontend() -> dict[str, str]:
             return {"detail": "Frontend not built. Run `uv run health-research serve --build`."}

@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     analysis_execution_enabled: bool = False
     trace_content: bool = False
     listen_host: str = "127.0.0.1"
+    # Extra Host header values accepted besides loopback (DNS-rebinding allowlist), JSON list in env ALLOWED_HOSTS.
+    allowed_hosts: list[str] = []
     listen_port: int = 8765
     fhir_client_id: str | None = None
     fhir_redirect_uri: str | None = None

@@ -41,6 +41,12 @@ if _RSS_LIMIT_MB > 0 and sys.platform.startswith("linux"):
     threading.Thread(target=_watchdog, name="rss-watchdog", daemon=True).start()
 
 
+@pytest.fixture(autouse=True)
+def _testclient_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Starlette's TestClient sends Host: testserver; allow it for tests only."""
+    monkeypatch.setenv("ALLOWED_HOSTS", '["testserver"]')
+
+
 @pytest.fixture
 def tmp_settings(tmp_path: Path) -> Settings:
     return Settings(data_dir=tmp_path / "data", model_mode="fake", run_workers=False)

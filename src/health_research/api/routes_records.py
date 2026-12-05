@@ -62,14 +62,28 @@ async def create_import(w: str, body: ImportBody, request: Request):
     _workspace(services.db, w)
     if bool(body.fixture) == bool(body.path):
         raise HTTPException(422, "provide exactly one fixture or path")
+    roots = (
+        (services.settings.data_dir / "imports").resolve(),
+        (Path(__file__).resolve().parents[3] / "fixtures").resolve(),
+    )
     if body.fixture:
         if body.fixture not in _FIXTURES:
             raise HTTPException(400, "unknown fixture")
-        path = Path(__file__).resolve().parents[3] / "fixtures" / "fhir" / body.fixture
+        path = roots[1] / "fhir" / body.fixture
     else:
         path = Path(body.path)
+    # HTTP imports are confined to approved roots; the local CLI remains unrestricted.
+    path = path.resolve()
+    if not any(path.is_relative_to(root) for root in roots):
+        raise HTTPException(403, "import path outside allowed roots")
     if not path.exists():
         raise HTTPException(404, "import path not found")
+    if path.is_dir() and any(
+        child.suffix.lower() in (".json", ".ndjson", ".jsonl")
+        and not any(child.resolve().is_relative_to(root) for root in roots)
+        for child in path.iterdir()
+    ):
+        raise HTTPException(403, "import path outside allowed roots")
     importer = services.extras.get("importer") or FhirImporter(
         services.db,
         Vault(services.settings.vault_dir, services.db),
