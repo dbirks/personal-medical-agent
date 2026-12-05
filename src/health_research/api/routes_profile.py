@@ -16,6 +16,23 @@ def _services(request: Request) -> Services:
     return request.app.state.services
 
 
+class CatalogLookup:
+    """Resolves FHIR resource types for source versions via the catalog (profile sectioning)."""
+
+    def __init__(self, catalog) -> None:
+        self._catalog = catalog
+        self._cache: dict[str, str | None] = {}
+
+    def resource_type(self, source_version_id: str) -> str | None:
+        if source_version_id not in self._cache:
+            try:
+                external = self._catalog.get_version(source_version_id).external_identifiers
+            except KeyError:
+                external = {}
+            self._cache[source_version_id] = external.get("resource_type")
+        return self._cache[source_version_id]
+
+
 def _timeline(services: Services):
     """Timeline coverage comes from an in-progress module; degrade to ``coverage: null`` when missing."""
     try:
@@ -37,10 +54,12 @@ def get_profile(workspace_id: str, request: Request) -> Profile:
     bus = services.extras.get("events")
     if bus is None:
         bus = EventBus(services.db)
+    catalog = services.extras.get("catalog")
     projection = ProfileProjection(
         knowledge,
         InvestigationRepo(services.db),
         bus,
         timeline=_timeline(services),
+        sources=CatalogLookup(catalog) if catalog is not None else None,
     )
     return projection.build(workspace_id)

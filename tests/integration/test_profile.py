@@ -10,6 +10,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from health_research.api.routes_profile import CatalogLookup
 from health_research.api.routes_profile import router as profile_router
 from health_research.domain.common import Locator
 from health_research.domain.knowledge import KnowledgeChangeset
@@ -66,11 +67,19 @@ def real(db, tmp_path):
             )
         )
     knowledge = KnowledgeService(graph, registry, catalog)
-    yield SimpleNamespace(knowledge=knowledge, refs=refs, events=EventBus(db), db=db, catalog=catalog)
+    yield SimpleNamespace(
+        knowledge=knowledge,
+        refs=refs,
+        events=EventBus(db),
+        db=db,
+        catalog=catalog,
+        vault=vault,
+        registry=registry,
+    )
     graph.close()
 
 
-def publish(knowledge, refs, statement, kind="documented_fact"):
+def publish(knowledge, refs, statement, kind="documented_fact", assertion_cites=None, claim_cites=None):
     n = next(_counter)
     claim = {
         "local_id": "lc",
@@ -84,7 +93,7 @@ def publish(knowledge, refs, statement, kind="documented_fact"):
         "assessment": "unexamined",
         "assessment_reason": "fixture",
         "supporting_assertion_refs": ["la"],
-        "evidence_citations": [refs[1]],
+        "evidence_citations": [refs[1]] if claim_cites is None else claim_cites,
     }
     if kind == "hypothesis":
         claim["motivation"] = "fixture motivation"
@@ -103,7 +112,7 @@ def publish(knowledge, refs, statement, kind="documented_fact"):
                     "experiencer": "patient",
                     "polarity": "affirmed",
                     "temporal_status": "current",
-                    "citations": [refs[0]],
+                    "citations": [refs[0]] if assertion_cites is None else assertion_cites,
                     "attributed_to": "Testy McFixture",
                 }
             ],
@@ -115,8 +124,33 @@ def publish(knowledge, refs, statement, kind="documented_fact"):
     return result.id_map["lc"]
 
 
+def fhir_ref(real, resource_type, rid):
+    """Issue a citation for a FHIR source carrying a resource_type external identifier."""
+    source = real.catalog.upsert_source(
+        WS, "fhir", "fixture", rid, {"resource_type": resource_type, "id": rid}
+    )
+    payload = f'{{"resourceType": "{resource_type}", "id": "{rid}"}}'.encode()
+    blob = real.vault.put(payload, "application/fhir+json")
+    version, _ = real.catalog.add_version(
+        workspace_id=WS,
+        source_id=source,
+        kind="fhir",
+        raw_blob_sha256=blob,
+        media_type="application/fhir+json",
+    )
+    return real.registry.issue(
+        workspace_id=WS,
+        investigation_id="inv",
+        execution_id="exec",
+        source_version_id=version,
+        locator=Locator(format="json_pointer", json_pointer="/resourceType"),
+    )
+
+
 def projection(real):
-    return ProfileProjection(real.knowledge, InvestigationRepo(real.db), real.events)
+    return ProfileProjection(
+        real.knowledge, InvestigationRepo(real.db), real.events, sources=CatalogLookup(real.catalog)
+    )
 
 
 def create_investigation(db, question):
@@ -298,3 +332,180 @@ def test_no_numeric_confidence_fields(real):
     _assert_no_confidence_keys(profile.model_dump(mode="json"))
     body = _app(real).get(f"/workspaces/{WS}/profile").json()
     _assert_no_confidence_keys(json.loads(json.dumps(body)))
+
+
+SECTION_NAMES = (
+    "problems_history",
+    "medications",
+    "allergies",
+    "results",
+    "procedures",
+    "immunizations",
+    "other",
+)
+
+
+def test_general_medical_claim_excluded_from_sections_and_in_general_knowledge(real):
+    general = publish(
+        real.knowledge,
+        real.refs,
+        "Fictionalol timing cohort study reported symptom timing observations (TEST ARTIFACT)",
+        kind="general_medical",
+    )
+    for i in range(10):  # push the list past the 10-item cap
+        publish(
+            real.knowledge,
+            real.refs,
+            f"General medical background note {i} (fictional literature)",
+            kind="general_medical",
+        )
+    profile = projection(real).build(WS)
+    sectioned = {item.claim_id for name in SECTION_NAMES for item in getattr(profile, name)}
+    assert general not in sectioned
+    assert len(profile.general_knowledge) == 10  # capped
+    assert profile.general_knowledge_count == 11
+    item = next(i for i in profile.general_knowledge if i.claim_id == general)
+    assert item.section_reason == "general medical claim"
+    for i in profile.general_knowledge:
+        assert i.kind == "general_medical"
+
+
+def test_section_from_source_resource_type_beats_keywords(real):
+    # Statement is full of medication keywords, but the only FHIR source is a Condition:
+    # the structured signal must win.
+    cond = fhir_ref(real, "Condition", "cond-fixture-1")
+    claim_id = publish(
+        real.knowledge,
+        real.refs,
+        "Testy McFixture was prescribed amoxicillin (fictional chronology of onset)",
+        assertion_cites=[cond],
+    )
+    profile = projection(real).build(WS)
+    assert [i.claim_id for i in profile.problems_history] == [claim_id]
+    assert all(i.claim_id != claim_id for i in profile.medications)
+    item = profile.problems_history[0]
+    assert item.section_reason.startswith("source:")
+    assert "Condition" in item.section_reason
+
+
+def test_section_majority_of_source_types_and_tie_goes_to_other(real):
+    # Majority: 2x Observation + 1x MedicationRequest -> results.
+    obs_a = fhir_ref(real, "Observation", "obs-fixture-a")
+    obs_b = fhir_ref(real, "Observation", "obs-fixture-b")
+    med = fhir_ref(real, "MedicationRequest", "med-fixture-1")
+    majority = publish(
+        real.knowledge,
+        real.refs,
+        "Testy McFixture fictional measurements recorded",
+        assertion_cites=[obs_a, obs_b, med],
+    )
+    # Tie: 1x Condition + 1x MedicationRequest -> other.
+    cond = fhir_ref(real, "Condition", "cond-fixture-2")
+    med2 = fhir_ref(real, "MedicationRequest", "med-fixture-2")
+    tie = publish(
+        real.knowledge,
+        real.refs,
+        "Testy McFixture chronology entry (fictional)",
+        assertion_cites=[cond, med2],
+    )
+    profile = projection(real).build(WS)
+    majority_item = next(i for i in profile.results if i.claim_id == majority)
+    assert majority_item.section_reason.startswith("source:")
+    assert "tie" not in majority_item.section_reason
+    assert "Observation" in majority_item.section_reason
+    tie_item = next(i for i in profile.other if i.claim_id == tie)
+    assert "tie" in tie_item.section_reason
+    assert all(i.claim_id != tie for i in profile.problems_history)
+    assert all(i.claim_id != tie for i in profile.medications)
+
+
+def test_section_reason_present_for_every_item(real):
+    general = publish(
+        real.knowledge, real.refs, "General medical background (fictional)", kind="general_medical"
+    )
+    cond = fhir_ref(real, "Condition", "cond-reason-1")
+    sourced = publish(
+        real.knowledge,
+        real.refs,
+        "Testy McFixture fictional amoxicillin prescription record",
+        assertion_cites=[cond],
+    )
+    keyword = publish(real.knowledge, real.refs, "Documented allergy to penicillin (fictional)")
+    unknown = publish(real.knowledge, real.refs, "Testy McFixture prefers decaffeinated tea (fictional)")
+    profile = projection(real).build(WS)
+    all_items = [
+        *profile.general_knowledge,
+        *[item for name in SECTION_NAMES for item in getattr(profile, name)],
+    ]
+    assert all_items
+    assert all(item.section_reason for item in all_items)
+    by_id = {i.claim_id: i for i in all_items}
+    assert by_id[general].section_reason == "general medical claim"
+    assert by_id[sourced].section_reason.startswith("source:")
+    assert by_id[keyword].section_reason.startswith("keyword:")
+    assert by_id[unknown].section_reason == "no source or keyword signal"
+
+
+def test_recent_change_labels_for_import_investigation_and_claim_revision(real):
+    with real.db.tx() as conn:
+        conn.execute(
+            "INSERT INTO import_runs (id, workspace_id, namespace, status, requested_types_json, started_at) "
+            "VALUES ('imp-label-1', ?, 'demo-base', 'completed', '[]', '2026-01-01T00:00:00Z')",
+            (WS,),
+        )
+        conn.execute(
+            "INSERT INTO publication_intents "
+            "(operation_id, workspace_id, investigation_id, digest, expected_generation, payload_json, status, created_at, updated_at) "
+            "VALUES ('op-label-1', ?, 'inv', 'd', 1, ?, 'applied', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
+            (
+                WS,
+                json.dumps(
+                    {
+                        "changeset": {
+                            "payload": {
+                                "revise_claims": [
+                                    {
+                                        "new": {
+                                            "statement": "Fictional glucose revised to 6.1 mmol/L after corrected Note B (fictional)."
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        "affected_jobs": [],
+                    }
+                ),
+            ),
+        )
+    question = "Does the fictional symptom predate the fictional prescription?"
+    inv = create_investigation(real.db, question)
+    real.events.publish(
+        "import.progress",
+        {"status": "completed", "run_id": "imp-label-1"},
+        workspace_id=WS,
+        subject_id="imp-label-1",
+    )
+    real.events.publish(
+        "investigation.status",
+        {
+            "investigation_id": inv.id,
+            "from_status": "running",
+            "to_status": "completed",
+            "status": "completed",
+        },
+        workspace_id=WS,
+        subject_id=inv.id,
+    )
+    real.events.publish(
+        "knowledge.published",
+        {"operation_id": "op-label-1", "status": "accepted"},
+        workspace_id=WS,
+        subject_id="op-label-1",
+    )
+    profile = projection(real).build(WS)
+    labels = [c.label for c in profile.recent_changes]
+    assert "Records imported (demo-base)" in labels
+    assert f"Investigation completed: {question}" in labels
+    statement = "Fictional glucose revised to 6.1 mmol/L after corrected Note B (fictional)."
+    assert f"Claim revised: {statement[:60].rstrip()}…" in labels
+    assert all(c.label for c in profile.recent_changes)

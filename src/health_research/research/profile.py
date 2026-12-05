@@ -7,6 +7,7 @@ is not a claim of IPS compliance.
 
 from __future__ import annotations
 
+import json
 from collections import deque
 from typing import Any, Protocol
 
@@ -34,6 +35,23 @@ SECTION_ORDER = (
     "immunizations",
     "other",
 )
+
+# Structured sectioning: FHIR resource type of a claim's linked sources (spec §15). Each cited
+# source votes for its mapped section; unmapped FHIR types (e.g. DocumentReference) vote for
+# "other". Majority wins; ties go to "other". Without any FHIR signal, keywords decide.
+_RESOURCE_SECTIONS: dict[str, str] = {
+    "Condition": "problems_history",
+    "MedicationRequest": "medications",
+    "MedicationStatement": "medications",
+    "MedicationDispense": "medications",
+    "AllergyIntolerance": "allergies",
+    "Observation": "results",
+    "DiagnosticReport": "results",
+    "Procedure": "procedures",
+    "Immunization": "immunizations",
+}
+
+GENERAL_KNOWLEDGE_LIMIT = 10  # max items shown in Profile.general_knowledge
 
 _SECTION_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("allergies", ("allerg", "anaphylax")),
@@ -89,6 +107,12 @@ class EventSource(Protocol):
     def since(self, seq, *, workspace_id=None, limit=200) -> list[Any]: ...
 
 
+class SourceLookup(Protocol):
+    """Resolves the FHIR resource type recorded for a source version (None when not a FHIR resource)."""
+
+    def resource_type(self, source_version_id: str) -> str | None: ...
+
+
 class TimelineCoverage(Protocol):
     def coverage(self, workspace_id) -> Any: ...
 
@@ -102,6 +126,7 @@ class ProfileItem(Strict):
     staleness: str
     evidence_count: int
     independent_root_groups: list[str] = Field(default_factory=list)
+    section_reason: str = ""
     updated_at: str
 
 
@@ -109,6 +134,7 @@ class RecentChange(Strict):
     seq: int
     id: str
     topic: str
+    label: str = ""
     subject_id: str | None = None
     payload: dict[str, Any] = Field(default_factory=dict)
     created_at: str
@@ -139,6 +165,8 @@ class Profile(Strict):
     procedures: list[ProfileItem] = Field(default_factory=list)
     immunizations: list[ProfileItem] = Field(default_factory=list)
     other: list[ProfileItem] = Field(default_factory=list)
+    general_knowledge: list[ProfileItem] = Field(default_factory=list)
+    general_knowledge_count: int = 0
     hypotheses_detail_count: int = 0
     coverage: Any | None = None
     recent_changes: list[RecentChange] = Field(default_factory=list)
@@ -157,22 +185,32 @@ class ProfileProjection:
         investigations: InvestigationStore,
         events: EventSource,
         timeline: TimelineCoverage | None = None,
+        sources: SourceLookup | None = None,
     ) -> None:
         self._knowledge = knowledge
         self._investigations = investigations
         self._events = events
         self._timeline = timeline
+        self._sources = sources
 
     def build(self, workspace_id: str) -> Profile:
         sections: dict[str, list[ProfileItem]] = {name: [] for name in SECTION_ORDER}
+        general: list[ProfileItem] = []
         hypotheses = 0
         for claim in self._active_claims(workspace_id):
             if claim.kind == ClaimKind.HYPOTHESIS:
                 hypotheses += 1
                 continue
-            sections[self._section(claim)].append(self._item(claim))
+            roots = self._knowledge.root_evidence(claim.current.id)
+            if claim.kind == ClaimKind.GENERAL_MEDICAL:
+                # General medical knowledge is not personal; it is never sectioned into the profile.
+                general.append(self._item(claim, roots, "general medical claim"))
+                continue
+            section, reason = self._section(claim, roots)
+            sections[section].append(self._item(claim, roots, reason))
         for items in sections.values():
             items.sort(key=lambda i: (i.updated_at, i.claim_id))
+        general.sort(key=lambda i: (i.updated_at, i.claim_id))
 
         limitations = [PROFILE_LIMITATION]
         if self._timeline is None:
@@ -184,6 +222,8 @@ class ProfileProjection:
         return Profile(
             workspace_id=workspace_id,
             **sections,
+            general_knowledge=general[:GENERAL_KNOWLEDGE_LIMIT],
+            general_knowledge_count=len(general),
             hypotheses_detail_count=hypotheses,
             coverage=coverage,
             recent_changes=self._recent_changes(workspace_id),
@@ -204,20 +244,54 @@ class ProfileProjection:
             cursor = page.next_cursor
         return claims
 
-    def _section(self, claim: ClaimView) -> str:
+    def _section(self, claim: ClaimView, roots: list[dict[str, Any]]) -> tuple[str, str]:
+        type_counts: dict[str, int] = {}
+        for resource_type in self._linked_resource_types(claim, roots).values():
+            if resource_type:
+                type_counts[resource_type] = type_counts.get(resource_type, 0) + 1
+        if type_counts:
+            votes: dict[str, int] = {}
+            for resource_type, count in type_counts.items():
+                section = _RESOURCE_SECTIONS.get(resource_type, "other")
+                votes[section] = votes.get(section, 0) + count
+            detail = ", ".join(
+                f"{t} x{c}" for t, c in sorted(type_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+            )
+            top = max(votes.values())
+            winners = sorted(s for s, count in votes.items() if count == top)
+            if len(winners) == 1:
+                return winners[0], f"source: {detail} (majority -> {winners[0]})"
+            return "other", f"source: {detail} (tie -> other)"
+        return self._section_by_keywords(claim)
+
+    def _linked_resource_types(self, claim: ClaimView, roots: list[dict[str, Any]]) -> dict[str, str | None]:
+        """Map each linked source version id to its FHIR resource type (None when unknown)."""
+        types: dict[str, str | None] = {
+            root["evidence_version_id"]: root.get("external_ids", {}).get("resource_type") for root in roots
+        }
+        if self._sources is not None:
+            for citation in claim.current.evidence_citations:
+                if types.get(citation.source_version_id) is None:
+                    types[citation.source_version_id] = self._sources.resource_type(
+                        citation.source_version_id
+                    )
+        return types
+
+    @staticmethod
+    def _section_by_keywords(claim: ClaimView) -> tuple[str, str]:
         current = claim.current
         parts = [current.statement, current.subject]
         for code in current.concept_codes:
             parts.extend(v for v in (code.system, code.code, code.display) if v)
         text = " ".join(parts).casefold()
         for section, keywords in _SECTION_KEYWORDS:
-            if any(keyword in text for keyword in keywords):
-                return section
-        return "other"
+            hit = next((keyword for keyword in keywords if keyword in text), None)
+            if hit is not None:
+                return section, f"keyword: {hit}"
+        return "other", "no source or keyword signal"
 
-    def _item(self, claim: ClaimView) -> ProfileItem:
+    def _item(self, claim: ClaimView, roots: list[dict[str, Any]], section_reason: str) -> ProfileItem:
         current = claim.current
-        roots = self._knowledge.root_evidence(current.id)
         groups: dict[str, list[str]] = {}
         for root in roots:
             key = root.get("study_group_id") or root.get("external_ids", {}).get("source_id") or "unknown"
@@ -231,6 +305,7 @@ class ProfileProjection:
             staleness=claim.staleness.value,
             evidence_count=len(roots),
             independent_root_groups=sorted(groups),
+            section_reason=section_reason,
             updated_at=current.created_at,
         )
 
@@ -248,6 +323,7 @@ class ProfileProjection:
                             seq=event.seq,
                             id=event.id,
                             topic=event.topic,
+                            label=self._change_label(event),
                             subject_id=event.subject_id,
                             payload=event.payload,
                             created_at=event.created_at,
@@ -291,3 +367,93 @@ class ProfileProjection:
             (workspace_id,),
         )
         return int(row["cnt"]) if row is not None else 0
+
+    # -- human labels for recent changes (spec §16.2 Home) ----------------------
+
+    def _change_label(self, event: Any) -> str:
+        if event.topic == "import.progress":
+            return self._import_label(event)
+        if event.topic == "investigation.status":
+            return self._investigation_label(event)
+        if event.topic == "knowledge.published":
+            return self._published_label(event)
+        return self._humanize(event.topic)
+
+    def _humanize(self, value: str) -> str:
+        text = value.replace(".", " ").replace("_", " ").strip()
+        return text[:1].upper() + text[1:] if text else value
+
+    def _import_label(self, event: Any) -> str:
+        run_id = event.payload.get("run_id") or event.subject_id
+        namespace: str | None = None
+        if run_id:
+            row = self._db().query_one("SELECT namespace FROM import_runs WHERE id = ?", (run_id,))
+            if row is not None and row["namespace"]:
+                namespace = str(row["namespace"])
+        scope = f" ({namespace})" if namespace else ""
+        verbs = {
+            "completed": "Records imported",
+            "partial": "Import partially completed",
+            "failed": "Import failed",
+            "running": "Import in progress",
+        }
+        status = str(event.payload.get("status", ""))
+        return f"{verbs.get(status, 'Import progress')}{scope}"
+
+    def _investigation_label(self, event: Any) -> str:
+        status = str(event.payload.get("status") or event.payload.get("to_status") or "")
+        question: str | None = None
+        if event.subject_id:
+            row = self._db().query_one(
+                "SELECT objective_json FROM investigations WHERE id = ?", (event.subject_id,)
+            )
+            if row is not None:
+                try:
+                    question = json.loads(row["objective_json"]).get("question")
+                except json.JSONDecodeError, AttributeError:
+                    question = None
+        verbs = {
+            "completed": "completed",
+            "failed": "failed",
+            "cancelled": "cancelled",
+            "running": "started",
+            "paused": "paused",
+            "queued": "queued",
+            "waiting": "waiting for input",
+        }
+        label = f"Investigation {verbs.get(status, status or 'updated')}"
+        if question:
+            label += f": {question}"
+        return label
+
+    def _published_label(self, event: Any) -> str:
+        op_id = event.payload.get("operation_id") or event.subject_id
+        payload: dict[str, Any] = {}
+        if op_id:
+            row = self._db().query_one(
+                "SELECT payload_json FROM publication_intents WHERE operation_id = ?", (op_id,)
+            )
+            if row is not None:
+                try:
+                    payload = json.loads(row["payload_json"]).get("changeset", {}).get("payload", {})
+                except json.JSONDecodeError, AttributeError:
+                    payload = {}
+        revised = payload.get("revise_claims") or []
+        created = payload.get("create_claims") or []
+        if revised:
+            statement = str((revised[0] or {}).get("new", {}).get("statement") or "")
+            verb = "revised"
+        elif created:
+            statement = str((created[0] or {}).get("statement") or "")
+            verb = "added"
+        else:
+            statement = ""
+            verb = "published"
+        if not statement:
+            return "Knowledge published"
+        prefix = statement if len(statement) <= 60 else statement[:60].rstrip() + "…"
+        return f"Claim {verb}: {prefix}"
+
+    def _db(self) -> Any:
+        # InvestigationRepo holds the operational Database; reused for read-only label lookups.
+        return self._investigations._db
