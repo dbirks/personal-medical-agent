@@ -12,6 +12,7 @@ from health_research.literature.models import (
     SearchHit,
     SearchResult,
     StatusCheck,
+    extract_trial_ids,
 )
 from health_research.literature.privacy import check_outbound_query
 
@@ -64,6 +65,16 @@ class FixtureProvider:
             data = json.loads(path.read_text())
             yield path.stem, data
 
+    @staticmethod
+    def _metadata(data):
+        meta = PublicationMetadata.model_validate(
+            {k: v for k, v in data.items() if k not in ("body", "status")}
+        )
+        meta.ids.trial_registrations = extract_trial_ids(
+            *meta.ids.trial_registrations, meta.title, meta.abstract
+        )
+        return meta
+
     async def search(self, query, *, cursor=None, limit=20, filters=None):
         decision = check_outbound_query(query)
         if not decision.allowed:
@@ -80,9 +91,7 @@ class FixtureProvider:
         hits = [
             SearchHit(
                 handle="fixture:" + key,
-                metadata=PublicationMetadata.model_validate(
-                    {k: v for k, v in data.items() if k not in ("body", "status")}
-                ),
+                metadata=self._metadata(data),
                 rank=i,
             )
             for i, (key, data) in enumerate(records[start : start + limit], start + 1)
@@ -108,15 +117,13 @@ class FixtureProvider:
                     if isinstance(v, str)
                 )
             ):
-                return PublicationMetadata.model_validate(
-                    {k: v for k, v in data.items() if k not in ("body", "status")}
-                )
+                return self._metadata(data)
         raise ProviderError("not_found")
 
     async def full_text(self, ids):
         metadata = await self.metadata(ids)
         for _, data in self._records():
-            if data["ids"] == metadata.ids.model_dump():
+            if self._metadata(data).ids == metadata.ids:
                 return FullText(
                     provider="fixture",
                     ids=ids,

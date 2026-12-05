@@ -1,0 +1,26 @@
+{
+  "provider": "fixture",
+  "ids": {
+    "doi": "10.5555/fictional.trial.2",
+    "pmid": null,
+    "pmcid": null,
+    "trial_registrations": [
+      "NCT99999901"
+    ]
+  },
+  "title": "[FICTIONAL TEST ARTIFACT] Imaginary trial report 2",
+  "authors": [
+    "Testy McFixture"
+  ],
+  "journal": "Fictional Journal",
+  "year": 2024,
+  "publication_types": [
+    "fictional"
+  ],
+  "abstract": "Fictional trial report 2.",
+  "is_open_access": true,
+  "full_text_available": true,
+  "license": "fictional",
+  "body": "Fictional trial report 2 describes a synthetic result.",
+  "status": null
+}

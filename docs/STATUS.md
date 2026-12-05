@@ -34,7 +34,7 @@ Run one with `uv run pytest -k aNN`.
 | A10 | correction | implemented | tests/integration/test_a10_correction_via_import.py (import → invalidation → one review → reconciliation revision); tests/integration/test_review_reconcile.py; ADR-0007 |
 | A11 | new event vs correction | implemented | tests/integration/test_fhir_import.py::test_a11_* |
 | A12 | new paper | implemented | tests/integration/test_a12_new_paper.py; tests/integration/test_revision_workflows.py |
-| A13 | study duplicates | implemented | tests/integration/test_knowledge_service.py::test_a13_study_duplicates |
+| A13 | study duplicates | implemented | tests/integration/test_knowledge_service.py::test_a13_study_duplicates; tests/integration/test_a13_trial_grouping.py (trial IDs from providers → study_group_id → one independent root) |
 | A14 | retraction | implemented | tests/integration/test_revision_workflows.py::test_a14_* |
 | A15 | stale input | implemented | tests/integration/test_a15_stale_input.py; tests/integration/test_publication.py::test_a15_* |
 | A16 | idempotent commit | implemented | tests/integration/test_publication.py::test_a16_* |

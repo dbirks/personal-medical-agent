@@ -14,6 +14,7 @@ from health_research.literature.models import (
     PublicationMetadata,
     SearchHit,
     SearchResult,
+    extract_trial_ids,
     json_response,
 )
 
@@ -24,13 +25,18 @@ def parse(item: dict) -> PublicationMetadata:
     year = re.search(r"\b\d{4}\b", date)
     return PublicationMetadata(
         provider="pubmed",
-        ids=ExternalIds(pmid=str(item.get("uid", "")) or None, doi=ids.get("doi"), pmcid=ids.get("pmc")),
+        ids=ExternalIds(
+            pmid=str(item.get("uid", "")) or None,
+            doi=ids.get("doi"),
+            pmcid=ids.get("pmc"),
+            trial_registrations=extract_trial_ids(item.get("title"), item.get("abstract")),
+        ),
         title=item.get("title", ""),
         authors=[a["name"] for a in item.get("authors", []) if a.get("name")],
         journal=item.get("fulljournalname") or item.get("source"),
         year=int(year.group()) if year else None,
         publication_types=item.get("pubtype", []),
-        abstract=None,
+        abstract=item.get("abstract"),
         is_open_access=None,
         full_text_available=False,
         license=None,
@@ -101,7 +107,20 @@ class PubMedProvider(HTTPProvider):
         result = json_response(await self._get("esummary", {"id": pmid, "retmode": "json"})).get("result", {})
         if pmid not in result:
             raise ProviderError("not_found")
-        return parse(result[pmid])
+        metadata = parse(result[pmid])
+        response = await self._get("efetch", {"id": pmid, "retmode": "xml"})
+        try:
+            root = ET.fromstring(response.content)
+            parts = ["".join(x.itertext()).strip() for x in root.findall(".//Abstract/AbstractText")]
+            accessions = [
+                x.text or ""
+                for x in root.findall(".//DataBankList/DataBank/AccessionNumberList/AccessionNumber")
+            ]
+        except ET.ParseError as exc:
+            raise ProviderError("bad_response") from exc
+        metadata.abstract = "\n".join(parts) or metadata.abstract
+        metadata.ids.trial_registrations = extract_trial_ids(metadata.title, metadata.abstract, *accessions)
+        return metadata
 
     async def full_text(self, ids: ExternalIds) -> FullText | None:
         if not ids.pmid:

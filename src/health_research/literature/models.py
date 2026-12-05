@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -10,6 +11,13 @@ import httpx
 from pydantic import Field
 
 from health_research.domain.common import AccessLevel, Strict
+
+
+def extract_trial_ids(*texts: str | None) -> list[str]:
+    pattern = r"\b(?:NCT\d{8}|ISRCTN\d{8}|ACTRN\d{14}|\d{4}-\d{6}-\d{2})\b"
+    return sorted(
+        {match.upper() for text in texts if text for match in re.findall(pattern, text, re.IGNORECASE)}
+    )
 
 
 class ExternalIds(Strict):

@@ -13,6 +13,7 @@ from health_research.literature.models import (
     SearchHit,
     SearchResult,
     StatusCheck,
+    extract_trial_ids,
     json_response,
 )
 
@@ -20,9 +21,17 @@ from health_research.literature.models import (
 def parse(item: dict) -> PublicationMetadata:
     parts = item.get("published", item.get("issued", {})).get("date-parts", [[]])
     year = parts[0][0] if parts and parts[0] else None
+    trials = item.get("clinical-trial-number") or []
+    if isinstance(trials, str):
+        trials = [trials]
+    trial_text = " ".join(
+        str(x.get("clinical-trial-number", "")) if isinstance(x, dict) else str(x) for x in trials
+    )
     return PublicationMetadata(
         provider="crossref",
-        ids=ExternalIds(doi=item.get("DOI")),
+        ids=ExternalIds(
+            doi=item.get("DOI"), trial_registrations=extract_trial_ids(trial_text, item.get("abstract"))
+        ),
         title=(item.get("title") or [""])[0],
         authors=[" ".join(filter(None, (a.get("given"), a.get("family")))) for a in item.get("author", [])],
         journal=(item.get("container-title") or [None])[0],

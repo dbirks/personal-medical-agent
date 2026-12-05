@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import re
-
 import httpx
 
 from health_research.ids import utcnow_iso
@@ -13,6 +11,7 @@ from health_research.literature.models import (
     PublicationMetadata,
     SearchHit,
     SearchResult,
+    extract_trial_ids,
     json_response,
 )
 
@@ -28,7 +27,7 @@ def parse(item: dict) -> PublicationMetadata:
             doi=item.get("doi"),
             pmid=item.get("pmid"),
             pmcid=item.get("pmcid"),
-            trial_registrations=list(dict.fromkeys(re.findall(r"\bNCT\d{8}\b", text, re.IGNORECASE))),
+            trial_registrations=extract_trial_ids(text),
         ),
         title=item.get("title") or "",
         authors=authors or ([item["authorString"]] if item.get("authorString") else []),

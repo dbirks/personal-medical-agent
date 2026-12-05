@@ -223,6 +223,10 @@ def register_literature_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
                             )
                             if v
                         }
+                        if meta.ids.trial_registrations:
+                            trial_ids = sorted(set(meta.ids.trial_registrations))
+                            ext_ids["trial_registrations"] = ",".join(trial_ids)
+                            ext_ids["study_group_id"] = "trial:" + trial_ids[0]
                         source_id = deps.catalog.upsert_source(
                             deps.workspace_id, "publication", meta.provider, external_key, ext_ids
                         )
