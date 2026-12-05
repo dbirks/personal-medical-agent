@@ -12,3 +12,4 @@ model contract, graph schema and milestones.
 | [0003](0003-graph-schema-concrete-rel-tables.md) | Graph schema: concrete rel table per endpoint pair | accepted |
 | [0004](0004-cross-store-publication.md) | Cross-store publication: intents, receipts, reconciliation | accepted |
 | [0005](0005-analysis-runner-isolation.md) | Generated analysis: PEP 723 under bubblewrap, no unsandboxed fallback | accepted |
+| [0006](0006-local-web-surface-security.md) | Local web surface: Host allowlist, JSON-only writes, strict CSP | accepted |
