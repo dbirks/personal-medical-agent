@@ -102,7 +102,7 @@ Derived paths: `<DATA_DIR>/operational.sqlite`, `<DATA_DIR>/knowledge.lbdb`,
 **API keys**: pass `MODEL_API_KEY` / `NCBI_API_KEY` in the shell environment (or a
 `.env` that is not committed and lives outside the repository). Never write API
 keys into any file under the repo. `GET /settings` exposes `base_url_configured`, not the URL or keys. Doctor
-reports the configured model URL in live mode; avoid embedding secrets in that URL.
+reports the configured model URL in live mode, with any embedded `user:password@` and secret query values redacted.
 
 Runtime-editable settings (persisted in the `app_settings` table, overriding
 env/defaults): `inference_concurrency`, `research_workers`, `auto_discovery`,

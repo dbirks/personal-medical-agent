@@ -20,12 +20,14 @@ _QUERY_SECRET_RE = re.compile(
     r"((?:api[_-]?key|access[_-]?token|refresh[_-]?token|id[_-]?token|secret|password)=)([^\s&;\"']+)",
     re.IGNORECASE,
 )
+_URL_USERINFO_RE = re.compile(r"(\b[a-zA-Z][a-zA-Z0-9+.-]*://)[^/\s@:]+(?::[^/\s@]*)?@")
 
 
 def _redact_string(value: str) -> str:
     out = _BEARER_RE.sub(rf"\1{REDACTED}", value)
     out = _SK_TOKEN_RE.sub(REDACTED, out)
     out = _QUERY_SECRET_RE.sub(rf"\1{REDACTED}", out)
+    out = _URL_USERINFO_RE.sub(rf"\1{REDACTED}@", out)
     return out
 
 
