@@ -1,16 +1,16 @@
 # Test fixtures overview
 
-Every fixture in this tree is **synthetic**. Nothing here is real patient data or a real scientific source.
+Clinical fixtures in this tree are **synthetic** and contain no real patient data. Recorded literature responses contain public bibliographic data.
 
 ## Rules
 
-- **Synthetic only.** All fixture data is hand-authored or locally generated; nothing is imported from real records.
+- **Synthetic only.** Clinical fixtures are hand-authored or locally generated; nothing is imported from real patient records.
 - **Conspicuously fictional identities.** Patient **Testy McFixture** (DOB `1980-01-01`) and provider **Dr. Fiona Fixture**
   appear throughout; drugs are invented (e.g. "Fictionalol").
-- **`fictional` meta tag.** Every FHIR resource carries `meta.tag = {"system": "urn:synthetic", "code": "fictional"}`
+- **`fictional` meta tag.** Core and chronology FHIR entries carry a `meta.tag` with `{"system": "urn:synthetic", "code": "fictional"}`; bundle wrappers and some Synthea-shaped entries do not
   (see `fixtures/fhir/README.md` and `fixtures/scenarios/chronology/README.md`).
-- **Literature fixtures are labelled.** Every fictional publication/retraction JSON is titled or annotated
-  **"TEST ARTIFACT — not a real scientific source"** (grep `TEST ARTIFACT` under `fixtures/`).
+- **Literature fixtures are labelled.** Fictional publications are marked **FICTIONAL TEST ARTIFACT**; the chronology paper and retraction use
+  **"TEST ARTIFACT — not a real scientific source"**.
 - **Recorded API fixtures contain no patient data.** `fixtures/literature/recorded/` holds redacted public API
   responses (PubMed / Europe PMC / Crossref) used only to replay provider parsing offline — bibliographic metadata,
   no clinical or personal data.

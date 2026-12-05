@@ -52,8 +52,8 @@ Never put real patient data or real credentials into fixtures, logs, screenshots
 Set these variables in your local `.env` or shell environment (never commit `.env` or secrets):
 
 ```bash
-FHIR_CLIENT_ID="your-epic-non-production-client-id"
-FHIR_REDIRECT_URI="http://127.0.0.1:8765/api/v1/connections/fhir/callback"
+export FHIR_CLIENT_ID="your-epic-non-production-client-id"
+export FHIR_REDIRECT_URI="http://127.0.0.1:8765/api/v1/connections/fhir/callback"
 ```
 
 Tokens and pending PKCE authorization requests are stored locally under:
@@ -71,7 +71,7 @@ Directory permissions are `0o700` and file permissions are `0o600`. This directo
 
 Connection endpoints (all under `/api/v1`):
 
-- `POST /api/v1/workspaces/{workspace_id}/connections/fhir/authorize` with body `{"fhir_base_url": "<fhir_base>"}` → discovers SMART config and CapabilityStatement, persists single-use PKCE state, returns `{"authorize_url", "state"}` (returns `409` if `FHIR_CLIENT_ID` or `FHIR_REDIRECT_URI` is not configured).
+- `POST /api/v1/workspaces/{workspace_id}/connections/fhir/authorize` with body `{"fhir_base_url": "<fhir_base>", "offline_access": false}` (`offline_access` is optional and defaults to `false`) → discovers SMART config and CapabilityStatement, persists single-use PKCE state, returns `{"authorize_url", "state"}` (returns `409` if `FHIR_CLIENT_ID` or `FHIR_REDIRECT_URI` is not configured).
 - `GET /api/v1/connections/fhir/callback?code=...&state=...` → consumes pending state, exchanges code + `code_verifier`, stores tokens in `TokenStore`, creates the connection, and redirects to `/settings?connected=<id>` (or `/settings?connection_error=<code>` on error).
 - `GET /api/v1/workspaces/{workspace_id}/connections` → lists workspace connections (provider host, patient id, scopes, last sync, status; never returns tokens).
 - `POST /api/v1/workspaces/{workspace_id}/connections/{connection_id}/sync` → queues a read-only `fhir.sync` job (`202 Accepted` with `job_id`).
@@ -91,11 +91,11 @@ Testing steps:
 
 - **Public vs. confidential clients**: Standalone patient-facing public clients typically receive short-lived access tokens **without** a refresh token (or with limited lifetime).
 - **Confidential client requirement**: In Epic, `offline_access` / refresh tokens generally require a **confidential client** configuration (with a server-side client secret or asymmetric client assertion) and must be permitted for the app and target organization.
-- **No assumed perpetual unattended access**: Epic automatic distribution and refresh eligibility depend on Epic's app-review / organization policies. The connector only requests `offline_access` when explicitly requested and supported; when a token expires without refresh support, the user simply re-authorizes via the browser.
+- **No assumed perpetual unattended access**: Epic automatic distribution and refresh eligibility depend on Epic's app-review / organization policies. The connector requests `offline_access` only when `offline_access: true` is supplied to the authorize endpoint and discovery permits it; the API does not configure confidential-client credentials; when a token expires without refresh support, the user simply re-authorizes via the browser.
 
 ---
 
 ## 6. Revocation and reauthorization
 
-- **Revocation**: Revoking a FHIR connection deletes its stored tokens from `<data_dir>/secrets/fhir/<connection_id>.json` and stops all future provider syncs/requests. **Revocation does not delete local downloaded records or research**; deleting local workspace data is a separate, explicit operation.
-- **Reauthorization preserves local data**: Re-authorizing an expired or revoked connection obtains a fresh token set and resumes syncing into the same workspace and provider namespace without discarding or overwriting previously downloaded FHIR evidence versions, timelines, or research claims.
+- **Local disconnect**: Deleting a FHIR connection deletes its stored tokens from `<data_dir>/secrets/fhir/<connection_id>.json` and prevents future syncs using that connection; it does not call the provider to revoke the grant. **Disconnecting does not delete local downloaded records or research**; deleting local workspace data is a separate, explicit operation.
+- **Reauthorization preserves local data**: Authorizing again creates a new connection and token set; syncing it into the same workspace and provider host namespace resumes importing without discarding or overwriting previously downloaded FHIR evidence versions, timelines, or research claims.

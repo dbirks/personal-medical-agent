@@ -20,12 +20,11 @@ uv run health-research serve --rebuild --port 9437   # optional flags: --build, 
 
 Stop with `Ctrl-C` (SIGINT). Shutdown (`app.py:lifespan`) stops the research worker
 pool with a 5 s bounded grace (`operational/worker_pool.py:WorkerPool.stop`), then
-closes services and releases the data-dir lock. Running model requests are not
-aborted by the API itself; in-flight jobs simply outlive the process and are
-recovered on the next start (section 4).
+closes services and releases the data-dir lock. In-flight work interrupted by process shutdown is subject to lease and inference
+recovery on the next start (section 4).
 
 CLI commands (confirmed with `uv run health-research --help`): `serve`,
-`doctor [--network]`, `import-fhir PATH [--workspace ID] [--namespace NS]`,
+`doctor [--network]`, `verify`, `import-fhir PATH [--workspace ID] [--namespace NS] [--synthetic/--no-synthetic]`,
 `demo [--reset/--no-reset]`, `backup [--dest PATH]`,
 `restore BACKUP_DIR TARGET_DATA_DIR`.
 
@@ -57,7 +56,7 @@ lock non-blocking and skips data checks while a live server holds it).
 If a second process starts against the same directory it fails fast with
 `DataDirLocked: data directory <dir> is owned by another process`. Meaning:
 
-- Another live instance (or `backup`/`restore`) holds the lock. Find it:
+- Another live instance or `backup` holds the lock. Find it:
   `lsof <DATA_DIR>/.owner.lock`, or read the PID stored in the file.
 - A lock file left behind by a *crashed* process is **not** a problem — `flock`
   is released when the process dies, and a fresh start takes the lock normally.
@@ -102,8 +101,8 @@ Derived paths: `<DATA_DIR>/operational.sqlite`, `<DATA_DIR>/knowledge.lbdb`,
 
 **API keys**: pass `MODEL_API_KEY` / `NCBI_API_KEY` in the shell environment (or a
 `.env` that is not committed and lives outside the repository). Never write API
-keys into any file under the repo. `doctor`, `GET /settings`, and traces expose
-only booleans (`*_set`, `base_url_configured`), never values.
+keys into any file under the repo. `GET /settings` exposes `base_url_configured`, not the URL or keys. Doctor
+reports the configured model URL in live mode; avoid embedding secrets in that URL.
 
 Runtime-editable settings (persisted in the `app_settings` table, overriding
 env/defaults): `inference_concurrency`, `research_workers`, `auto_discovery`,
@@ -135,9 +134,10 @@ Endpoints (all under `/api/v1`):
     runner's isolation status must be `enabled`, else `409
     "analysis runner isolation unavailable: <reason>"`.
 
-`uv run health-research doctor` prints the same readiness facts as JSON without
-secrets (`cli.py:doctor`): data dir, model mode/name, `model_base_url_set`,
-`model_api_key_set`, concurrency, feature flags, `frontend_built`, and `blockers`.
+`uv run health-research doctor` prints a JSON array of checks, each with `name`,
+`status` (`ok`, `warn`, `fail`, or `skip`), and `detail`. It exits 1 on a
+`fail`; warnings alone exit 0. In fake mode the model check warns, and disabled
+analysis is skipped. `--network` also queries a configured live model endpoint.
 
 **Model blocker.** With `MODEL_MODE=live` and a down endpoint, the app stays up;
 model calls fail and jobs retry with backoff (section 5.1). With `MODEL_MODE=fake`
@@ -147,7 +147,7 @@ blocker.
 **Analysis runner blocker.** `analysis/runner.py:AnalysisRunner.status()`
 (`RunnerStatus{enabled, reason, bwrap_version, uv_version}`) is a memoized real
 isolation self-test (`AnalysisRunner.probe`): bubblewrap at `/usr/bin/bwrap`,
-`uv` on PATH, a bindable system Python (`/usr/bin/pythonX.Y`), and a sandbox
+`uv` on PATH, a bindable system Python (`/usr/bin/pythonX.Y`, `/usr/bin/python3`, or `/usr/local/bin/python3`), and a sandbox
 self-run that proves secrets/home/network are invisible. Any check failing leaves
 the runner `enabled: false` with a `reason`, and analysis executions are rejected
 (`AnalysisResult.status == "rejected"`) instead of running unsafe. Fixes: install
@@ -261,8 +261,8 @@ rollback).
 `evidence/vault.py:Vault.verify_all` returns a list of problem strings (never
 raises for a bad blob): missing/unreadable blob files, sha256 or size
 mismatches vs the `blobs` catalog, symlinks in the vault layout, unexpected
-files, and orphan blob files without a catalog row. It is a library call — there
-is no CLI wrapper (see "Not yet available"); run it ad hoc:
+files, and orphan blob files without a catalog row. Run `uv run health-research verify` for the complete integrity report, or
+call the vault check alone:
 
 ```sh
 uv run python -c "
@@ -336,8 +336,7 @@ What is recorded, and what never is:
   and `api_key=...`/`password=...` query parameters.
 - **Inference broker** persists request/response JSON in SQLite (needed for
   debugging) but the broker never logs message content to stdout
-  (`inference/broker.py`); `doctor` and `GET /settings` report only
-  `*_set`/`base_url_configured` booleans.
+  (`inference/broker.py`); `GET /settings` reports `base_url_configured`; doctor reports the live model URL.
 - **Operational logs**: uvicorn's standard access log (paths, status codes).
   Medical record text, tokens, and raw vault paths must not appear in URLs —
   routes use stable ids.
@@ -350,7 +349,7 @@ What is recorded, and what never is:
 `uv run health-research verify` (server stopped) opens every store read-only and reports SQLite
 `integrity_check` / foreign-key violations / applied migrations, vault blob problems (missing, corrupt, orphan),
 graph open + schema version, source versions whose blob is missing, and pending publication intents. Exit code 1
-when anything is wrong; it never migrates or repairs. Use it before and after a restore, and after a crash.
+for integrity failures; pending intents are reported but do not by themselves make the report fail; it never migrates or repairs. Use it before and after a restore, and after a crash.
 `doctor` reports readiness/configuration; `verify` reports integrity.
 
 Read-only safe mode (`safe_mode.py`; `GET /api/v1/ready` → `safe_mode`) and analysis-runner readiness

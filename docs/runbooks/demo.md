@@ -4,7 +4,7 @@ This demonstration runs completely offline using the deterministic fake/demo mod
 
 ## How to run
 
-Run against a fresh or existing `DATA_DIR` via the CLI:
+Stop the server first, then run against a fresh or existing `DATA_DIR` via the CLI (`--reset` is the default):
 
 ```bash
 uv run health-research demo --reset
@@ -56,4 +56,4 @@ To also exercise sandboxed Python chronology analysis (`run_python` via bubblewr
    - `EvidenceTriggers` invalidates the claim (`EvidenceVersion` marked `ineligible`) and queues a targeted review; the review revises the claim to `inconclusive` (support withdrawn) while preserving the prior claim version and original archived paper bytes.
 
 7. **Summary and Trace Locations**
-   - Prints the final claim statement and assessment, independent root count, claim revision count, and the on-disk paths for `operational.sqlite`, `knowledge.lbdb`, `vault/`, and `workspaces/`.
+   - Prints the final claim statement and assessment, independent root count, claim revision count, and paths for `operational.sqlite`, `knowledge.lbdb`, `vault/`, and `workspaces/`, followed by a JSON report and a command to open the UI.
