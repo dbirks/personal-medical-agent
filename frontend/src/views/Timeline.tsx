@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { RECORD_KINDS, listTimeline, type RecordKind, type TimelineOut } from '../api/records'
+import { useEventStream, type StreamEvent } from '../api/events'
 import { useCurrentWorkspace } from '../api/investigations'
 import CoveragePanel from '../components/CoveragePanel'
 import EmptyState from '../components/EmptyState'
@@ -7,10 +8,15 @@ import EventList from '../components/EventList'
 import ImportButton from '../components/ImportButton'
 import ObservationTable from '../components/ObservationTable'
 import PageHeader from '../components/PageHeader'
+import RelativeTime from '../components/RelativeTime'
 import Tabs from '../components/Tabs'
 import '../styles/timeline.css'
 
 type TabId = 'observations' | 'events'
+
+const IMPORT_EVENT_DEBOUNCE_MS = 500
+const IMPORT_EVENT_TOPICS = ['import.progress']
+const IMPORT_DONE_STATUSES = new Set(['completed', 'failed'])
 
 export default function Timeline() {
   const { workspaceId, loading: workspaceLoading, error: workspaceError, missing } = useCurrentWorkspace()
@@ -23,6 +29,26 @@ export default function Timeline() {
   const [page, setPage] = useState<TimelineOut>()
   const [error, setError] = useState('')
   const [nonce, setNonce] = useState(0)
+  const [updatedAfterImport, setUpdatedAfterImport] = useState<string | null>(null)
+
+  const refetch = useCallback(() => setNonce((value) => value + 1), [])
+
+  const eventTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(eventTimer.current), [])
+
+  const onStreamEvent = useCallback(
+    (event: StreamEvent) => {
+      if (event.topic !== 'import.progress') return
+      if (!IMPORT_DONE_STATUSES.has(String(event.payload.status))) return
+      if (!workspaceId || event.workspace_id !== workspaceId) return
+      setUpdatedAfterImport(event.created_at || new Date().toISOString())
+      window.clearTimeout(eventTimer.current)
+      eventTimer.current = window.setTimeout(refetch, IMPORT_EVENT_DEBOUNCE_MS)
+    },
+    [workspaceId, refetch],
+  )
+
+  useEventStream(workspaceId, IMPORT_EVENT_TOPICS, onStreamEvent, Boolean(workspaceId))
 
   useEffect(() => {
     if (!workspaceId) return
@@ -52,7 +78,6 @@ export default function Timeline() {
     setKinds((current) => (current.includes(kind) ? current.filter((k) => k !== kind) : [...current, kind]))
   }
 
-  const refetch = () => setNonce((value) => value + 1)
   const observations = page?.observations?.items ?? []
   const events = page?.events?.items ?? []
   const hasData = observations.length > 0 || events.length > 0
@@ -69,6 +94,11 @@ export default function Timeline() {
       />
       <div className="stack">
         {page?.coverage?.length ? <CoveragePanel coverage={page.coverage} /> : null}
+        {updatedAfterImport ? (
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+            Updated after import <RelativeTime value={updatedAfterImport} />
+          </p>
+        ) : null}
         <div className="filter-row timeline-filters">
           <input
             className="form-control timeline-text"

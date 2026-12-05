@@ -173,5 +173,11 @@ No caller outside `knowledge/` composes Cypher.
   *extracted* text (document note text, or a compact summary for structured resources), rendered as text only.
 - Investigation trace: execution records carry `parent_execution_id`, `input_refs`, `output_refs`; the UI builds the
   research tree from parent links (agent runs → tool calls / model requests / analyses).
+- `GET /api/v1/investigations/{id}/executions?parent=root|<execution_id>&cursor&limit`: `parent=root` lists top-level
+  executions, `parent=<id>` lists that node's children; each record has `child_count`. The UI loads children lazily
+  when a tree node is opened (pages of ≤ 200, "Load more children").
+- Derived publication: when a cited source version has catalog `parent_source_version_ids` (e.g. an analysis output),
+  publication materialises the parents as `EvidenceVersion` nodes with `DERIVED_FROM` edges (recursively, idempotent),
+  so provenance and independent-root counting reach the original roots.
 - `GET /api/v1/ready`: adds `safe_mode {active, reason, recovery[], entered_at}` and `analysis_runner {enabled, reason}`.
 - Coverage entries (`timeline.coverage[].types[]`): `errors` is display text or `null`.

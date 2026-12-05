@@ -103,15 +103,7 @@ export default function InvestigationDetail() {
     if (!ident || !execKey) return
     let active = true
     const currentKey = execKey
-    ;(async () => {
-      let page = await listInvestigationExecutions(ident)
-      const items = [...page.items]
-      while (page.next_cursor && items.length < 500) {
-        page = await listInvestigationExecutions(ident, { cursor: page.next_cursor, limit: Math.min(200, 500 - items.length) })
-        items.push(...page.items)
-      }
-      return { items, next_cursor: page.next_cursor }
-    })().then(
+    listInvestigationExecutions(ident, { parent: 'root' }).then(
       (page) => {
         if (active) {
           setExecState({ key: currentKey, items: page.items, nextCursor: page.next_cursor })
@@ -180,7 +172,7 @@ export default function InvestigationDetail() {
     setLoadingMoreExec(true)
     const currentKey = execKey
     try {
-      const page = await listInvestigationExecutions(ident, { cursor: execState.nextCursor })
+      const page = await listInvestigationExecutions(ident, { parent: 'root', cursor: execState.nextCursor })
       setExecState((prev) =>
         prev.key === currentKey
           ? { key: currentKey, items: [...prev.items, ...page.items], nextCursor: page.next_cursor }
@@ -438,7 +430,7 @@ export default function InvestigationDetail() {
             <EmptyState title="No executions recorded" />
           ) : (
             <>
-              <ResearchTree executions={executions} investigations={detail.children} />
+              <ResearchTree executions={executions} investigations={detail.children} investigationId={ident} />
               {execCursor ? (
                 <div className="load-more-row">
                   <button

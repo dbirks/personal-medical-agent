@@ -110,30 +110,57 @@ class KnowledgeService(KnowledgeQueries):
                     return t if stable or t == "Assertion" else t + "Version"
                 return node(reader, value)[0]
 
-            for _, citation in _citations(changeset):
-                eid = citation.source_version_id
-                if node(reader, eid)[0]:
-                    continue
+            visited = set()
+
+            def ensure_evidence(eid):
+                if eid in visited:
+                    return
+                visited.add(eid)
                 source = self.catalog.get_version(eid, ws) if self.catalog else None
-                status = str(self.catalog.current_status(eid)) if self.catalog else "unknown"
-                external = dict(source.external_identifiers) if source else {}
+                if not node(reader, eid)[0]:
+                    status = str(self.catalog.current_status(eid)) if self.catalog else "unknown"
+                    external = dict(source.external_identifiers) if source else {}
+                    if source:
+                        external["source_id"] = source.source_id
+                    _create(
+                        tx,
+                        "EvidenceVersion",
+                        {
+                            "id": eid,
+                            "workspace_id": source.workspace_id if source else ws,
+                            "kind": source.kind if source else "unknown",
+                            "status": status,
+                            "eligibility": "eligible",
+                            "catalog_version_id": eid,
+                            "external_ids_json": json.dumps(external),
+                            "study_group_id": external.get("study_group_id"),
+                            "created_at": now,
+                        },
+                    )
                 if source:
-                    external["source_id"] = source.source_id
-                _create(
-                    tx,
-                    "EvidenceVersion",
-                    {
-                        "id": eid,
-                        "workspace_id": source.workspace_id if source else ws,
-                        "kind": source.kind if source else "unknown",
-                        "status": status,
-                        "eligibility": "eligible",
-                        "catalog_version_id": eid,
-                        "external_ids_json": json.dumps(external),
-                        "study_group_id": external.get("study_group_id"),
-                        "created_at": now,
-                    },
-                )
+                    table = schema.rel_table_name(
+                        str(RelType.DERIVED_FROM), "EvidenceVersion", "EvidenceVersion"
+                    )
+                    for parent in source.parent_source_version_ids:
+                        ensure_evidence(parent)
+                        existing = tx.run(
+                            f"MATCH (a:EvidenceVersion)-[r:{table}]->(b:EvidenceVersion) "
+                            "WHERE a.id = $a AND b.id = $b RETURN r.id AS id",
+                            {"a": eid, "b": parent},
+                        )
+                        if not existing:
+                            _edge(
+                                tx,
+                                RelType.DERIVED_FROM,
+                                eid,
+                                "EvidenceVersion",
+                                parent,
+                                "EvidenceVersion",
+                                op,
+                            )
+
+            for _, citation in _citations(changeset):
+                ensure_evidence(citation.source_version_id)
             for p in payload.create_assertions:
                 aid = id_map[p.local_id]
                 data = p.model_dump(mode="json", exclude={"local_id"})

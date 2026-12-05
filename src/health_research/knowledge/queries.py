@@ -271,6 +271,7 @@ class KnowledgeQueries:
         }
         for root in roots.values():
             direct = root.pop("direct")
+            root["analysis_only"] = not direct
             root["repeated_analysis"] = (
                 not truncated
                 and not direct
@@ -281,13 +282,34 @@ class KnowledgeQueries:
     def independent_roots(self, claim_version_id):
         roots = self.root_evidence(claim_version_id)
         groups = {}
+        inputs = {}
         for root in roots:
-            key = root["study_group_id"] or root["external_ids"].get("source_id") or "unknown"
+            for analysis in root["analysis_results"]:
+                inputs.setdefault(analysis, set()).add(root["evidence_version_id"])
+        for root in roots:
+            if root["analysis_only"] and root["analysis_results"]:
+                input_set = set().union(*(inputs[a] for a in root["analysis_results"]))
+                key = (
+                    "unknown"
+                    if len(input_set) == 1
+                    and not root["study_group_id"]
+                    and not root["external_ids"].get("source_id")
+                    else "analysis_inputs:" + ",".join(sorted(input_set))
+                )
+            else:
+                key = root["study_group_id"] or root["external_ids"].get("source_id") or "unknown"
             groups.setdefault(key, []).append(root["evidence_version_id"])
+        known = {
+            root["evidence_version_id"]
+            for root in roots
+            if root["study_group_id"] or root["external_ids"].get("source_id")
+        }
         return {
             "groups": groups,
-            "count": len([k for k in groups if k != "unknown"]),
-            "unknown": groups.get("unknown", []),
+            "count": sum(1 for key, ids in groups.items() if key != "unknown" and set(ids) <= known),
+            "unknown": [
+                root["evidence_version_id"] for root in roots if root["evidence_version_id"] not in known
+            ],
             "repeated_analysis": sorted(
                 {
                     key

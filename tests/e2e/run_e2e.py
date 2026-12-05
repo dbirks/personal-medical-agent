@@ -541,6 +541,16 @@ def step_demo_investigation(ctx: E2EContext) -> str:
     trace = _wait_for_snapshot(
         ctx, "demo_executions", lambda s: "Loading executions" not in s, desc="executions"
     )
+    # The trace tree loads children lazily: open every <details> node (twice, for one nested level).
+    for _ in range(2):
+        _run_playwright(ctx, "eval", "() => document.querySelectorAll('details').forEach(d => { d.open = true })")
+        time.sleep(0.5)
+    trace = _wait_for_snapshot(
+        ctx,
+        "demo_executions_expanded",
+        lambda s: re.search(r"tool.call|tool call", s, re.IGNORECASE) is not None,
+        desc="expanded research tree",
+    )
     _take_screenshot(ctx, "17-demo-executions.png")
     if not re.search(r"tool.call|tool call|search_clinical|read_document", trace, re.IGNORECASE):
         raise AssertionError(

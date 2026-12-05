@@ -1,6 +1,7 @@
 import '../styles/views.css'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
+import { useEventStream } from '../api/events'
 import {
   getQueueStatus,
   type QueueStatusOut,
@@ -12,7 +13,20 @@ import PageHeader from '../components/PageHeader'
 import QueueStats from '../components/QueueStats'
 import RelativeTime from '../components/RelativeTime'
 
-const REFRESH_INTERVAL_MS = 5000
+const FALLBACK_POLL_INTERVAL_MS = 10_000
+const EVENT_DEBOUNCE_MS = 1000
+
+// Queue stats move whenever investigations, jobs or inference slots change.
+const QUEUE_EVENT_TOPICS = [
+  'investigation.created',
+  'investigation.status',
+  'investigation.notify',
+  'investigation.detail_only',
+  'job.status',
+  'inference.status',
+  'reconciliation.queued',
+  'review.queued',
+]
 
 export default function Operations() {
   const [status, setStatus] = useState<QueueStatusOut | undefined>(undefined)
@@ -52,12 +66,23 @@ export default function Operations() {
     )
     const timer = window.setInterval(() => {
       void refresh()
-    }, REFRESH_INTERVAL_MS)
+    }, FALLBACK_POLL_INTERVAL_MS)
     return () => {
       active = false
       window.clearInterval(timer)
     }
   }, [refresh])
+
+  const eventTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(eventTimer.current), [])
+
+  // SSE-driven refresh, debounced; the 10 s poll above stays as a fallback.
+  const refreshSoon = useCallback(() => {
+    window.clearTimeout(eventTimer.current)
+    eventTimer.current = window.setTimeout(() => void refresh(), EVENT_DEBOUNCE_MS)
+  }, [refresh])
+
+  useEventStream(undefined, QUEUE_EVENT_TOPICS, refreshSoon)
 
   async function handleStopAll() {
     if (!window.confirm('Stop all queued and waiting work and request cancellation of running jobs?')) {

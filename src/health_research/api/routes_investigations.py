@@ -538,6 +538,7 @@ def list_investigation_executions(
     investigation_id: str,
     request: Request,
     cursor: str | None = None,
+    parent: str | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> ExecutionListOut:
     services = _services(request)
@@ -546,7 +547,7 @@ def list_investigation_executions(
         raise HTTPException(status_code=404, detail=f"investigation not found: {investigation_id}")
     log = ExecutionLog(services.db)
     try:
-        page = log.list_for_investigation(investigation_id, cursor=cursor, limit=limit)
+        page = log.list_for_investigation(investigation_id, cursor=cursor, limit=limit, parent=parent)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="invalid cursor") from exc
     return ExecutionListOut(items=page.items, next_cursor=page.next_cursor)

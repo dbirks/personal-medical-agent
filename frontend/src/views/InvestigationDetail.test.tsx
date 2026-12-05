@@ -259,7 +259,7 @@ describe('InvestigationDetail view', () => {
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
       if (url === '/api/v1/investigations/inv_42') return jsonResponse(detail)
-      if (url === '/api/v1/investigations/inv_42/executions') return jsonResponse(executions)
+      if (url === '/api/v1/investigations/inv_42/executions?parent=root') return jsonResponse(executions)
       return jsonResponse({}, 404)
     }) as unknown as typeof fetch
 

@@ -147,6 +147,7 @@ export interface ExecutionRecord {
   job_id: string | null
   run_id: string | null
   parent_execution_id: string | null
+  child_count?: number
   type: string
   name: string
   status: string
@@ -233,7 +234,7 @@ export function reopenInvestigation(id: string, reason?: string): Promise<Invest
 
 export function listInvestigationExecutions(
   id: string,
-  params?: { cursor?: string; limit?: number },
+  params?: { parent?: string; cursor?: string; limit?: number },
 ): Promise<ExecutionListOut> {
   return api.get<ExecutionListOut>(`/investigations/${id}/executions`, params)
 }

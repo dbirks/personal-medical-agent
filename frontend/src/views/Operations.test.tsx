@@ -1,7 +1,61 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { QueueStatusOut } from '../api/operations'
 import Operations from './Operations'
+
+interface FakeStream {
+  url: string
+  listeners: Record<string, ((ev: MessageEvent) => void)[]>
+  closed: boolean
+  emit: (topic: string, data: unknown) => void
+}
+
+function installFakeEventSource(): FakeStream[] {
+  const instances: FakeStream[] = []
+
+  class FakeEventSource {
+    url: string
+    listeners: Record<string, ((ev: MessageEvent) => void)[]> = {}
+    onmessage: ((ev: MessageEvent) => void) | null = null
+    onerror: ((ev: Event) => void) | null = null
+    closed = false
+
+    constructor(url: string) {
+      this.url = url
+      instances.push(this as unknown as FakeStream)
+    }
+    addEventListener(type: string, cb: (ev: MessageEvent) => void) {
+      this.listeners[type] = this.listeners[type] ?? []
+      this.listeners[type].push(cb)
+    }
+    removeEventListener(type: string, cb: (ev: MessageEvent) => void) {
+      this.listeners[type] = (this.listeners[type] ?? []).filter((fn) => fn !== cb)
+    }
+    close() {
+      this.closed = true
+    }
+    emit(topic: string, data: unknown) {
+      for (const cb of this.listeners[topic] ?? []) cb({ data: JSON.stringify(data) } as MessageEvent)
+    }
+  }
+
+  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource
+  return instances
+}
+
+const originalEventSource = globalThis.EventSource
+
+function streamEvent(topic: string, payload: Record<string, unknown> = {}) {
+  return {
+    seq: 1,
+    id: 'evt_1',
+    workspace_id: null,
+    topic,
+    subject_id: 'job_1',
+    payload,
+    created_at: '2026-12-05T02:00:00Z',
+  }
+}
 
 function makeQueueStatus(overrides: Partial<QueueStatusOut> = {}): QueueStatusOut {
   return {
@@ -53,6 +107,11 @@ function jsonResponse(payload: unknown, status = 200): Response {
 afterEach(() => {
   vi.restoreAllMocks()
   vi.useRealTimers()
+  if (originalEventSource === undefined) {
+    Reflect.deleteProperty(globalThis, 'EventSource')
+  } else {
+    globalThis.EventSource = originalEventSource
+  }
 })
 
 describe('Operations view', () => {
@@ -136,7 +195,7 @@ describe('Operations view', () => {
     })
   })
 
-  it('auto-refreshes queue status every 5 seconds', async () => {
+  it('falls back to polling queue status every 10 seconds', async () => {
     vi.useFakeTimers()
     let fetches = 0
     globalThis.fetch = vi.fn(async () => {
@@ -150,6 +209,51 @@ describe('Operations view', () => {
     })
 
     await vi.advanceTimersByTimeAsync(5000)
+    expect(fetches).toBe(1)
+
+    await vi.advanceTimersByTimeAsync(5000)
     expect(fetches).toBe(2)
+  })
+
+  it('refetches queue status once for a burst of investigation.status events, debounced 1s', async () => {
+    vi.useFakeTimers()
+    const instances = installFakeEventSource()
+    let fetches = 0
+    globalThis.fetch = vi.fn(async () => {
+      fetches += 1
+      return jsonResponse(makeQueueStatus())
+    }) as unknown as typeof fetch
+
+    render(<Operations />)
+    await vi.waitFor(() => {
+      expect(fetches).toBe(1)
+    })
+    expect(instances).toHaveLength(1)
+    expect(instances[0].url).toBe('/api/v1/events')
+
+    act(() => {
+      instances[0].emit('investigation.status', streamEvent('investigation.status'))
+      instances[0].emit('investigation.status', streamEvent('investigation.status'))
+    })
+
+    await vi.advanceTimersByTimeAsync(900)
+    expect(fetches).toBe(1)
+
+    await vi.advanceTimersByTimeAsync(100)
+    expect(fetches).toBe(2)
+  })
+
+  it('closes the event stream on unmount', async () => {
+    const instances = installFakeEventSource()
+    globalThis.fetch = vi.fn(async () => jsonResponse(makeQueueStatus())) as unknown as typeof fetch
+
+    const { unmount } = render(<Operations />)
+    await vi.waitFor(() => {
+      expect(instances).toHaveLength(1)
+    })
+    expect(instances[0].closed).toBe(false)
+
+    unmount()
+    expect(instances[0].closed).toBe(true)
   })
 })

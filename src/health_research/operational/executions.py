@@ -45,6 +45,7 @@ class ExecutionRecord(Strict):
     job_id: str | None = None
     run_id: str | None = None
     parent_execution_id: str | None = None
+    child_count: int = 0
     type: ExecutionType
     name: str
     status: ExecutionStatus
@@ -84,6 +85,7 @@ def _row_to_record(row: sqlite3.Row) -> ExecutionRecord:
         job_id=row["job_id"],
         run_id=row["run_id"],
         parent_execution_id=row["parent_execution_id"],
+        child_count=row["child_count"] if "child_count" in row.keys() else 0,  # noqa: SIM118
         type=row["type"],
         name=row["name"],
         status=row["status"],
@@ -294,11 +296,21 @@ class ExecutionLog:
         investigation_id: str,
         cursor: str | None = None,
         limit: int = 50,
+        parent: str | None = None,
     ) -> Page[ExecutionRecord]:
         if limit < 1:
             raise ValueError("limit must be >= 1")
-        sql = "SELECT * FROM executions WHERE investigation_id = ?"
+        sql = (
+            "SELECT e.*, (SELECT COUNT(*) FROM executions c WHERE "
+            "c.parent_execution_id = e.id AND c.investigation_id = e.investigation_id) AS child_count "
+            "FROM executions e WHERE investigation_id = ?"
+        )
         params: list[Any] = [investigation_id]
+        if parent == "root":
+            sql += " AND parent_execution_id IS NULL"
+        elif parent is not None:
+            sql += " AND parent_execution_id = ?"
+            params.append(parent)
         if cursor is not None:
             cursor_ts, cursor_id = cursor.split("|", 1)
             sql += " AND (started_at > ? OR (started_at = ? AND id > ?))"
