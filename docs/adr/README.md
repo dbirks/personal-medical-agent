@@ -1,0 +1,10 @@
+# Architecture decision records
+
+MADR-style, numbered, append-only. A changed decision gets a **new** ADR whose header says
+`Supersedes: ADR-XXXX`; the old ADR's status line is updated to `superseded by ADR-YYYY` (the only edit
+ever made to an accepted ADR). Spec §0 requires ADRs for storage ownership, execution semantics, security,
+model contract, graph schema and milestones.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-stack-and-single-process.md) | Stack, single owning process, same-origin React UI | accepted |
