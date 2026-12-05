@@ -1,0 +1,25 @@
+{
+  "provider": "fixture",
+  "ids": {
+    "doi": "10.5555/fictional.chronology.1",
+    "pmid": null,
+    "pmcid": null,
+    "trial_registrations": []
+  },
+  "title": "TEST ARTIFACT — not a real scientific source: Fictionalol timing cohort",
+  "authors": [
+    "Testy McFixture"
+  ],
+  "journal": "Fictional Journal of Test Artifacts",
+  "year": 2021,
+  "publication_types": [
+    "fictional",
+    "test_artifact"
+  ],
+  "abstract": "TEST ARTIFACT — not a real scientific source. Fictional observational report examining timing of fictional cough onset and Fictionalol dispensing.",
+  "is_open_access": true,
+  "full_text_available": true,
+  "license": "fictional-test-artifact",
+  "body": "TEST ARTIFACT — not a real scientific source. This fictional literature fixture exists solely to demonstrate domain-general revision when a supporting publication is retracted.",
+  "status": null
+}

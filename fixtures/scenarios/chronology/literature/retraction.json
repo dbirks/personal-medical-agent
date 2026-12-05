@@ -1,0 +1,26 @@
+{
+  "provider": "fixture",
+  "ids": {
+    "doi": "10.5555/fictional.chronology.1.retraction",
+    "pmid": null,
+    "pmcid": null,
+    "trial_registrations": []
+  },
+  "target_doi": "10.5555/fictional.chronology.1",
+  "title": "TEST ARTIFACT — not a real scientific source: Retraction notice for 10.5555/fictional.chronology.1",
+  "authors": [
+    "Fictional Editorial Board"
+  ],
+  "journal": "Fictional Journal of Test Artifacts",
+  "year": 2022,
+  "publication_types": [
+    "retraction_notice",
+    "test_artifact"
+  ],
+  "abstract": "TEST ARTIFACT — not a real scientific source. Retraction notice withdrawing support for fictional paper 10.5555/fictional.chronology.1 following synthetic data audit.",
+  "is_open_access": true,
+  "full_text_available": true,
+  "license": "fictional-test-artifact",
+  "body": "TEST ARTIFACT — not a real scientific source. Official synthetic retraction notice: 10.5555/fictional.chronology.1 is retracted; prior support is withdrawn while revision history is preserved.",
+  "status": "retracted"
+}

@@ -1,0 +1,65 @@
+{
+  "resourceType": "Bundle",
+  "id": "chronology-corrected-bundle",
+  "type": "collection",
+  "timestamp": "2022-02-14T09:00:00Z",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:11111111-0000-4000-8000-000000000103",
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "chron-note-b",
+        "meta": {
+          "versionId": "2",
+          "lastUpdated": "2022-02-14T09:00:00Z",
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "current",
+        "type": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "11488-7",
+              "display": "Clinical Note B (corrected chronology symptom onset)"
+            }
+          ],
+          "text": "Clinical Note B (corrected chronology symptom onset)"
+        },
+        "subject": {
+          "reference": "Patient/pat-testy",
+          "display": "Testy McFixture (SYNTHETIC)"
+        },
+        "date": "2022-02-14T09:00:00Z",
+        "author": [
+          {
+            "display": "Dr. Fiona Fixture (fictional provider)"
+          }
+        ],
+        "description": "Corrected Note B: on review, symptom onset began in early March 2021 (2021-03-05), resolving the May 2021 discrepancy.",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "title": "chron-note-b-corrected.txt",
+              "data": "U1lOVEhFVElDIEZJWFRVUkUgTk9URSAtIE5PVCBSRUFMIENBUkUKUGF0aWVudDogVGVzdHkgTWNGaXh0dXJlIChmaWN0aW9uYWwpCkNvcnJlY3RlZCBOb3RlIEIgKDIwMjItMDItMTQpLCBEci4gRmlvbmEgRml4dHVyZQpPbiByZXZpZXcsIGNvdWdoIG9uc2V0IGJlZ2FuIGluIGVhcmx5IE1hcmNoIDIwMjEgKDIwMjEtMDMtMDUpLgo="
+            }
+          }
+        ],
+        "relatesTo": [
+          {
+            "code": "replaces",
+            "target": {
+              "reference": "DocumentReference/chron-note-b"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

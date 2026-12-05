@@ -15,6 +15,7 @@ from health_research.research.guards import RepeatedCallError, tool_span
 class PassageHit(Strict):
     citation_handle: str
     source_version_id: str
+    artifact_hash: str | None = None
     locator: Locator
     excerpt: str
     status: str
@@ -102,6 +103,7 @@ def register_evidence_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
                     PassageHit(
                         citation_handle=ref.handle or "",
                         source_version_id=ref.source_version_id,
+                        artifact_hash=ref.artifact_hash,
                         locator=ref.locator,
                         excerpt=ref.excerpt,
                         status=status,
@@ -137,6 +139,7 @@ def register_evidence_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
                             PassageHit(
                                 citation_handle=ref.handle or "",
                                 source_version_id=ref.source_version_id,
+                                artifact_hash=ref.artifact_hash,
                                 locator=ref.locator,
                                 excerpt=ref.excerpt,
                                 status=status,
@@ -165,6 +168,7 @@ def register_evidence_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
                             PassageHit(
                                 citation_handle=ref.handle or "",
                                 source_version_id=ref.source_version_id,
+                                artifact_hash=ref.artifact_hash,
                                 locator=ref.locator,
                                 excerpt=ref.excerpt,
                                 status=status,

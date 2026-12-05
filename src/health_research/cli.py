@@ -118,6 +118,18 @@ def _ensure_workspace(repo, name: str, synthetic: bool) -> str:
 
 
 @app.command()
+def demo(
+    reset: bool = typer.Option(True, "--reset/--no-reset", help="Clear and rebuild the 'Demo (synthetic)' workspace"),
+) -> None:
+    """Run the §19.4 synthetic demonstration end to end (offline, demo model). Stop the server first."""
+    from health_research.demo import run_demo
+
+    report = run_demo(load_settings(), reset=reset)
+    typer.echo(report.model_dump_json(indent=2))
+    typer.echo("Open the UI with: uv run health-research serve --build")
+
+
+@app.command()
 def backup(dest: Path | None = typer.Option(None, help="Backup root (default: <DATA_DIR>/backups)")) -> None:
     """Consistent offline backup (stop the server first: the data directory is single-owner)."""
     from health_research.backup import create_backup, verify_backup
