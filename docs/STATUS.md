@@ -14,7 +14,7 @@ Living status of milestones, acceptance tests and blockers. Updated every wave.
 | M5 Analyses/revision | done | isolated run_python (ADR-0005), evidence triggers, review, stale-generation restart |
 | M6 Autonomous discovery | done (fake model) | initial discovery objectives, auto_discovery pause, notification restraint |
 | M7 Personal connection | blocked | SMART client implemented against fixtures; needs owner provider registration (see Blockers) |
-| M8 Refine/demo | in progress | e2e flow done; §19.4 demo, safe mode, README in progress |
+| M8 Refine/demo | in progress | e2e flow, §19.4 demo (`health-research demo`), safe mode, web hardening done; README, doctor/verify, profile polish in progress |
 
 ## Acceptance tests (spec §19.3)
 
@@ -31,7 +31,7 @@ Run one with `uv run pytest -k aNN`.
 | A07 | derivation | implemented | tests/integration/test_knowledge_service.py::test_a07_derivation |
 | A08 | semantic identity | implemented | tests/integration/test_a08_semantic_identity.py (knowledge/identity.py) |
 | A09 | graph structure | implemented | tests/integration/test_knowledge_service.py::test_a09_graph_structure |
-| A10 | correction | implemented | tests/integration/test_a10_correction_via_import.py (import → invalidation → one review); test_knowledge_service.py::test_a10_correction. Review-run revision with demo model: xfail pending demo-scenario |
+| A10 | correction | implemented | tests/integration/test_a10_correction_via_import.py (import → invalidation → one review → reconciliation revision); test_review_reconcile.py; ADR-0007 |
 | A11 | new event vs correction | implemented | tests/integration/test_fhir_import.py::test_a11_* |
 | A12 | new paper | implemented | tests/integration/test_a12_new_paper.py; test_revision_workflows.py |
 | A13 | study duplicates | implemented | tests/integration/test_knowledge_service.py::test_a13_study_duplicates |
