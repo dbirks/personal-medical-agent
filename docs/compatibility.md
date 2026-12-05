@@ -33,7 +33,7 @@ Detailed spike write-ups live in `docs/spikes/`.
 |---|---|---|
 | S0-A Pydantic AI + endpoint | PASS (scripted model); live endpoint **blocked** | docs/spikes/s0a-s0b-pydantic-ai.md |
 | S0-B Persistence and delegation | PASS (ConversationTypeAdapter snapshot + effect ledger, cross-process) | docs/spikes/s0a-s0b-pydantic-ai.md |
-| S0-C LadybugDB | pending | docs/spikes/s0c-ladybug.md |
+| S0-C LadybugDB | PASS 10/10 (one FROM/TO pair per rel table for EXPORT; no FTS → CONTAINS; explicit buffer pool / max_db_size) | docs/spikes/s0c-ladybug.md |
 | S0-D Cross-store recovery | pending | |
 | S0-E FHIR | pending | |
 | S0-F Script runner | pending | docs/spikes/s0f-runner.md |
@@ -42,3 +42,14 @@ Detailed spike write-ups live in `docs/spikes/`.
 
 As of 2026-12-05 the owner's LLM collective (OpenAI-compatible) lists no MedGemma model. S0-A live is
 **blocked**; all development uses the scripted fake transport.
+
+## LadybugDB notes (0.23.1)
+
+- `ladybug.Database` defaults to an 8 TiB virtual mmap (`max_db_size`) and a buffer pool of ~80% RAM. `GraphDB`
+  sets `buffer_pool_size=256 MiB`, `max_db_size=32 GiB`, `max_num_threads=4`. Do not run tests under `ulimit -v`.
+- `EXPORT DATABASE` rejects rel tables with multiple FROM/TO pairs → schema uses one concrete rel table per endpoint
+  pair (`<REL>_<FROM>_TO_<TO>`), mapped from vocabulary names by `schema.REL_TABLES` (ADR-0003).
+- No full-text index, no `shortestPath`, no list comprehensions: lexical search via `CONTAINS`; bounded `*1..N`.
+- A failed statement aborts the engine transaction; `GraphDB.write()` rolls back and re-raises.
+- One `Database` object per path per process (second open is refused) — consistent with ADR-0001.
+- 5,000 nodes + 5,000 edges in one transaction: ~0.9 s.

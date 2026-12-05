@@ -9,3 +9,4 @@ model contract, graph schema and milestones.
 |---|---|---|
 | [0001](0001-stack-and-single-process.md) | Stack, single owning process, same-origin React UI | accepted |
 | [0002](0002-model-contract-and-agent-persistence.md) | Model contract: BrokeredModel, output modes, conversation snapshots | accepted |
+| [0003](0003-graph-schema-concrete-rel-tables.md) | Graph schema: concrete rel table per endpoint pair | accepted |

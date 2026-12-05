@@ -54,4 +54,17 @@ def build_services(settings: Settings, *, lock: bool = True) -> Services:
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     db = Database(settings.sqlite_path)
     db.migrate()
-    return Services(settings=settings, db=db, _lock_fd=lock_fd)
+    services = Services(settings=settings, db=db, _lock_fd=lock_fd)
+    _wire(services)
+    return services
+
+
+def _wire(services: Services) -> None:
+    """Construct long-lived services. Order matters: dependencies first."""
+    from health_research.knowledge.graph_db import GraphDB
+    from health_research.operational.events import EventBus
+
+    services.extras["events"] = EventBus(services.db)
+    graph = GraphDB(services.settings.graph_path)
+    graph.migrate()
+    services.extras["graph"] = graph

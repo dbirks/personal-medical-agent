@@ -2,9 +2,15 @@
 
 from fastapi import APIRouter
 
-from health_research.api import routes_health
+from health_research.api import (
+    routes_events,
+    routes_health,
+    routes_investigations,
+    routes_operations,
+)
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(routes_health.router)
-
-# Feature routers are appended below by the orchestrator as they land.
+api_router.include_router(routes_investigations.router)
+api_router.include_router(routes_operations.router)
+api_router.include_router(routes_events.router)

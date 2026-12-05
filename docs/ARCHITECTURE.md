@@ -59,7 +59,8 @@ When an interface changes, update this file in the same commit. Architectural de
 | 0006 | `0006_executions.sql` | executions, tool_effects, agent_sessions |
 | 0007 | `0007_publication.sql` | publication_intents, outbox |
 | 0008 | `0008_citations.sql` | citation_handles |
-| 0009+ | allocate here first | |
+| 0009 | `0009_events.sql` | durable event stream (SSE) |
+| 0010+ | allocate here first | |
 
 Rules: `TEXT` ids from `new_id()`; timestamps ISO-8601 UTC `TEXT`; JSON in `*_json TEXT`; foreign keys on;
 add indexes for every lookup column. Migrations run via `Database.migrate()` on startup.
