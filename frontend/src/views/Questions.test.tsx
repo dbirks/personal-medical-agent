@@ -84,6 +84,18 @@ function mockQuestionsFetch() {
 const questionCalls = (fetcher: ReturnType<typeof mockQuestionsFetch>) =>
   fetcher.mock.calls.filter((call) => String(call[0]).includes('/questions')).length
 
+it('labels the tab list and marks the panel with the selected tab', async () => {
+  mockQuestionsFetch()
+  render(<MemoryRouter><Questions /></MemoryRouter>)
+  await screen.findByText('Fixture question?')
+  expect(screen.getByRole('tablist', { name: 'Question status' })).toBeInTheDocument()
+  const panel = screen.getByRole('tabpanel')
+  expect(panel).toHaveAttribute('aria-labelledby', 'tab-open')
+  expect(screen.getByRole('tab', { selected: true })).toHaveAttribute('id', 'tab-open')
+  expect(panel).toHaveAccessibleName('Open')
+  expect(panel).toHaveAttribute('tabindex', '0')
+})
+
 it('refetches the inbox on a question.created event', async () => {
   const fetcher = mockQuestionsFetch()
   const instances = installFakeEventSource()

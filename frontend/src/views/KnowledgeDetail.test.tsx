@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { expect, it, vi } from 'vitest'
 import KnowledgeDetail from './KnowledgeDetail'
@@ -32,4 +32,25 @@ it('shows the full statement in the overview and on the title tooltip', async ()
   expect(heading.querySelector('[title]')).toHaveAttribute('title', 'Fictional claim')
   expect(screen.getAllByText('Fictional claim')).toHaveLength(2)
   expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
+})
+
+it('labels the tablist and wires the active tabpanel to the selected tab', async () => {
+  setup()
+  await screen.findByRole('heading', { name: 'Fictional claim' })
+  const tablist = screen.getByRole('tablist', { name: 'Knowledge item sections' })
+  const panel = screen.getByRole('tabpanel')
+  const selected = within(tablist).getByRole('tab', { selected: true })
+  expect(selected).toHaveTextContent('Overview')
+  expect(panel).toHaveAttribute('aria-labelledby', selected.id)
+  expect(panel).toHaveAttribute('id', 'panel-Overview')
+  expect(panel).toHaveAttribute('tabindex', '0')
+  expect(panel).toHaveAccessibleName(selected.textContent ?? undefined)
+
+  const historyTab = within(tablist).getByRole('tab', { name: 'History' })
+  fireEvent.click(historyTab)
+  await screen.findByText('Version history')
+  const nextPanel = screen.getByRole('tabpanel')
+  expect(nextPanel).toHaveAttribute('id', 'panel-History')
+  expect(nextPanel).toHaveAttribute('aria-labelledby', historyTab.id)
+  expect(nextPanel).toHaveAccessibleName('History')
 })

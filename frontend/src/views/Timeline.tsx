@@ -155,18 +155,21 @@ export default function Timeline() {
               ]}
               active={tab}
               onChange={setTab}
+              ariaLabel="Record kinds"
             />
-            {tab === 'observations' ? (
-              observations.length ? (
-                <ObservationTable rows={observations} />
+            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
+              {tab === 'observations' ? (
+                observations.length ? (
+                  <ObservationTable rows={observations} />
+                ) : (
+                  <EmptyState title="No observations match the filters" />
+                )
+              ) : events.length ? (
+                <EventList rows={events} />
               ) : (
-                <EmptyState title="No observations match the filters" />
-              )
-            ) : events.length ? (
-              <EventList rows={events} />
-            ) : (
-              <EmptyState title="No events match the filters" />
-            )}
+                <EmptyState title="No events match the filters" />
+              )}
+            </div>
           </>
         )}
       </div>

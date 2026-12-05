@@ -323,130 +323,137 @@ export default function InvestigationDetail() {
       {detail.reconciliation_id && <p>Followed by reconciliation <Link to={`/investigations/${detail.reconciliation_id}`}>{detail.reconciliation_id}</Link></p>}
       {detail.reconciles_review_id && <p>Reconciles review <Link to={`/investigations/${detail.reconciles_review_id}`}>{detail.reconciles_review_id}</Link></p>}
       {detail.termination_reason && (activeTab !== 'summary' || !detail.outcome) && <p><strong>Ended:</strong> {detail.termination_reason}</p>}
-      <Tabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
+      <Tabs tabs={tabs} active={activeTab} onChange={setActiveTab} ariaLabel="Investigation sections" />
 
-      {activeTab === 'summary' ? (
-        detail.outcome ? (
-          <ResearchCard question={detail.question} outcome={detail.outcome} />
-        ) : detail.status === 'waiting' ? (
-          <EmptyState
-            title={
-              firstWaitingJob?.wait_reason
-                ? `Waiting: ${firstWaitingJob.wait_reason}`
-                : 'Waiting for dependencies'
-            }
-          />
-        ) : detail.status === 'queued' || detail.status === 'running' ? (
-          <EmptyState title="Research in progress" />
-        ) : (
-          <EmptyState
-            title={`Research ${statusLabel(detail.status).toLowerCase()}`}
-            hint={detail.termination_reason ?? undefined}
-          />
-        )
-      ) : null}
+      <div
+        role="tabpanel"
+        id={`panel-${activeTab}`}
+        aria-labelledby={`tab-${activeTab}`}
+        tabIndex={0}
+      >
+        {activeTab === 'summary' ? (
+          detail.outcome ? (
+            <ResearchCard question={detail.question} outcome={detail.outcome} />
+          ) : detail.status === 'waiting' ? (
+            <EmptyState
+              title={
+                firstWaitingJob?.wait_reason
+                  ? `Waiting: ${firstWaitingJob.wait_reason}`
+                  : 'Waiting for dependencies'
+              }
+            />
+          ) : detail.status === 'queued' || detail.status === 'running' ? (
+            <EmptyState title="Research in progress" />
+          ) : (
+            <EmptyState
+              title={`Research ${statusLabel(detail.status).toLowerCase()}`}
+              hint={detail.termination_reason ?? undefined}
+            />
+          )
+        ) : null}
 
-      {activeTab === 'research' ? (
-        <div className="stack">
-          <section>
-            <h2 className="section-heading">Child investigations</h2>
-            {detail.children.length === 0 ? (
-              <EmptyState title="No child investigations" />
-            ) : (
-              <div className="inv-list" role="list">
-                {detail.children.map((child) => (
-                  <div key={child.id} className="inv-row" role="listitem">
-                    <div className="inv-row-main">
-                      <Link to={`/investigations/${child.id}`} className="inv-question-link">
-                        {child.question}
-                      </Link>
-                      <div className="inv-pills">
-                        <StatusPill tone={statusTone(child.status)}>{statusLabel(child.status)}</StatusPill>
+        {activeTab === 'research' ? (
+          <div className="stack">
+            <section>
+              <h2 className="section-heading">Child investigations</h2>
+              {detail.children.length === 0 ? (
+                <EmptyState title="No child investigations" />
+              ) : (
+                <div className="inv-list" role="list">
+                  {detail.children.map((child) => (
+                    <div key={child.id} className="inv-row" role="listitem">
+                      <div className="inv-row-main">
+                        <Link to={`/investigations/${child.id}`} className="inv-question-link">
+                          {child.question}
+                        </Link>
+                        <div className="inv-pills">
+                          <StatusPill tone={statusTone(child.status)}>{statusLabel(child.status)}</StatusPill>
+                        </div>
+                      </div>
+                      <div className="inv-row-meta">
+                        <span>{modeLabel(child.mode)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{priorityLabel(child.priority)}</span>
+                        <span aria-hidden="true">·</span>
+                        <RelativeTime value={child.updated_at} />
                       </div>
                     </div>
-                    <div className="inv-row-meta">
-                      <span>{modeLabel(child.mode)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{priorityLabel(child.priority)}</span>
-                      <span aria-hidden="true">·</span>
-                      <RelativeTime value={child.updated_at} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section>
-            <h2 className="section-heading">Jobs</h2>
-            {detail.jobs.length === 0 ? (
-              <EmptyState title="No jobs recorded" />
-            ) : (
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Kind</th>
-                      <th>Status</th>
-                      <th>Attempt</th>
-                      <th>Wait reason / Error</th>
-                      <th>Updated</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.jobs.map((job) => (
-                      <tr key={job.id}>
-                        <td className="mono">{job.kind}</td>
-                        <td>
-                          <StatusPill tone={jobStatusTone(job.status)}>{job.status}</StatusPill>
-                        </td>
-                        <td>{job.attempt}</td>
-                        <td className={job.error ? 'cell-error' : undefined}>
-                          {job.error ?? job.wait_reason ?? '—'}
-                        </td>
-                        <td>
-                          <RelativeTime value={job.updated_at} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </div>
-      ) : null}
-
-      {activeTab === 'executions' ? (
-        <section>
-          {execError ? (
-            <div className="error-box" role="alert">
-              {execError}
-            </div>
-          ) : null}
-          {execLoading ? (
-            <p className="muted">Loading executions…</p>
-          ) : executions.length === 0 && detail.children.length === 0 ? (
-            <EmptyState title="No executions recorded" />
-          ) : (
-            <>
-              <ResearchTree executions={executions} investigations={detail.children} investigationId={ident} />
-              {execCursor ? (
-                <div className="load-more-row">
-                  <button
-                    type="button"
-                    className="btn btn--secondary"
-                    disabled={loadingMoreExec}
-                    onClick={() => void handleLoadMoreExecutions()}
-                  >
-                    {loadingMoreExec ? 'Loading…' : 'Load more'}
-                  </button>
+                  ))}
                 </div>
-              ) : null}
-            </>
-          )}
-        </section>
-      ) : null}
+              )}
+            </section>
+
+            <section>
+              <h2 className="section-heading">Jobs</h2>
+              {detail.jobs.length === 0 ? (
+                <EmptyState title="No jobs recorded" />
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Kind</th>
+                        <th>Status</th>
+                        <th>Attempt</th>
+                        <th>Wait reason / Error</th>
+                        <th>Updated</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detail.jobs.map((job) => (
+                        <tr key={job.id}>
+                          <td className="mono">{job.kind}</td>
+                          <td>
+                            <StatusPill tone={jobStatusTone(job.status)}>{job.status}</StatusPill>
+                          </td>
+                          <td>{job.attempt}</td>
+                          <td className={job.error ? 'cell-error' : undefined}>
+                            {job.error ?? job.wait_reason ?? '—'}
+                          </td>
+                          <td>
+                            <RelativeTime value={job.updated_at} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        ) : null}
+
+        {activeTab === 'executions' ? (
+          <section>
+            {execError ? (
+              <div className="error-box" role="alert">
+                {execError}
+              </div>
+            ) : null}
+            {execLoading ? (
+              <p className="muted">Loading executions…</p>
+            ) : executions.length === 0 && detail.children.length === 0 ? (
+              <EmptyState title="No executions recorded" />
+            ) : (
+              <>
+                <ResearchTree executions={executions} investigations={detail.children} investigationId={ident} />
+                {execCursor ? (
+                  <div className="load-more-row">
+                    <button
+                      type="button"
+                      className="btn btn--secondary"
+                      disabled={loadingMoreExec}
+                      onClick={() => void handleLoadMoreExecutions()}
+                    >
+                      {loadingMoreExec ? 'Loading…' : 'Load more'}
+                    </button>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </section>
+        ) : null}
+      </div>
     </div>
   )
 }

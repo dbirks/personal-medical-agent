@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ExecutionListOut, InvestigationDetailOut } from '../api/investigations'
@@ -273,6 +273,35 @@ describe('InvestigationDetail view', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Executions' }))
     expect(await screen.findByText('search_records')).toBeInTheDocument()
     expect(screen.getByText('145 ms')).toBeInTheDocument()
+  })
+
+  it('labels the tablist and wires the active tabpanel to the selected tab', async () => {
+    const detail = makeDetail()
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url === '/api/v1/investigations/inv_42') return jsonResponse(detail)
+      if (url === '/api/v1/investigations/inv_42/executions?parent=root')
+        return jsonResponse({ items: [], next_cursor: null } satisfies ExecutionListOut)
+      return jsonResponse({}, 404)
+    }) as unknown as typeof fetch
+
+    renderDetail('inv_42')
+    const tablist = await screen.findByRole('tablist', { name: 'Investigation sections' })
+    const panel = screen.getByRole('tabpanel')
+    const selected = within(tablist).getByRole('tab', { selected: true })
+
+    expect(selected).toHaveTextContent('Summary')
+    expect(panel).toHaveAttribute('aria-labelledby', selected.id)
+    expect(panel).toHaveAttribute('id', 'panel-summary')
+    expect(panel).toHaveAttribute('tabindex', '0')
+    expect(panel).toHaveAccessibleName(selected.textContent ?? undefined)
+
+    const researchTab = within(tablist).getByRole('tab', { name: /Research/ })
+    fireEvent.click(researchTab)
+    const nextPanel = await screen.findByRole('tabpanel')
+    expect(nextPanel).toHaveAttribute('id', 'panel-research')
+    expect(nextPanel).toHaveAttribute('aria-labelledby', researchTab.id)
+    expect(nextPanel).toHaveAccessibleName(researchTab.textContent ?? undefined)
   })
 })
 

@@ -58,6 +58,7 @@ export default function Questions() {
         <Tabs
           active={tab}
           onChange={setTab}
+          ariaLabel="Question status"
           tabs={[
             { id: 'open', label: 'Open' },
             { id: 'answered', label: 'Answered' },
@@ -70,35 +71,37 @@ export default function Questions() {
             {error || workspaceError?.message}
           </p>
         )}
-        {items.length ? (
-          items.map((item) => (
-            <article className="panel stack" key={item.id}>
-              <h2>{item.question}</h2>
-              <p className="muted">{item.motivation}</p>
-              {item.investigation_ids?.length > 0 && (
-                <p>
-                  Investigations:{' '}
-                  {item.investigation_ids.map((id) => (
-                    <span key={id}>
-                      <Link to={`/investigations/${encodeURIComponent(id)}`}>{id}</Link>{' '}
-                    </span>
-                  ))}
-                </p>
-              )}
-              {tab === 'open' && (
-                <AnswerForm
-                  id={item.id}
-                  onDone={(msg) => {
-                    setMessage(msg)
-                    setRevision((n) => n + 1)
-                  }}
-                />
-              )}
-            </article>
-          ))
-        ) : (
-          <EmptyState title={tab === 'open' ? 'No open questions' : 'No questions in this tab'} />
-        )}
+        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
+          {items.length ? (
+            items.map((item) => (
+              <article className="panel stack" key={item.id}>
+                <h2>{item.question}</h2>
+                <p className="muted">{item.motivation}</p>
+                {item.investigation_ids?.length > 0 && (
+                  <p>
+                    Investigations:{' '}
+                    {item.investigation_ids.map((id) => (
+                      <span key={id}>
+                        <Link to={`/investigations/${encodeURIComponent(id)}`}>{id}</Link>{' '}
+                      </span>
+                    ))}
+                  </p>
+                )}
+                {tab === 'open' && (
+                  <AnswerForm
+                    id={item.id}
+                    onDone={(msg) => {
+                      setMessage(msg)
+                      setRevision((n) => n + 1)
+                    }}
+                  />
+                )}
+              </article>
+            ))
+          ) : (
+            <EmptyState title={tab === 'open' ? 'No open questions' : 'No questions in this tab'} />
+          )}
+        </div>
       </div>
     </>
   )

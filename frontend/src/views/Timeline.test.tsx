@@ -328,6 +328,18 @@ it('ignores import.progress events that are not terminal or belong to another wo
   expect(fetcher.mock.calls.filter((call) => urlOf(call).includes('/timeline')).length).toBe(timelineCallsBefore)
 })
 
+it('labels the tab list and marks the panel with the selected tab', async () => {
+  mockFetch(routeWith(timelinePayload({ observations: [obsRow()] })))
+  renderTimeline()
+  await screen.findByText('Glucose')
+  expect(screen.getByRole('tablist', { name: 'Record kinds' })).toBeInTheDocument()
+  const panel = screen.getByRole('tabpanel')
+  expect(panel).toHaveAttribute('aria-labelledby', 'tab-observations')
+  expect(screen.getByRole('tab', { selected: true })).toHaveAttribute('id', 'tab-observations')
+  expect(panel).toHaveAccessibleName(/^Observations/)
+  expect(panel).toHaveAttribute('tabindex', '0')
+})
+
 it('closes the event stream on unmount', async () => {
   mockFetch(routeWith(timelinePayload({ observations: [obsRow()] })))
   const instances = installFakeEventSource()
