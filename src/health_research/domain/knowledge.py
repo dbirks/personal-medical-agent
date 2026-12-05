@@ -118,28 +118,51 @@ class EquivalenceVerdict(StrEnum):
     UNCERTAIN = "uncertain"
 
 
-_VERSIONS = {"EvidenceVersion", "ClaimVersion", "ArgumentVersion"}
-_KNOWLEDGE = {"Assertion", "Claim", "ClaimVersion", "Argument", "ArgumentVersion", "Topic", "Gap"}
+# Allowed (from, to) node types per relationship. This is the single source of truth: the LadybugDB schema
+# (knowledge/schema.py) generates one concrete rel table per pair from this mapping (ADR-0003).
 REL_ENDPOINTS: dict[RelType, set[tuple[str, str]]] = {
     RelType.EXTRACTED_FROM: {("Assertion", "EvidenceVersion")},
     RelType.ASSERTS: {("Assertion", "ClaimVersion")},
-    RelType.DERIVED_FROM: {(a, b) for a in _VERSIONS for b in _VERSIONS},
+    # Derived version -> input version (acyclic). Analysis results derive from observations; derived source
+    # versions (e.g. an analysis output artifact) derive from input source versions.
+    RelType.DERIVED_FROM: {
+        ("Assertion", "Assertion"),
+        ("Assertion", "EvidenceVersion"),
+        ("ClaimVersion", "ClaimVersion"),
+        ("ClaimVersion", "Assertion"),
+        ("EvidenceVersion", "EvidenceVersion"),
+    },
     RelType.HAS_VERSION: {("Claim", "ClaimVersion"), ("Argument", "ArgumentVersion")},
-    RelType.SUPERSEDES: {(a, a) for a in _VERSIONS},
-    RelType.HAS_PREMISE: {("ArgumentVersion", a) for a in ("ClaimVersion", "Assertion")},
-    RelType.HAS_BACKING: {("ArgumentVersion", a) for a in ("EvidenceVersion", "ClaimVersion")},
+    RelType.SUPERSEDES: {
+        ("ClaimVersion", "ClaimVersion"),
+        ("ArgumentVersion", "ArgumentVersion"),
+        ("EvidenceVersion", "EvidenceVersion"),
+    },
+    RelType.HAS_PREMISE: {("ArgumentVersion", "ClaimVersion"), ("ArgumentVersion", "Assertion")},
+    RelType.HAS_BACKING: {("ArgumentVersion", "EvidenceVersion"), ("ArgumentVersion", "ClaimVersion")},
     RelType.CONCLUDES: {("ArgumentVersion", "ClaimVersion")},
-    RelType.SUPPORTS: {(a, "ClaimVersion") for a in ("Argument", "ArgumentVersion", "Assertion")},
-    RelType.CONTRADICTS: {(a, "ClaimVersion") for a in ("Argument", "ArgumentVersion", "Assertion")},
+    RelType.SUPPORTS: {(a, "ClaimVersion") for a in ("ArgumentVersion", "Assertion", "ClaimVersion")},
+    RelType.CONTRADICTS: {(a, "ClaimVersion") for a in ("ArgumentVersion", "Assertion", "ClaimVersion")},
     RelType.UNDERCUTS: {("ArgumentVersion", "ArgumentVersion")},
-    RelType.DEPENDS_ON: {("ClaimVersion", a) for a in _VERSIONS},
-    RelType.EXPLAINS: {("ClaimVersion", "ClaimVersion")},
+    RelType.DEPENDS_ON: {
+        ("ClaimVersion", "ClaimVersion"),
+        ("ClaimVersion", "Assertion"),
+        ("ClaimVersion", "EvidenceVersion"),
+    },
+    RelType.EXPLAINS: {("ClaimVersion", "ClaimVersion"), ("ClaimVersion", "Assertion")},
     RelType.COMPETES_WITH: {("Claim", "Claim")},
     RelType.REFINES: {("Claim", "Claim")},
     RelType.EQUIVALENT_TO: {("Claim", "Claim")},
-    RelType.RELATED_TO: {(a, b) for a in _KNOWLEDGE for b in _KNOWLEDGE},
-    RelType.IN_TOPIC: {(a, "Topic") for a in _KNOWLEDGE},
-    RelType.REQUIRES_INFORMATION: {(a, "Gap") for a in ("Argument", "Claim")},
+    RelType.RELATED_TO: {
+        ("Claim", "Claim"),
+        ("Claim", "Argument"),
+        ("Claim", "EvidenceVersion"),
+        ("Claim", "Gap"),
+        ("Assertion", "Claim"),
+        ("Assertion", "Assertion"),
+    },
+    RelType.IN_TOPIC: {(a, "Topic") for a in ("Claim", "Argument", "Assertion", "EvidenceVersion", "Gap")},
+    RelType.REQUIRES_INFORMATION: {(a, "Gap") for a in ("Claim", "ClaimVersion", "Argument")},
 }
 # Provenance edges point from derived/source object to its input; these must be acyclic.
 PROVENANCE_RELS = {RelType.DERIVED_FROM, RelType.EXTRACTED_FROM}

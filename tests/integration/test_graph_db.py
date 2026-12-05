@@ -173,12 +173,12 @@ def test_variable_length_derived_from_path(gdb: GraphDB) -> None:
         ):
             tx.run(
                 "MATCH (a:ClaimVersion {id: $a}), (b:ClaimVersion {id: $b})"
-                " CREATE (a)-[:DERIVED_FROM {id: $id, active: true, rationale: NULL,"
+                " CREATE (a)-[:DERIVED_FROM_ClaimVersion_TO_ClaimVersion {id: $id, active: true, rationale: NULL,"
                 " operation_id: 'op-1', created_at: 'now'}]->(b)",
                 {"a": src, "b": dst, "id": edge},
             )
     rows = gdb.read(
-        "MATCH (n:ClaimVersion {id: $start})-[:DERIVED_FROM*1..5]->(m:ClaimVersion) RETURN m.id AS mid",
+        "MATCH (n:ClaimVersion {id: $start})-[:DERIVED_FROM_ClaimVersion_TO_ClaimVersion*1..5]->(m:ClaimVersion) RETURN m.id AS mid",
         {"start": ids_[0]},
     )
     assert sorted(r["mid"] for r in rows) == [ids_[1], ids_[2]]

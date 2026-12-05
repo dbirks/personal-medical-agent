@@ -19,63 +19,25 @@ from __future__ import annotations
 
 REL_PROPERTIES = "id STRING, active BOOLEAN, rationale STRING, operation_id STRING, created_at STRING"
 
-#: §7.3 relationship vocabulary: name -> endpoint (source, target) pairs.
+from health_research.domain.knowledge import REL_ENDPOINTS
+
+#: §7.3 relationship vocabulary: name -> endpoint (source, target) pairs, generated from the domain contract
+#: (domain/knowledge.py REL_ENDPOINTS is the single source of truth).
 RELATIONS: dict[str, list[tuple[str, str]]] = {
-    "EXTRACTED_FROM": [("Assertion", "EvidenceVersion")],
-    "ASSERTS": [("Assertion", "ClaimVersion")],
-    "DERIVED_FROM": [("ClaimVersion", "ClaimVersion")],
-    "HAS_VERSION": [("Claim", "ClaimVersion"), ("Argument", "ArgumentVersion")],
-    "SUPERSEDES": [("ClaimVersion", "ClaimVersion"), ("ArgumentVersion", "ArgumentVersion")],
-    "HAS_PREMISE": [("ArgumentVersion", "ClaimVersion"), ("ArgumentVersion", "Assertion")],
-    "HAS_BACKING": [("ArgumentVersion", "EvidenceVersion"), ("ArgumentVersion", "ClaimVersion")],
-    "CONCLUDES": [("ArgumentVersion", "ClaimVersion")],
-    "SUPPORTS": [
-        ("ArgumentVersion", "ClaimVersion"),
-        ("Assertion", "ClaimVersion"),
-        ("ClaimVersion", "ClaimVersion"),
-    ],
-    "CONTRADICTS": [
-        ("ArgumentVersion", "ClaimVersion"),
-        ("Assertion", "ClaimVersion"),
-        ("ClaimVersion", "ClaimVersion"),
-    ],
-    "UNDERCUTS": [("ArgumentVersion", "ArgumentVersion")],
-    "DEPENDS_ON": [("ClaimVersion", "ClaimVersion")],
-    "EXPLAINS": [("ClaimVersion", "ClaimVersion")],
-    "COMPETES_WITH": [("Claim", "Claim")],
-    "REFINES": [("Claim", "Claim")],
-    "EQUIVALENT_TO": [("Claim", "Claim")],
-    "RELATED_TO": [
-        ("Claim", "Claim"),
-        ("Claim", "ClaimVersion"),
-        ("Claim", "Argument"),
-        ("Claim", "EvidenceVersion"),
-        ("Claim", "Topic"),
-        ("Assertion", "Claim"),
-    ],
-    "IN_TOPIC": [
-        ("Claim", "Topic"),
-        ("ClaimVersion", "Topic"),
-        ("Argument", "Topic"),
-        ("Assertion", "Topic"),
-        ("EvidenceVersion", "Topic"),
-    ],
-    "REQUIRES_INFORMATION": [
-        ("Claim", "Gap"),
-        ("ClaimVersion", "Gap"),
-        ("Argument", "Gap"),
-    ],
+    str(rel): sorted(pairs) for rel, pairs in sorted(REL_ENDPOINTS.items(), key=lambda kv: str(kv[0]))
 }
 
 NODE_TABLES: list[str] = [
     (
         "CREATE NODE TABLE EvidenceVersion(id STRING PRIMARY KEY, workspace_id STRING, kind STRING,"
-        " status STRING, eligibility STRING, catalog_version_id STRING)"
+        " status STRING, eligibility STRING, catalog_version_id STRING, external_ids_json STRING,"
+        " study_group_id STRING, created_at STRING)"
     ),
     (
         "CREATE NODE TABLE Assertion(id STRING PRIMARY KEY, workspace_id STRING, statement STRING,"
-        " subject STRING, polarity STRING, qualifiers_json STRING, effective_time_json STRING,"
-        " citations_json STRING, extraction_execution_id STRING, caveat STRING, created_at STRING)"
+        " subject STRING, experiencer STRING, polarity STRING, temporal_status STRING, qualifiers_json STRING,"
+        " effective_time_json STRING, citations_json STRING, attributed_to STRING, extraction_execution_id STRING,"
+        " caveat STRING, staleness STRING, operation_id STRING, payload_json STRING, created_at STRING)"
     ),
     (
         "CREATE NODE TABLE Claim(id STRING PRIMARY KEY, workspace_id STRING, kind STRING, scope STRING,"
@@ -83,10 +45,10 @@ NODE_TABLES: list[str] = [
     ),
     (
         "CREATE NODE TABLE ClaimVersion(id STRING PRIMARY KEY, claim_id STRING, workspace_id STRING,"
-        " revision INT64, statement STRING, kind STRING, subject STRING, scope STRING, polarity STRING,"
-        " qualifiers_json STRING, effective_time_json STRING, concept_codes_json STRING,"
-        " assessment STRING, assessment_reason STRING, staleness STRING, author STRING,"
-        " operation_id STRING, created_at STRING)"
+        " revision INT64, statement STRING, kind STRING, subject STRING, experiencer STRING, scope STRING,"
+        " polarity STRING, temporal_status STRING, qualifiers_json STRING, effective_time_json STRING,"
+        " concept_codes_json STRING, assessment STRING, assessment_reason STRING, staleness STRING,"
+        " author STRING, operation_id STRING, payload_json STRING, created_at STRING)"
     ),
     (
         "CREATE NODE TABLE Argument(id STRING PRIMARY KEY, workspace_id STRING,"
@@ -95,7 +57,7 @@ NODE_TABLES: list[str] = [
     (
         "CREATE NODE TABLE ArgumentVersion(id STRING PRIMARY KEY, argument_id STRING, workspace_id STRING,"
         " revision INT64, relation STRING, warrant STRING, applicability STRING, limitations_json STRING,"
-        " staleness STRING, operation_id STRING, created_at STRING)"
+        " staleness STRING, operation_id STRING, payload_json STRING, created_at STRING)"
     ),
     (
         "CREATE NODE TABLE Revision(id STRING PRIMARY KEY, workspace_id STRING, operation_id STRING,"
@@ -103,7 +65,7 @@ NODE_TABLES: list[str] = [
     ),
     (
         "CREATE NODE TABLE PublicationReceipt(operation_id STRING PRIMARY KEY, digest STRING,"
-        " workspace_id STRING, revision_id STRING, created_at STRING)"
+        " workspace_id STRING, revision_id STRING, id_map_json STRING, result_json STRING, created_at STRING)"
     ),
     "CREATE NODE TABLE Topic(id STRING PRIMARY KEY, workspace_id STRING, label STRING, created_at STRING)",
     (
