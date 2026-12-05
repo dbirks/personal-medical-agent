@@ -32,7 +32,7 @@ markers = [
   "live: requires a live model endpoint (MODEL_BASE_URL); skipped by default",
   "network: requires external network; skipped by default",
 ]
-addopts = "-m 'not live and not network'"
+addopts = "-m 'not live and not network' --timeout=60"
 
 [tool.ruff]
 line-length = 110
@@ -42,6 +42,7 @@ target-version = "py314"
 dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "pytest-timeout>=2.4.0",
     "respx>=0.23.1",
     "ruff>=0.17.6",
 ]
