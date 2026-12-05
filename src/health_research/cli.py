@@ -71,6 +71,43 @@ def doctor() -> None:
     typer.echo(json.dumps(report, indent=2))
 
 
+@app.command()
+def backup(dest: Path | None = typer.Option(None, help="Backup root (default: <DATA_DIR>/backups)")) -> None:
+    """Consistent offline backup (stop the server first: the data directory is single-owner)."""
+    from health_research.backup import create_backup, verify_backup
+    from health_research.services import build_services
+
+    services = build_services(load_settings())
+    try:
+        graph = services.extras["graph"]
+        guard = services.extras.get("commit_guard")
+        path = create_backup(
+            services.settings,
+            sqlite=services.db,
+            graph=graph,
+            pause_writes=(lambda: guard) if guard else None,
+            dest_root=dest,
+        )
+    finally:
+        services.close()
+    problems = verify_backup(path)
+    typer.echo(json.dumps({"backup": str(path), "verified": not problems, "problems": problems}, indent=2))
+    if problems:
+        raise typer.Exit(1)
+
+
+@app.command()
+def restore(backup_dir: Path, target_data_dir: Path) -> None:
+    """Restore a backup into a NEW, empty directory and verify it (never touches the live data dir)."""
+    from health_research.backup import restore_backup
+
+    report = restore_backup(backup_dir, target_data_dir)
+    typer.echo(report.model_dump_json(indent=2))
+    if not report.ok:
+        raise typer.Exit(1)
+    typer.echo(f"Verified. To switch, stop the server and set DATA_DIR={target_data_dir}")
+
+
 def main() -> None:
     app()
 
