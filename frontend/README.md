@@ -1,32 +1,29 @@
-# React + TypeScript + Vite
+# Health Research — frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript + Vite SPA for the local personal health research system. Built to `dist/` and served
+same-origin by `health-research serve`.
 
-Currently, two official plugins are available:
+## Commands (pnpm only)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Vite dev server; proxies `/api` to `http://127.0.0.1:8765` |
+| `pnpm test` | vitest (jsdom + Testing Library) |
+| `pnpm typecheck` | `tsc -b` |
+| `pnpm lint` | oxlint |
+| `pnpm build` | typecheck + production build to `dist/` |
 
-## React Compiler
+Run them from the repository root as `pnpm --dir frontend <command>`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Layout of `src/`
 
-## Expanding the Oxlint configuration
+- `api/client.ts` — `api.get/post/patch` against `/api/v1` (throws `ApiError` with the FastAPI `detail`) and the
+  `useApi<T>(path, deps)` hook returning `{ data, error, loading, reload }`.
+- `api/types.ts` — API response types (`Ready` today).
+- `styles/tokens.css` — design tokens (light + `prefers-color-scheme: dark`); `base.css`, `layout.css` consume them.
+- `components/` — shell pieces: `Layout`, `SideNav`, `SyntheticBanner`, `ReadinessBadge`, `PageHeader`,
+  `StatusPill`, `EmptyState`.
+- `views/` — one file per route; currently placeholders (page header + empty state) for later UI slices.
+- `routes.tsx` — route table used by both `App.tsx` (browser router) and the tests (memory router).
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+All data shown by the running app is synthetic fixtures; the banner states this on every page.
