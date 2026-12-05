@@ -103,6 +103,36 @@ def _wire(services: Services) -> None:
     services.extras.update(commit_guard=guard, publication=coordinator)
     services.extras["publisher"] = CoordinatedPublisher(coordinator)
     services.extras["literature"] = _build_literature(services)
+    services.extras["importer"] = _build_importer(services)
+
+
+def _build_importer(services: Services):
+    """FHIR importer that bumps generation under the commit guard and fires evidence triggers (§16, A10/A15)."""
+    from health_research.connectors.fhir.importer import FhirImporter
+    from health_research.operational.jobs import JobQueue
+    from health_research.research.triggers import EvidenceTriggers
+
+    triggers = EvidenceTriggers(services)
+    services.extras["triggers"] = triggers
+
+    def on_committed(report, workspace_id: str) -> None:
+        triggers.on_import_committed(
+            workspace_id,
+            report.run_id,
+            report.changed_source_version_ids,
+            report.status_changes,
+        )
+
+    x = services.extras
+    return FhirImporter(
+        services.db,
+        x["vault"],
+        x["catalog"],
+        JobQueue(services.db),
+        x["events"],
+        guard=x["commit_guard"],
+        on_committed=on_committed,
+    )
 
 
 class CoordinatedPublisher:

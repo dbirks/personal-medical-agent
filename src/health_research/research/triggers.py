@@ -511,6 +511,13 @@ class EvidenceTriggers:
         )
 
     def _is_first_import(self, workspace_id: str, import_run_id: str) -> bool:
+        discovered = self.db.query_one(
+            "SELECT COUNT(*) AS cnt FROM investigations"
+            " WHERE workspace_id = ? AND dedupe_key LIKE 'discovery:%'",
+            (workspace_id,),
+        )
+        if discovered is not None and int(discovered["cnt"]) > 0:
+            return False  # initial discovery already enqueued for this workspace
         has_table = self.db.query_one(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'import_runs'"
         )

@@ -71,6 +71,52 @@ def doctor() -> None:
     typer.echo(json.dumps(report, indent=2))
 
 
+@app.command("import-fhir")
+def import_fhir(
+    path: Path,
+    workspace: str | None = typer.Option(
+        None, help="Workspace id (default: create/reuse one named after --namespace)"
+    ),
+    namespace: str | None = typer.Option(None, help="Origin namespace (keeps providers distinct, A03)"),
+    synthetic: bool = typer.Option(True, help="Mark a newly created workspace as synthetic"),
+) -> None:
+    """Import a FHIR bundle / NDJSON file or directory (stop the server first: single-owner data dir)."""
+    from health_research.operational.workspaces import WorkspaceRepo
+    from health_research.services import build_services
+
+    services = build_services(load_settings())
+    try:
+        workspace_id = workspace or _ensure_workspace(
+            WorkspaceRepo(services.db), namespace or path.name, synthetic
+        )
+        report = services.extras["importer"].import_path(workspace_id, path, namespace=namespace)
+    finally:
+        services.close()
+    typer.echo(
+        json.dumps(
+            {
+                "workspace_id": workspace_id,
+                "run_id": report.run_id,
+                "status": report.status,
+                "counts": report.counts,
+                "new_versions": report.new_versions,
+                "reused_versions": report.reused_versions,
+                "anomalies": report.anomalies,
+            },
+            indent=2,
+        )
+    )
+    if report.status == "failed":
+        raise typer.Exit(1)
+
+
+def _ensure_workspace(repo, name: str, synthetic: bool) -> str:
+    for ws in repo.list():
+        if ws.name == name:
+            return ws.id
+    return repo.create(name=name, kind="synthetic" if synthetic else "personal").id
+
+
 @app.command()
 def backup(dest: Path | None = typer.Option(None, help="Backup root (default: <DATA_DIR>/backups)")) -> None:
     """Consistent offline backup (stop the server first: the data directory is single-owner)."""
