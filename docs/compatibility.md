@@ -35,7 +35,7 @@ Detailed spike write-ups live in `docs/spikes/`.
 | S0-B Persistence and delegation | PASS (ConversationTypeAdapter snapshot + effect ledger, cross-process) | docs/spikes/s0a-s0b-pydantic-ai.md |
 | S0-C LadybugDB | PASS 10/10 (one FROM/TO pair per rel table for EXPORT; no FTS → CONTAINS; explicit buffer pool / max_db_size) | docs/spikes/s0c-ladybug.md |
 | S0-D Cross-store recovery | PASS 3/3 crash boundaries (subprocess os._exit) → exactly-once publication | docs/spikes/s0d-cross-store.md |
-| S0-E FHIR | Synthea generation PASS (Docker eclipse-temurin:21-jre, latest jar; `-p 1 -s 42` → 3 bundles incl. deceased, 5–17 MB); fixture import pending importer; Epic sandbox auth **blocked** (no client registration) | fixtures/fhir/README.md, docs/runbooks/epic-sandbox.md |
+| S0-E FHIR | PASS (synthetic) — Synthea via Docker (`-p 1 -s 42`, 3 patients); import 1,398–5,910 resources in 1.9–7.1 s, peak RSS ≤ 243 MB, re-import idempotent (0 new); timeline API 0.15 s; unsupported types (CareTeam, Claim, EOB, Provenance…) archived with coverage `unsupported`. Epic sandbox auth **blocked** (no client registration) | docs/spikes/s0e-synthea.md, fixtures/fhir/README.md, docs/runbooks/epic-sandbox.md |
 | S0-F Script runner | PASS — bubblewrap 0.13.1 + uv 0.13.10 offline + prlimit; 16/16 spike checks; A24 tests pass (secret files, network, env, timeout denied) | docs/spikes/s0f-runner.md, ADR-0005 |
 
 ## Model endpoint

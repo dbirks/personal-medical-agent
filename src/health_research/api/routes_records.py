@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import anyio
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict
 
 from health_research.connectors.fhir.importer import FhirImporter
@@ -38,6 +38,9 @@ def timeline(
     end: str | None = None,
     kinds: str | None = None,
     include_superseded: bool = False,
+    obs_cursor: str | None = None,
+    event_cursor: str | None = None,
+    limit: int = Query(100, ge=1, le=500),
 ):
     db = request.app.state.services.db
     _workspace(db, w)
@@ -47,13 +50,24 @@ def timeline(
     if event_kinds is not None and "medication" in event_kinds:
         event_kinds.remove("medication")
         event_kinds.extend(["medication_request", "medication_statement", "medication_dispense"])
-    args = {"code": code, "text": text, "start": start, "end": end, "include_superseded": include_superseded}
+    args = {
+        "code": code,
+        "text": text,
+        "start": start,
+        "end": end,
+        "include_superseded": include_superseded,
+        "limit": limit,
+    }
     obs = (
-        t.observations(w, **args)
+        t.observations(w, cursor=obs_cursor, **args)
         if selected is None or "observation" in selected
         else {"items": [], "next_cursor": None}
     )
-    return {"observations": obs, "events": t.events(w, kinds=event_kinds, **args), "coverage": t.coverage(w)}
+    return {
+        "observations": obs,
+        "events": t.events(w, kinds=event_kinds, cursor=event_cursor, **args),
+        "coverage": t.coverage(w),
+    }
 
 
 @router.post("/workspaces/{w}/imports", status_code=202)

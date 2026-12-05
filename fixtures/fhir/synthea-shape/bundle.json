@@ -1,0 +1,544 @@
+{
+  "resourceType": "Bundle",
+  "id": "synthea-shape-fixture",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000001",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "pat-synthea-shape",
+        "meta": {
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "name": [
+          {
+            "family": "McFixture",
+            "given": [
+              "Synthea"
+            ],
+            "text": "Synthea McFixture (SYNTHETIC)"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1975-04-01"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000002",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-synthea-1",
+        "meta": {
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB"
+        },
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "185345009",
+                "display": "Encounter for symptom (procedure)"
+              }
+            ],
+            "text": "Encounter for symptom (procedure)"
+          }
+        ],
+        "subject": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "period": {
+          "start": "2024-03-10T09:00:00+00:00",
+          "end": "2024-03-10T09:30:00+00:00"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000003",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-bp-synthea",
+        "meta": {
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs",
+                "display": "Vital signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "85354-9",
+              "display": "Blood pressure panel with all children optional"
+            }
+          ],
+          "text": "Blood pressure panel with all children optional"
+        },
+        "subject": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "encounter": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000002"
+        },
+        "effectiveDateTime": "2024-03-10T09:05:00+00:00",
+        "issued": "2024-03-10T09:05:00.000+00:00",
+        "component": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8462-4",
+                  "display": "Diastolic Blood Pressure"
+                }
+              ],
+              "text": "Diastolic Blood Pressure"
+            },
+            "valueQuantity": {
+              "value": 78,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          },
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8480-6",
+                  "display": "Systolic Blood Pressure"
+                }
+              ],
+              "text": "Systolic Blood Pressure"
+            },
+            "valueQuantity": {
+              "value": 122,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000004",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-smoking-cc",
+        "meta": {
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "72166-2",
+              "display": "Tobacco smoking status"
+            }
+          ],
+          "text": "Tobacco smoking status"
+        },
+        "subject": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "encounter": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000002"
+        },
+        "effectiveDateTime": "2024-03-10T09:05:00+00:00",
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "8517006",
+              "display": "Ex-smoker (finding)"
+            }
+          ],
+          "text": "Ex-smoker (finding)"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000005",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-survey-comp",
+        "meta": {
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "93025-5",
+              "display": "PRAPARE survey panel"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "effectiveDateTime": "2024-03-10T09:10:00+00:00",
+        "component": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "71802-3",
+                  "display": "Housing status"
+                }
+              ]
+            },
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "LA30189-7",
+                  "display": "I have housing"
+                }
+              ],
+              "text": "I have housing"
+            }
+          },
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "56799-0",
+                  "display": "Address"
+                }
+              ]
+            },
+            "valueString": "100 Fixture Lane, Fictionville"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000006",
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "docref-synthea-1",
+        "meta": {
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "current",
+        "type": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "34117-2",
+              "display": "History and physical note"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "date": "2024-03-10T09:30:00.000+00:00",
+        "author": [
+          {
+            "display": "Dr. Fixture (fictional)"
+          }
+        ],
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain; charset=utf-8",
+              "data": "U1lOVEhFVElDIE5PVEU6IFBhdGllbnQgaW4gZ29vZCBoZWFsdGggKGZpY3Rpb25hbCku"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "urn:uuid:11111111-1111-4111-8111-000000000002"
+            }
+          ],
+          "period": {
+            "start": "2024-03-10T09:00:00+00:00",
+            "end": "2024-03-10T09:30:00+00:00"
+          }
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000007",
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "cp-synthea-1",
+        "meta": {
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "order",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/core/CodeSystem/careplan-category",
+                "code": "assess-plan"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "735985000",
+                "display": "Diabetes self management plan (record artifact)"
+              }
+            ],
+            "text": "Diabetes self management plan (record artifact)"
+          }
+        ],
+        "subject": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "encounter": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000002"
+        },
+        "period": {
+          "start": "2024-03-10T09:00:00+00:00"
+        },
+        "activity": [
+          {
+            "detail": {
+              "code": {
+                "coding": [
+                  {
+                    "system": "http://snomed.info/sct",
+                    "code": "160670007",
+                    "display": "Diabetic diet (finding)"
+                  }
+                ],
+                "text": "Diabetic diet (finding)"
+              },
+              "status": "in-progress"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000008",
+      "resource": {
+        "resourceType": "Medication",
+        "id": "med-synthea-1",
+        "meta": {
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1535362",
+              "display": "sodium fluoride 0.0272 MG/MG Oral Gel"
+            }
+          ],
+          "text": "sodium fluoride 0.0272 MG/MG Oral Gel"
+        },
+        "status": "active"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000009",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "medreq-synthea-1",
+        "meta": {
+          "tag": [
+            {
+              "system": "urn:synthetic",
+              "code": "fictional"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "order",
+        "medicationReference": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000008"
+        },
+        "subject": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "encounter": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000002"
+        },
+        "authoredOn": "2024-03-10T09:15:00+00:00"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000010",
+      "resource": {
+        "resourceType": "Claim",
+        "id": "claim-synthea-1",
+        "status": "active",
+        "use": "claim",
+        "patient": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "created": "2024-03-10T09:30:00+00:00",
+        "provider": {
+          "reference": "Organization?identifier=urn:synthetic|org-1"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000011",
+      "resource": {
+        "resourceType": "ExplanationOfBenefit",
+        "id": "eob-synthea-1",
+        "contained": [
+          {
+            "resourceType": "Coverage",
+            "id": "coverage",
+            "status": "active",
+            "beneficiary": {
+              "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+            }
+          }
+        ],
+        "status": "active",
+        "use": "claim",
+        "patient": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "created": "2024-03-10T09:30:00+00:00"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000012",
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "prov-synthea-1",
+        "target": [
+          {
+            "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+          }
+        ],
+        "recorded": "2024-03-10T09:30:00+00:00"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000013",
+      "resource": {
+        "resourceType": "CareTeam",
+        "id": "ct-synthea-1",
+        "status": "active",
+        "subject": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "period": {
+          "start": "2024-03-10T09:00:00+00:00"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000014",
+      "resource": {
+        "resourceType": "ImagingStudy",
+        "id": "img-synthea-1",
+        "status": "available",
+        "subject": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "started": "2024-03-10T09:00:00+00:00"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000015",
+      "resource": {
+        "resourceType": "Device",
+        "id": "dev-synthea-1",
+        "status": "active",
+        "patient": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000016",
+      "resource": {
+        "resourceType": "SupplyDelivery",
+        "id": "sup-synthea-1",
+        "status": "completed",
+        "patient": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "occurrenceDateTime": "2024-03-10T09:00:00+00:00"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:11111111-1111-4111-8111-000000000017",
+      "resource": {
+        "resourceType": "MedicationAdministration",
+        "id": "medadmin-synthea-1",
+        "status": "completed",
+        "subject": {
+          "reference": "urn:uuid:11111111-1111-4111-8111-000000000001"
+        },
+        "effectiveDateTime": "2024-03-10T09:20:00+00:00"
+      }
+    }
+  ]
+}

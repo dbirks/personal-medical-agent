@@ -66,7 +66,7 @@ class FhirImporter:
             if path.is_dir()
             else [path]
         )
-        docs = [
+        docs = (
             (
                 str(p),
                 p.read_bytes(),
@@ -75,7 +75,7 @@ class FhirImporter:
                 else "application/fhir+json",
             )
             for p in files
-        ]
+        )
         return self.import_documents(
             workspace_id,
             namespace or f"file:{path if path.is_dir() else path.parent}",
@@ -153,29 +153,88 @@ class FhirImporter:
             if doc.next_link:
                 next_types[doc.next_link] = previous_types
             parsed.append((parent, doc))
-        all_resources = [r for _, doc in parsed for r in doc.resources]
-        url_index = {
-            r.full_url: (r.resource_type, r.resource_id or r.full_url) for r in all_resources if r.full_url
+        url_index: dict[str, tuple[str, str]] = {}
+        known_keys: set[tuple[str, str]] = set()
+        med_by_key: dict[tuple[str, str], dict] = {}
+        for _, doc in parsed:
+            for r in doc.resources:
+                key = (r.resource_type, r.resource_id or r.full_url or f"content:{r.content_hash}")
+                known_keys.add(key)
+                if r.full_url:
+                    url_index[r.full_url] = (r.resource_type, r.resource_id or r.full_url)
+                if r.resource_type == "Medication":
+                    med_by_key[key] = r.resource
+        prior_index = {
+            (r["resource_type"], r["resource_id"]): {
+                "id": r["id"],
+                "latest_version_id": r["latest_version_id"],
+                "source_id": r["source_id"],
+            }
+            for r in self.db.query(
+                "SELECT id, resource_type, resource_id, latest_version_id, source_id FROM resource_index WHERE workspace_id=? AND namespace=?",
+                (workspace_id, namespace),
+            )
         }
+
+        def resolve_med(ref: str) -> dict | None:
+            resolved = resolve_reference(ref, namespace=namespace, full_url_index=url_index)
+            return med_by_key.get(resolved) if resolved else None
+
         replacements = []
         for parent, doc in parsed:
             for raw in doc.resources:
                 typ = raw.resource_type
                 rid = raw.resource_id or raw.full_url or f"content:{raw.content_hash}"
                 counts[typ] += 1
-                source = self.catalog.upsert_source(
-                    workspace_id, "fhir", namespace, f"{typ}/{rid}", {"resource_type": typ, "id": rid}
+                old = prior_index.get((typ, rid))
+                index_id = old["id"] if old else new_id("ri")
+                existing = (
+                    self.db.query_one(
+                        "SELECT source_version_id FROM resource_versions WHERE resource_index_id=? AND content_hash=?",
+                        (index_id, raw.content_hash),
+                    )
+                    if old
+                    else None
+                )
+                if existing:
+                    source = old["source_id"]
+                    sver = self.db.query_one(
+                        "SELECT raw_blob_sha256, provider_version FROM source_versions WHERE id=?",
+                        (existing["source_version_id"],),
+                    )
+                    if (
+                        sver
+                        and sver["provider_version"] == raw.version_id
+                        and self.vault.exists(sver["raw_blob_sha256"])
+                    ):
+                        blob = sver["raw_blob_sha256"]
+                    else:
+                        blob = self.vault.put(raw.raw_bytes, "application/fhir+json")
+                    self.catalog.add_version(
+                        workspace_id=workspace_id,
+                        source_id=source,
+                        kind="fhir",
+                        raw_blob_sha256=blob,
+                        media_type="application/fhir+json",
+                        provider_version=raw.version_id,
+                        source_effective_time=raw.last_updated,
+                        content_hash=raw.content_hash,
+                        parent_source_version_ids=[parent],
+                    )
+                    reused += 1
+                    with self.db.tx() as conn:
+                        conn.execute(
+                            "UPDATE resource_index SET last_seen_import_id=? WHERE id=?", (run, index_id)
+                        )
+                    continue
+                source = (
+                    old["source_id"]
+                    if old
+                    else self.catalog.upsert_source(
+                        workspace_id, "fhir", namespace, f"{typ}/{rid}", {"resource_type": typ, "id": rid}
+                    )
                 )
                 blob = self.vault.put(raw.raw_bytes, "application/fhir+json")
-                old = self.db.query_one(
-                    "SELECT * FROM resource_index WHERE workspace_id=? AND namespace=? AND resource_type=? AND resource_id=?",
-                    (workspace_id, namespace, typ, rid),
-                )
-                index_id = old["id"] if old else new_id("ri")
-                existing = self.db.query_one(
-                    "SELECT * FROM resource_versions WHERE resource_index_id=? AND content_hash=?",
-                    (index_id, raw.content_hash),
-                )
                 version, _ = self.catalog.add_version(
                     workspace_id=workspace_id,
                     source_id=source,
@@ -187,13 +246,6 @@ class FhirImporter:
                     content_hash=raw.content_hash,
                     parent_source_version_ids=[parent],
                 )
-                if existing:
-                    reused += 1
-                    with self.db.tx() as conn:
-                        conn.execute(
-                            "UPDATE resource_index SET last_seen_import_id=? WHERE id=?", (run, index_id)
-                        )
-                    continue
                 anomaly = None
                 if raw.version_id is not None and self.db.query_one(
                     "SELECT id FROM resource_versions WHERE resource_index_id=? AND provider_version=?",
@@ -251,7 +303,7 @@ class FhirImporter:
                             created_at=utcnow_iso(),
                         )
                         self._insert(conn, "normalized_observations", row)
-                    event = normalize_event(raw.resource)
+                    event = normalize_event(raw.resource, resolve_resource=resolve_med)
                     if event:
                         event.update(
                             id=new_id("evt"),
@@ -263,21 +315,12 @@ class FhirImporter:
                         self._insert(conn, "clinical_events", event)
                     for pointer, ref in iter_references(raw.resource):
                         resolved = resolve_reference(ref, namespace=namespace, full_url_index=url_index)
-                        if not resolved or not (
-                            any(
-                                r.resource_type == resolved[0]
-                                and (r.resource_id or r.full_url) == resolved[1]
-                                for r in all_resources
-                            )
-                            or conn.execute(
-                                "SELECT 1 FROM resource_index WHERE workspace_id=? AND namespace=? AND resource_type=? AND resource_id=?",
-                                (workspace_id, namespace, *resolved),
-                            ).fetchone()
-                        ):
+                        if not resolved or (resolved not in known_keys and resolved not in prior_index):
                             conn.execute(
                                 "INSERT INTO unresolved_references VALUES (?, ?, ?, ?)",
                                 (run, index_id, raw.pointer + pointer, ref),
                             )
+                prior_index[(typ, rid)] = {"id": index_id, "latest_version_id": version, "source_id": source}
                 # A new version of the same resource replaces the prior reading.
                 # DocumentReference replacements are handled below, including cross-resource links.
                 if old and old["latest_version_id"] and typ != "DocumentReference":
@@ -396,22 +439,30 @@ class FhirImporter:
         )
 
     def _document(self, workspace_id, index_id, version, resource):
+        enc_list = (resource.get("context") or {}).get("encounter")
+        encounter_ref = (
+            enc_list[0].get("reference")
+            if isinstance(enc_list, list) and enc_list and isinstance(enc_list[0], dict)
+            else None
+        )
+        title = resource.get("description") or coding(resource.get("type"))[2]
         for content in resource.get("content", []):
             attachment = content.get("attachment", {})
             data, media = decode_attachment(attachment)
             blob = self.vault.put(data, media or "application/octet-stream") if data is not None else None
             text_blob = None
             status = "unavailable" if data is None else "unsupported"
-            if data is not None and media in ("text/plain", "text/html"):
+            media_base, charset = _parse_media_type(media)
+            if data is not None and media_base in ("text/plain", "text/html"):
                 try:
-                    text = data.decode("utf-8")
-                    if media == "text/html":
+                    text = data.decode(charset)
+                    if media_base == "text/html":
                         parser = _Text()
                         parser.feed(text)
                         text = "".join(parser.parts)
-                    text_blob = self.vault.put(text.encode(), "text/plain")
+                    text_blob = self.vault.put(text.encode("utf-8"), "text/plain")
                     status = "ok"
-                except UnicodeError, ValueError:
+                except UnicodeError, LookupError, ValueError:
                     status = "failed"
             row = {
                 "id": new_id("doc"),
@@ -422,14 +473,28 @@ class FhirImporter:
                 "content_type": media,
                 "text_blob_sha256": text_blob,
                 "extraction_status": status,
-                "title": resource.get("description"),
+                "title": title,
                 "author": json.dumps(resource.get("author")),
                 "created": resource.get("date"),
-                "encounter_ref": ((resource.get("context") or {}).get("encounter") or [{}])[0].get(
-                    "reference"
-                ),
+                "encounter_ref": encounter_ref,
                 "relates_to_json": json.dumps(resource.get("relatesTo")),
                 "created_at": utcnow_iso(),
             }
             with self.db.tx() as conn:
                 self._insert(conn, "documents", row)
+
+
+def _parse_media_type(media: str | None) -> tuple[str, str]:
+    if not media:
+        return "", "utf-8"
+    parts = [part.strip() for part in media.split(";")]
+    base = parts[0].lower()
+    charset = "utf-8"
+    for param in parts[1:]:
+        if "=" in param:
+            key, val = param.split("=", 1)
+            if key.strip().lower() == "charset":
+                cleaned = val.strip().strip("\"'")
+                if cleaned:
+                    charset = cleaned
+    return base, charset

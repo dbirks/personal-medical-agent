@@ -60,7 +60,7 @@ When an interface changes, update this file in the same commit. Architectural de
 | 0007 | `0007_publication.sql` | publication_intents, outbox |
 | 0008 | `0008_citations.sql` | citation_handles |
 | 0009 | `0009_events.sql` | durable event stream (SSE) |
-| 0010 | `0010_*.sql` | fhir indexes (synthea-import), if needed |
+| 0010 | `0010_fhir_timeline_indexes.sql` | timeline lookup indexes (done) |
 | 0011+ | allocate here first | |
 
 Rules: `TEXT` ids from `new_id()`; timestamps ISO-8601 UTC `TEXT`; JSON in `*_json TEXT`; foreign keys on;

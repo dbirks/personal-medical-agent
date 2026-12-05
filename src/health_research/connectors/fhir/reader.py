@@ -16,7 +16,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from health_research.ids import canonical_hash, canonical_json
+from health_research.ids import canonical_json, sha256_bytes
 
 _NDJSON_MEDIA = {"application/fhir+ndjson", "application/ndjson", "application/x-ndjson", "application/jsonl"}
 _RESOURCE_TYPE_RE = re.compile(r"^[A-Z][A-Za-z0-9]*$")
@@ -213,6 +213,7 @@ def _raw_resource(resource: dict, pointer: str, full_url: Any = None) -> RawReso
     meta = meta if isinstance(meta, dict) else {}
     resource_id = resource.get("id")
     resource_type = resource.get("resourceType")
+    raw_bytes = canonical_json(resource)
     return RawResource(
         resource_type=resource_type if isinstance(resource_type, str) else "",
         resource_id=resource_id if isinstance(resource_id, str) and resource_id else None,
@@ -220,8 +221,8 @@ def _raw_resource(resource: dict, pointer: str, full_url: Any = None) -> RawReso
         version_id=meta.get("versionId") if isinstance(meta.get("versionId"), str) else None,
         last_updated=meta.get("lastUpdated") if isinstance(meta.get("lastUpdated"), str) else None,
         resource=resource,
-        raw_bytes=canonical_json(resource),
-        content_hash=canonical_hash(resource),
+        raw_bytes=raw_bytes,
+        content_hash=sha256_bytes(raw_bytes),
         pointer=pointer,
     )
 
