@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { RECORD_KINDS, listTimeline, type RecordKind, type TimelineOut } from '../api/records'
-import { useEventStream, type StreamEvent } from '../api/events'
+import { useDebouncedCallback, useEventStream, type StreamEvent } from '../api/events'
 import { useCurrentWorkspace } from '../api/investigations'
 import CoveragePanel from '../components/CoveragePanel'
 import EmptyState from '../components/EmptyState'
@@ -33,8 +33,7 @@ export default function Timeline() {
 
   const refetch = useCallback(() => setNonce((value) => value + 1), [])
 
-  const eventTimer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(eventTimer.current), [])
+  const refetchSoon = useDebouncedCallback(refetch, IMPORT_EVENT_DEBOUNCE_MS)
 
   const onStreamEvent = useCallback(
     (event: StreamEvent) => {
@@ -42,10 +41,9 @@ export default function Timeline() {
       if (!IMPORT_DONE_STATUSES.has(String(event.payload.status))) return
       if (!workspaceId || event.workspace_id !== workspaceId) return
       setUpdatedAfterImport(event.created_at || new Date().toISOString())
-      window.clearTimeout(eventTimer.current)
-      eventTimer.current = window.setTimeout(refetch, IMPORT_EVENT_DEBOUNCE_MS)
+      refetchSoon()
     },
-    [workspaceId, refetch],
+    [workspaceId, refetchSoon],
   )
 
   useEventStream(workspaceId, IMPORT_EVENT_TOPICS, onStreamEvent, Boolean(workspaceId))
@@ -95,7 +93,7 @@ export default function Timeline() {
       <div className="stack">
         {page?.coverage?.length ? <CoveragePanel coverage={page.coverage} /> : null}
         {updatedAfterImport ? (
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+          <p className="import-updated-note">
             Updated after import <RelativeTime value={updatedAfterImport} />
           </p>
         ) : null}

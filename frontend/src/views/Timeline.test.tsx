@@ -299,7 +299,7 @@ it('refetches and shows an "Updated after import" note on import.progress comple
 
   const note = await screen.findByText(/Updated after import/)
   expect(note.textContent).toMatch(/^Updated after import \S(?:.*\S)?$/)
-  expect(note).toHaveStyle({ 'font-size': '13px' })
+  expect(note).toHaveClass('import-updated-note')
   expect(note.querySelector('time')).not.toBeNull()
   await waitFor(
     () =>

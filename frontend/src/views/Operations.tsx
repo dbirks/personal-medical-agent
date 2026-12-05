@@ -1,7 +1,7 @@
 import '../styles/views.css'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../api/client'
-import { useEventStream } from '../api/events'
+import { useDebouncedCallback, useEventStream } from '../api/events'
 import {
   getQueueStatus,
   type QueueStatusOut,
@@ -73,14 +73,8 @@ export default function Operations() {
     }
   }, [refresh])
 
-  const eventTimer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(eventTimer.current), [])
-
   // SSE-driven refresh, debounced; the 10 s poll above stays as a fallback.
-  const refreshSoon = useCallback(() => {
-    window.clearTimeout(eventTimer.current)
-    eventTimer.current = window.setTimeout(() => void refresh(), EVENT_DEBOUNCE_MS)
-  }, [refresh])
+  const refreshSoon = useDebouncedCallback(() => void refresh(), EVENT_DEBOUNCE_MS)
 
   useEventStream(undefined, QUEUE_EVENT_TOPICS, refreshSoon)
 

@@ -28,6 +28,11 @@
   font-size: var(--fs-sm);
 }
 
+.import-updated-note {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 /* Coverage -------------------------------------------------------------- */
 
 .coverage-panel {

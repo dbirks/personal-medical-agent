@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useEventStream } from '../api/events'
+import { useDebouncedCallback, useEventStream } from '../api/events'
 import { useCurrentWorkspace } from '../api/investigations'
 import { listQuestions, type Question } from '../api/questions'
 import AnswerForm from '../components/AnswerForm'
@@ -44,13 +44,7 @@ export default function Questions() {
 
   const refetch = useCallback(() => setRevision((n) => n + 1), [])
 
-  const eventTimer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(eventTimer.current), [])
-
-  const refetchSoon = useCallback(() => {
-    window.clearTimeout(eventTimer.current)
-    eventTimer.current = window.setTimeout(refetch, EVENT_DEBOUNCE_MS)
-  }, [refetch])
+  const refetchSoon = useDebouncedCallback(refetch, EVENT_DEBOUNCE_MS)
 
   useEventStream(workspaceId, QUESTION_EVENT_TOPICS, refetchSoon, Boolean(workspaceId))
 

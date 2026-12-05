@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 export interface StreamEvent {
   seq: number
@@ -72,6 +72,37 @@ export function subscribeEvents({ workspaceId, topics, onEvent, onError }: Subsc
     }
     source.close()
   }
+}
+
+/**
+ * Debounce `fn`: calls made within `delayMs` of each other collapse into one
+ * invocation `delayMs` after the last. The returned callback keeps the latest
+ * `fn` and has a stable identity; the pending timer is cleared on unmount.
+ */
+export function useDebouncedCallback(fn: () => void, delayMs: number): () => void {
+  const fnRef = useRef(fn)
+  const delayRef = useRef(delayMs)
+  const timer = useRef<number | undefined>(undefined)
+
+  useEffect(() => {
+    fnRef.current = fn
+    delayRef.current = delayMs
+  })
+
+  useEffect(
+    () => () => {
+      if (timer.current !== undefined) window.clearTimeout(timer.current)
+    },
+    [],
+  )
+
+  return useCallback(() => {
+    if (timer.current !== undefined) window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => {
+      timer.current = undefined
+      fnRef.current()
+    }, delayRef.current)
+  }, [])
 }
 
 /** React hook wrapping `subscribeEvents` with a stable callback ref. */
