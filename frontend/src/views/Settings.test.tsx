@@ -38,3 +38,40 @@ it('reports an enabled analysis runner', async () => {
   render(<Settings />)
   expect(await screen.findByText('Analysis runner: Enabled')).toBeInTheDocument()
 })
+
+it('renders Record connections panel in Settings', async () => {
+  globalThis.fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('/ready')) {
+      return new Response(JSON.stringify({ blockers: [], analysis_runner: { enabled: true, reason: null } }))
+    }
+    if (url.endsWith('/workspaces')) {
+      return new Response(JSON.stringify({ items: [{ id: 'ws-1', name: 'Fixture', kind: 'synthetic' }] }))
+    }
+    if (url.endsWith('/connections')) {
+      return new Response(
+        JSON.stringify({
+          items: [
+            {
+              id: 'conn-1',
+              workspace_id: 'ws-1',
+              provider_base: 'https://sandbox.example.org/R4',
+              provider_host: 'sandbox.example.org',
+              patient_id: 'pat-1',
+              scopes: ['patient/Patient.read'],
+              status: 'connected',
+              created_at: '2026-12-05T01:00:00Z',
+              last_sync_at: null,
+              last_error: null,
+            },
+          ],
+        }),
+      )
+    }
+    return new Response(JSON.stringify(settingsData))
+  }) as unknown as typeof fetch
+
+  render(<Settings />)
+  expect(await screen.findByRole('heading', { name: 'Record connections' })).toBeInTheDocument()
+  expect(await screen.findByText('sandbox.example.org')).toBeInTheDocument()
+  expect(await screen.findByText(/Mode: fake/)).toBeInTheDocument()
+})
