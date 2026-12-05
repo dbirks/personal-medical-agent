@@ -1,0 +1,96 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "Endpoint/ep-valley",
+      "resource": {
+        "resourceType": "Endpoint",
+        "id": "ep-valley",
+        "status": "active",
+        "name": "Fictional Valley Health FHIR R4",
+        "address": "https://fhir.fictional-valley.example/api/FHIR/R4"
+      }
+    },
+    {
+      "fullUrl": "Endpoint/ep-harbor",
+      "resource": {
+        "resourceType": "Endpoint",
+        "id": "ep-harbor",
+        "status": "active",
+        "name": "Harbor Bay Systems FHIR R4",
+        "address": "https://fhir.harbor-bay.example/api/FHIR/R4/"
+      }
+    },
+    {
+      "fullUrl": "Endpoint/ep-dormant",
+      "resource": {
+        "resourceType": "Endpoint",
+        "id": "ep-dormant",
+        "status": "inactive",
+        "name": "Dormant Clinic FHIR R4 (not live)",
+        "address": "https://fhir.dormant-clinic.example/api/FHIR/R4"
+      }
+    },
+    {
+      "fullUrl": "Organization/brand-valley",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "brand-valley",
+        "name": "Fictional Valley Health",
+        "alias": ["Fictional Valley", "FVH Medical Group"],
+        "address": [{"city": "Fictionton", "state": "CA"}],
+        "endpoint": [{"reference": "Endpoint/ep-valley"}]
+      }
+    },
+    {
+      "fullUrl": "Organization/brand-harbor",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "brand-harbor",
+        "name": "Harbor Bay Systems",
+        "address": [{"city": "Brookfield", "state": "MI"}],
+        "endpoint": [{"reference": "Endpoint/ep-harbor"}]
+      }
+    },
+    {
+      "fullUrl": "Organization/brand-dormant",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "brand-dormant",
+        "name": "Dormant Clinic",
+        "address": [{"city": "Sleepy Hollow", "state": "NY"}],
+        "endpoint": [{"reference": "Endpoint/ep-dormant"}]
+      }
+    },
+    {
+      "fullUrl": "Organization/brand-empty",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "brand-empty",
+        "name": "Landfill Health (no published endpoint)",
+        "address": [{"city": "Fictionton", "state": "CA"}]
+      }
+    },
+    {
+      "fullUrl": "Organization/fac-valley-east",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "fac-valley-east",
+        "name": "Fictional Valley East",
+        "address": [{"city": "Easton", "state": "CA"}],
+        "partOf": {"reference": "Organization/brand-valley"}
+      }
+    },
+    {
+      "fullUrl": "Organization/fac-harbor-main",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "fac-harbor-main",
+        "name": "Harbor Bay Systems",
+        "address": [{"city": "Brookfield", "state": "MI"}],
+        "partOf": {"reference": "Organization/brand-harbor"}
+      }
+    }
+  ]
+}
