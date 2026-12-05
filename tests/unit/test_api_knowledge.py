@@ -156,3 +156,35 @@ def test_provenance_reflects_superseded_source(setup):
     source = client.get(path, params=params).json()["roots"][0]["evidence_version_id"]
     client.app.state.services.extras["catalog"].add_status_event(source, "superseded", "fixture")
     assert client.get(path, params=params).json()["roots"][0]["citations"][0]["status"] == "superseded"
+
+
+def test_document_text_span_uses_extracted_artifact_and_locks_citation(setup):
+    client, _, _, db = setup
+    services = client.app.state.services
+    catalog, vault = services.extras["catalog"], services.extras["vault"]
+    registry = CitationRegistry(db, vault, catalog)
+    source = catalog.upsert_source("ws", "fhir", "fixture", "document")
+    raw = vault.put(b'{"resourceType":"DocumentReference","content":"opaque"}', "application/fhir+json")
+    text = vault.put(b"Testy McFixture fictional readable note.", "text/plain")
+    version, _ = catalog.add_version(
+        workspace_id="ws",
+        source_id=source,
+        kind="fhir",
+        raw_blob_sha256=raw,
+        media_type="application/fhir+json",
+    )
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO documents (id, workspace_id, resource_index_id, source_version_id, text_blob_sha256, extraction_status, created_at) VALUES (?, ?, ?, ?, ?, 'ok', ?)",
+            ("doc", "ws", "index", version, text, "2026-01-01"),
+        )
+    ref = registry.issue(
+        workspace_id="ws",
+        investigation_id="inv",
+        execution_id="exec",
+        source_version_id=version,
+        locator=Locator(format="text_span", start=0, end=19),
+    )
+    assert ref.excerpt == "Testy McFixture fic"
+    assert ref.artifact_hash == text
+    assert registry.verify(ref, workspace_id="ws", investigation_id="inv") == []

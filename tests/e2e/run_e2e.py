@@ -497,7 +497,7 @@ def step_demo_provenance(ctx: E2EContext) -> str:
     _run_playwright(ctx, "click", _find_ref(snap, r'button "Provenance"'))
     snap = _wait_for_snapshot(ctx, "demo_provenance", lambda s: "Root evidence paths" in s, desc="provenance")
     _take_screenshot(ctx, "14-demo-provenance.png")
-    ctx.source_ref = _find_ref(snap, r'link "sver_')
+    ctx.source_ref = _find_ref(snap, r'link "DocumentReference')
     if not re.search(r"(?:locator|offset|span|page|paragraph)\s*[:#]\s*\w", snap, re.IGNORECASE):
         raise AssertionError(
             "Knowledge Provenance: expected a source locator; actual view lists evidence IDs only"

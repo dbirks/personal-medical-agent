@@ -38,6 +38,18 @@ class CitationRegistry:
     def __init__(self, db: Database, vault: Vault, catalog: Catalog) -> None:
         self.db, self.vault, self.catalog = db, vault, catalog
 
+    def artifact_for_locator(self, version, locator: Locator) -> tuple[bytes, str, str]:
+        if locator.format == "text_span":
+            row = self.db.query_one(
+                "SELECT text_blob_sha256 FROM documents WHERE source_version_id = ? "
+                "AND text_blob_sha256 IS NOT NULL ORDER BY id LIMIT 1",
+                (version.id,),
+            )
+            if row:
+                digest = row["text_blob_sha256"]
+                return self.vault.get(digest), "text/plain", digest
+        return self.vault.get(version.raw_blob_sha256), version.media_type, version.raw_blob_sha256
+
     def issue(
         self,
         *,
@@ -48,7 +60,8 @@ class CitationRegistry:
         locator: Locator,
     ) -> CitationRef:
         version = self.catalog.get_version(source_version_id, workspace_id)
-        excerpt = resolve_locator(self.vault.get(version.raw_blob_sha256), version.media_type, locator)
+        artifact, media_type, artifact_hash = self.artifact_for_locator(version, locator)
+        excerpt = resolve_locator(artifact, media_type, locator)
         handle = new_id("cit")
         with self.db.tx() as conn:
             conn.execute(
@@ -61,7 +74,7 @@ class CitationRegistry:
                     investigation_id,
                     execution_id,
                     version.id,
-                    version.raw_blob_sha256,
+                    artifact_hash,
                     locator.model_dump_json(),
                     sha256_bytes(excerpt.encode("utf-8")),
                     _bounded(excerpt),
@@ -72,7 +85,7 @@ class CitationRegistry:
         return CitationRef(
             handle=handle,
             source_version_id=version.id,
-            artifact_hash=version.raw_blob_sha256,
+            artifact_hash=artifact_hash,
             locator=locator,
             excerpt=_bounded(excerpt),
             retrieved_by_execution_id=execution_id,

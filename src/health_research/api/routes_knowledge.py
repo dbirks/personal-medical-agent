@@ -75,7 +75,34 @@ def _citation_item(services, workspace_id: str, citation: CitationRef) -> dict:
             title = resource.get("description") or title
             date = resource.get("date", "")[:10]
             title = f"{title}, {date}" if date else title
-        excerpt = resolve_locator(raw, version.media_type, citation.locator)
+        if citation.artifact_hash and citation.artifact_hash != version.raw_blob_sha256:
+            artifact = services.extras["vault"].get(citation.artifact_hash)
+            media_type = "text/plain"
+        else:
+            artifact, media_type = raw, version.media_type
+        excerpt = resolve_locator(artifact, media_type, citation.locator)
+        if kind == "Observation" and isinstance(resource, dict):
+            code = resource.get("code", {})
+            name = code.get("text") or next(
+                (c.get("display") for c in code.get("coding", []) if c.get("display")), "Observation"
+            )
+            quantity = resource.get("valueQuantity", {})
+            excerpt = " ".join(
+                str(x) for x in (name, quantity.get("value"), quantity.get("unit")) if x is not None
+            )
+            if resource.get("effectiveDateTime"):
+                excerpt += ", " + resource["effectiveDateTime"][:10]
+        elif version.kind == "fhir" and kind != "DocumentReference" and isinstance(resource, dict):
+            concept = resource.get("medicationCodeableConcept") or resource.get("code") or {}
+            name = concept.get("text") or next(
+                (c.get("display") for c in concept.get("coding", []) if c.get("display")), kind
+            )
+            date = (
+                resource.get("authoredOn")
+                or resource.get("effectiveDateTime")
+                or resource.get("recordedDate")
+            )
+            excerpt = f"{name}, {date[:10]}" if isinstance(date, str) else name
     except LocatorError, ValueError, UnicodeError, KeyError:
         excerpt = citation.excerpt
     return {
@@ -95,7 +122,7 @@ def _citations_on_path(knowledge, path):
         payload = json.loads(value.get("payload_json") or "{}")
         for key in ("evidence_citations", "citations", "backing_citations"):
             citations.extend(CitationRef.model_validate(c) for c in payload.get(key, []))
-    return citations
+    return list({(c.source_version_id, c.locator.model_dump_json()): c for c in citations}.values())
 
 
 @router.get("/knowledge/{ident}")
@@ -174,6 +201,14 @@ def provenance(request: Request, ident: str, workspace_id: str):
         enriched_roots.append(
             {
                 **root,
+                "path_labels": [
+                    (
+                        f"Claim version {path_value.get('revision', '')}".strip()
+                        if path_label == "ClaimVersion"
+                        else path_label or "Source"
+                    )
+                    for path_label, path_value in (node(knowledge.graph, item) for item in root["path"])
+                ],
                 "citations": [_citation_item(request.app.state.services, workspace_id, c) for c in citations],
             }
         )

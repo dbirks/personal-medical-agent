@@ -103,7 +103,15 @@ export default function InvestigationDetail() {
     if (!ident || !execKey) return
     let active = true
     const currentKey = execKey
-    listInvestigationExecutions(ident).then(
+    ;(async () => {
+      let page = await listInvestigationExecutions(ident)
+      const items = [...page.items]
+      while (page.next_cursor && items.length < 500) {
+        page = await listInvestigationExecutions(ident, { cursor: page.next_cursor, limit: Math.min(200, 500 - items.length) })
+        items.push(...page.items)
+      }
+      return { items, next_cursor: page.next_cursor }
+    })().then(
       (page) => {
         if (active) {
           setExecState({ key: currentKey, items: page.items, nextCursor: page.next_cursor })

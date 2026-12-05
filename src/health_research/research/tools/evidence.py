@@ -112,8 +112,10 @@ def register_evidence_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
                 )
             else:
                 try:
-                    blob = deps.vault.get(version.raw_blob_sha256)
-                    full_text = text_of(blob, version.media_type)
+                    blob, media_type, _ = deps.citations.artifact_for_locator(
+                        version, Locator(format="text_span", start=0, end=1)
+                    )
+                    full_text = text_of(blob, media_type)
                 except (KeyError, ValueError) as exc:
                     return ReadSourceResult(
                         source_version_id=source_version_id,
