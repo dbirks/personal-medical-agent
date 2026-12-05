@@ -68,3 +68,23 @@ def _wire(services: Services) -> None:
     graph = GraphDB(services.settings.graph_path)
     graph.migrate()
     services.extras["graph"] = graph
+    services.extras["broker"] = _build_broker(services)
+
+
+def _build_broker(services: Services):
+    """The single inference broker (spec §10.2). Live mode never falls back to anything else."""
+    from health_research.inference.broker import InferenceBroker
+    from health_research.inference.fake import FakeTransport
+    from health_research.inference.openai_compat import OpenAICompatTransport
+
+    s = services.settings
+    if s.model_mode == "live":
+        if not s.model_base_url:
+            raise RuntimeError("MODEL_MODE=live requires MODEL_BASE_URL")
+        key = s.model_api_key.get_secret_value() if s.model_api_key else None
+        transport = OpenAICompatTransport(s.model_base_url, s.model_name, api_key=key, timeout_s=s.model_timeout_s)
+    else:
+        transport = FakeTransport()
+    broker = InferenceBroker(services.db, transport, s.inference_concurrency, timeout_s=s.model_timeout_s)
+    broker.recover_on_startup()
+    return broker
