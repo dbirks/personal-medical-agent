@@ -1,0 +1,57 @@
+name: live-eval
+on:
+  workflow_dispatch:
+    inputs:
+      reasoning_effort:
+        type: choice
+        options: [low, medium, high, xhigh]
+        default: high
+      scenarios:
+        type: string
+        description: Optional space-separated scenario IDs
+        required: false
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check API key
+        env:
+          MODEL_API_KEY: ${{ secrets.LLMC_API_KEY }}
+        run: |
+          if [ -z "$MODEL_API_KEY" ]; then
+            echo "LLMC_API_KEY secret is required" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.10"
+          enable-cache: true
+      - run: uv sync
+      - name: Run synthetic evaluations
+        env:
+          MODEL_MODE: live
+          MODEL_BASE_URL: https://llm-collective.e-gineering.com/v1
+          MODEL_NAME: david-birks/medgemma2-26b-a4b
+          MODEL_NATIVE_JSON_SCHEMA: "true"
+          MODEL_REASONING_EFFORT: ${{ inputs.reasoning_effort }}
+          MODEL_API_KEY: ${{ secrets.LLMC_API_KEY }}
+          SCENARIOS: ${{ inputs.scenarios }}
+        run: |
+          args=()
+          for scenario in $SCENARIOS; do args+=(--scenario "$scenario"); done
+          uv run python -m health_research.evals run "${args[@]}"
+      - name: Add summary
+        if: always()
+        run: if [ -f evals-report.md ]; then cat evals-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: live-eval-report
+          path: |
+            evals-report.json
+            evals-report.md
+          if-no-files-found: warn
