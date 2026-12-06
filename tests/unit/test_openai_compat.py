@@ -162,3 +162,27 @@ def test_model_extra_body_parsed_from_env(monkeypatch):
 
     monkeypatch.setenv("MODEL_EXTRA_BODY", '{"reasoning_effort": "none"}')
     assert Settings().model_extra_body == {"reasoning_effort": "none"}
+
+
+@respx.mock
+async def test_reasoning_effort_value_getter_omit_and_extra_body_precedence():
+    async with TIMEOUT():
+        route = respx.post(f"{BASE}/chat/completions").mock(
+            return_value=httpx.Response(
+                200, json={"choices": [{"message": {"role": "assistant", "content": "ok"}}]}
+            )
+        )
+        current = {"value": "high"}
+        transport = OpenAICompatTransport(BASE, "m", reasoning_effort=lambda: current["value"])
+        await transport.complete(make_env())
+        assert json.loads(route.calls.last.request.content)["reasoning_effort"] == "high"
+        current["value"] = "omit"
+        await transport.complete(make_env())
+        assert "reasoning_effort" not in json.loads(route.calls.last.request.content)
+        await transport.close()
+        transport = OpenAICompatTransport(
+            BASE, "m", reasoning_effort="medium", extra_body={"reasoning_effort": "none"}
+        )
+        await transport.complete(make_env())
+        assert json.loads(route.calls.last.request.content)["reasoning_effort"] == "none"
+        await transport.close()

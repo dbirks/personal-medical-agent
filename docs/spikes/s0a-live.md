@@ -1,17 +1,17 @@
 # Spike S0-A (live): owner endpoint capability probe
 
-Status: **run 2026-12-06 against MedGemma 2 on the owner's LLM collective — PASS for the app's
-chosen mode (native JSON schema, reasoning off).**
+Status: **run 2026-12-06 against MedGemma 2 on the owner's LLM collective. PASS with the current
+configuration: reasoning on at `medium`, native JSON schema (8/9 checks, live smoke 5/5).**
 Offline counterpart: `docs/spikes/s0a-s0b-pydantic-ai.md` (scripted models only — it proves the
 harness, not the endpoint). Required by MASTER_SPEC.md §11.1 and the open decision
 "Model endpoint/tool parser/schema support" (§20.1); binds ADR-0002's output-mode decision.
-Decision recorded in [ADR-0009](../adr/0009-live-medgemma-settings.md).
+Decision: [ADR-0010](../adr/0010-thinking-on-configurable-reasoning.md) (supersedes ADR-0009's reasoning-off choice).
 
 ## How to run
 
 ```bash
 MODEL_BASE_URL=https://<host>/<path> MODEL_NAME=<served model id> MODEL_API_KEY=<key> \
-MODEL_EXTRA_BODY='{"reasoning_effort":"none"}' \
+MODEL_REASONING_EFFORT=medium \
   uv run python spikes/s0a_live_probe.py --json docs/spikes/s0a-live.json
 uv run pytest -q tests/live -m live            # same env; skipped without it
 uv run python spikes/s0a_live_probe.py --fake  # offline dry run of the probe logic (no network)
@@ -64,12 +64,15 @@ Raw summary: [`s0a-live.json`](s0a-live.json). 7 PASS, 2 FAIL.
 | 8 | `context_capacity` | PASS | 1441 ms | ≈16k-token prompt accepted (10,804 tokens counted by the server) |
 | 9 | `malformed_tool_args` | FAIL | 634 ms | emitted `code=[1, 2]` once; no repaired call after error feedback (observation only) |
 
-## Check results — reasoning on (no extra body, max_tokens 4096)
+## Check results: reasoning on (`MODEL_REASONING_EFFORT=medium`, max_tokens 4096), the current configuration
 
-Raw summary: [`s0a-live-thinking.json`](s0a-live-thinking.json). 7 PASS, 2 FAIL. Checks 2–7 pass
-but take 2–17 s each (plain completion spent 326 tokens to say 66 characters); check 6 passes after
-≈2 output retries. Check 8 fails only because the probe caps that request at 64 tokens, which the
-reasoning uses up. Check 9 fails as above.
+Raw summary: [`s0a-live-thinking.json`](s0a-live-thinking.json). **8 PASS, 1 FAIL.** Checks 2–8 pass at 2–17 s each.
+Plain completion spent 326 tokens to say 66 characters. Check 6 (strict `ToolOutput`) passes after ≈2 output retries.
+Check 8 accepted a ≈16k-token prompt (10,807 tokens counted by the server). Check 9 fails, as with reasoning off.
+The endpoint accepts `reasoning_effort` `low`, `medium`, `high` and `xhigh`. On a short question each used
+200–320 reasoning tokens.
+
+`uv run pytest -q tests/live -m live` with `MODEL_REASONING_EFFORT=medium`: **5 passed** in 28 s.
 
 ## Live smoke tests (reasoning off)
 
@@ -98,16 +101,16 @@ capability is established by it. The live smoke tests were likewise exercised ag
 local OpenAI-compatible stub (all 5 pass; the tool-output and nested-output tests skip, not fail,
 when a stub or endpoint lacks the capability). Nothing here was run against a real MedGemma 2.
 
-## Decision
+## Decision (ADR-0010)
 
+* Reasoning **on**. `MODEL_REASONING_EFFORT` defaults to `medium` and can be changed at runtime in Settings.
+  The home deployment uses `high`. ADR-0009's reasoning-off choice is superseded.
 * Output mode: **native JSON schema** (`MODEL_NATIVE_JSON_SCHEMA=true`), then strict tool output, then
-  locally validated prompted JSON, always with bounded output retries (probe recommendation).
-* Reasoning **off** for app traffic (`MODEL_EXTRA_BODY='{"reasoning_effort":"none"}'`): 4–15× faster
-  per call and every app-relevant check passes. See ADR-0009.
-* Context: a ≈16k-token prompt (50 % of 32768) is accepted; keep `MODEL_CONTEXT_LIMIT=32768`.
-* Tool-call repair is not honoured reliably (check 9): the harness's local validation and bounded
-  retries stay mandatory (§11.1).
-* Cancellation behaviour not yet measured; `cancel_cooldown_s` stays unset.
+  locally validated prompted JSON, always with bounded output retries.
+* Context: a ≈16k-token prompt (50% of 32768) is accepted. Keep `MODEL_CONTEXT_LIMIT=32768`.
+* Tool-call repair is not reliable (check 9). The harness's local validation and bounded retries stay
+  mandatory (§11.1).
+* Cancellation behaviour is not yet measured. `cancel_cooldown_s` stays unset.
 
 ## Live smoke tests (`tests/live/test_live_model_smoke.py`)
 

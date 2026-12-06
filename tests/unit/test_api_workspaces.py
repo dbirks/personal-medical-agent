@@ -114,6 +114,7 @@ def test_settings_shape_no_secrets(svc: Services):
             "auto_discovery",
             "external_literature_enabled",
             "analysis_execution_enabled",
+            "model_reasoning_effort",
         }
         assert body["editable"] == {
             "inference_concurrency": 2,
@@ -121,6 +122,7 @@ def test_settings_shape_no_secrets(svc: Services):
             "auto_discovery": False,
             "external_literature_enabled": False,
             "analysis_execution_enabled": False,
+            "model_reasoning_effort": "medium",
         }
         assert "api_key" not in resp.text
         assert "sk-testy-mcfixture" not in resp.text
@@ -143,6 +145,21 @@ def test_patch_concurrency_persists_across_apps(tmp_settings: Settings):
             assert body["editable"]["research_workers"] == 4
     finally:
         s2.close()
+
+
+def test_reasoning_effort_patch_reaches_live_transport(tmp_settings: Settings):
+    from health_research.services import _reasoning_effort_getter
+
+    services = build_services(tmp_settings, lock=False)
+    try:
+        current = _reasoning_effort_getter(services.db, "medium")
+        assert current() == "medium"
+        with _client(tmp_settings, services) as c:
+            assert c.patch("/api/v1/settings", json={"model_reasoning_effort": "xhigh"}).status_code == 200
+            assert c.patch("/api/v1/settings", json={"model_reasoning_effort": "max"}).status_code == 422
+        assert current() == "xhigh"
+    finally:
+        services.close()
 
 
 def test_patch_unknown_key_and_bad_value_422(client: TestClient):

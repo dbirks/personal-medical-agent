@@ -139,9 +139,10 @@ class Probe:
         *,
         fake: bool = False,
         context_limit: int = 32768,
-        max_tokens: int = 256,
+        max_tokens: int = 4096,
         timeout_s: float = 180.0,
         extra_body: dict | None = None,
+        reasoning_effort: str | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model_name = model_name
@@ -160,7 +161,12 @@ class Probe:
             from health_research.inference.openai_compat import OpenAICompatTransport
 
             self.transport = OpenAICompatTransport(
-                base_url, model_name, api_key=api_key, timeout_s=timeout_s, extra_body=extra_body
+                base_url,
+                model_name,
+                api_key=api_key,
+                timeout_s=timeout_s,
+                extra_body=extra_body,
+                reasoning_effort=reasoning_effort,
             )
 
     # -- helpers -----------------------------------------------------------
@@ -363,7 +369,7 @@ class Probe:
         target_tokens = int(self.context_limit * 0.5)
         sentence = "The fictional patient Testy McFixture has synthetic observation records. "
         filler = (sentence * (target_tokens * 4 // len(sentence) + 1))[: target_tokens * 4]
-        response = await self._complete(f"{filler}\n{PLAIN_PROMPT}", max_tokens=min(64, self.max_tokens))
+        response = await self._complete(f"{filler}\n{PLAIN_PROMPT}", max_tokens=self.max_tokens)
         detail = f"prompt ≈{target_tokens} tokens ({len(filler)} chars)"
         if response.status != "succeeded":
             return "FAIL", f"{detail} rejected: {response.error}"
@@ -589,7 +595,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--fake", action="store_true", help="offline dry run with FakeTransport (no network calls)"
     )
-    parser.add_argument("--max-tokens", type=int, default=_env_num("MODEL_MAX_TOKENS", "256", int))
+    parser.add_argument("--max-tokens", type=int, default=_env_num("MODEL_MAX_TOKENS", "4096", int))
     parser.add_argument("--timeout-s", type=float, default=_env_num("MODEL_TIMEOUT_S", "180", float))
     args = parser.parse_args(argv)
 
@@ -615,6 +621,7 @@ def main(argv: list[str] | None = None) -> int:
         max_tokens=args.max_tokens,
         timeout_s=args.timeout_s,
         extra_body=json.loads(os.environ.get("MODEL_EXTRA_BODY") or "{}"),
+        reasoning_effort=os.environ.get("MODEL_REASONING_EFFORT", "medium"),
     )
     print(f"PROBE model={model_name} endpoint={urlsplit(base_url).hostname} fake={probe.fake}", flush=True)
     results = asyncio.run(probe.run_all())

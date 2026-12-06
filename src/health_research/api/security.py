@@ -63,11 +63,24 @@ def install_security(app: FastAPI, settings: Settings) -> None:
         host_headers = request.headers.getlist("host")
         host = _authority(host_headers[0]) if len(host_headers) == 1 else None
         response = None
+        authorization = request.headers.getlist("authorization")
+        backup_bearer = (
+            request.method == "POST"
+            and request.url.path == "/api/v1/admin/backup"
+            and settings.backup_token is not None
+            and len(authorization) == 1
+            and authorization[0].lower().startswith("bearer ")
+        )
         probe = request.url.path in probes
-        if not (probe and request.method == "GET") and (host is None or host[0] not in allowed):
+        if (
+            not backup_bearer
+            and not (probe and request.method == "GET")
+            and (host is None or host[0] not in allowed)
+        ):
             response = JSONResponse({"detail": "invalid host"}, status_code=421)
         elif (
-            settings.auth_enabled
+            not backup_bearer
+            and settings.auth_enabled
             and not probe
             and (
                 len(request.headers.getlist(settings.auth_user_header)) != 1
@@ -79,7 +92,7 @@ def install_security(app: FastAPI, settings: Settings) -> None:
             request.url.path.startswith("/api/v1/") or request.url.path == "/api/v1"
         ) and request.method in {"POST", "PATCH", "PUT", "DELETE"}:
             origin = request.headers.get("origin")
-            if origin is not None:
+            if origin is not None and not backup_bearer:
                 try:
                     parsed = urlsplit(origin)
                     origin_host = _authority(parsed.netloc)

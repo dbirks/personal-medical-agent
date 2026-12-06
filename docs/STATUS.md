@@ -6,7 +6,7 @@ Living status of milestones, acceptance tests and blockers. Updated every wave.
 
 | Milestone | State | Notes |
 |---|---|---|
-| Phase 0 spikes | done | S0-A…S0-F pass (see docs/compatibility.md); S0-A live passed against MedGemma 2 on 2026-12-06 (ADR-0009); Epic sandbox auth blocked (no registration) |
+| Phase 0 spikes | done | S0-A…S0-F pass (see docs/compatibility.md); S0-A live passed against MedGemma 2 on 2026-12-06 (ADR-0010); Epic sandbox auth blocked (no registration) |
 | M1 Foundation | done | uv app + UI shell, SQLite migrations, graph, vault, broker, jobs, CI, Docker image (built + smoke-tested; CI job) |
 | M2 Records | done (fixtures) | fixtures, reader, SMART client, idempotent importer, timeline, `import-fhir` CLI; Synthea generation verified |
 | M3 Knowledge | done | contracts, service, citations, identity/consolidation, cross-store publication + reconciliation, explorer UI |
@@ -68,6 +68,6 @@ behind the Tailscale ingress with trusted-identity auth (ADR-0008, docs/runbooks
 
 Met. `docs/dod-audit.md` covers the fresh-clone run: unit and integration suites, frontend lint/test/build,
 the one-command e2e (18 steps) and demo, the sandbox self-check, and the Docker build and smoke test. The
-live MedGemma smoke passed on 2026-12-06: probe 7/9, `-m live` 4 passed / 1 skipped, and two investigations
+live MedGemma smoke passed on 2026-12-06: probe 8/9 with reasoning at medium, `-m live` 5 passed, and two investigations
 completed end to end (docs/spikes/s0a-live.md, ADR-0009). Real Epic/MyChart authorization remains the only
 external blocker. It needs the owner's fhir.epic.com registration.

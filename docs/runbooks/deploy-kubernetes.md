@@ -17,3 +17,7 @@ Terminate HTTPS at a Tailscale ingress or serve proxy that authenticates tailnet
 | `MODEL_*` | Model configuration; fake mode is the default |
 
 Register `${PUBLIC_BASE_URL}/api/v1/connections/fhir/callback` exactly with the FHIR provider unless using an explicit registered `FHIR_REDIRECT_URI` override. Run `health-research backup` to write backups to `/data/backups`; copy and protect backups outside the volume.
+
+## Nightly online backups
+
+Configure `BACKUP_TOKEN` from a Kubernetes Secret and deploy the CronJob in the [backup and restore runbook](backup-restore.md#online-backup-kubernetes-cronjob). `BACKUP_KEEP` controls retention on the data volume; copy backups to separate protected storage. For recovery, stop the application and follow the runbook's offline restore procedure into a new empty data directory.

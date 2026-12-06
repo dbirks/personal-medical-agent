@@ -1,6 +1,6 @@
 # ADR-0009: Live MedGemma 2 settings: reasoning off, native JSON schema
 
-- Status: accepted
+- Status: superseded by ADR-0010
 - Date: 2026-12-06
 - Deciders: orchestrator
 - Refines: ADR-0002

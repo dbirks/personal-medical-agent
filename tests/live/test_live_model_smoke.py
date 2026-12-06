@@ -75,7 +75,12 @@ async def live_transport() -> AsyncIterator[tuple[OpenAICompatTransport, str]]:
     base_url, model_name, api_key = _live_endpoint()
     extra_body = json.loads(os.environ.get("MODEL_EXTRA_BODY") or "{}")
     transport = OpenAICompatTransport(
-        base_url, model_name, api_key=api_key, timeout_s=_TIMEOUT_S, extra_body=extra_body
+        base_url,
+        model_name,
+        api_key=api_key,
+        timeout_s=_TIMEOUT_S,
+        extra_body=extra_body,
+        reasoning_effort=os.environ.get("MODEL_REASONING_EFFORT", "medium"),
     )
     try:
         yield transport, model_name
@@ -93,7 +98,7 @@ def _envelope(model_name: str, prompt: str, **overrides: Any) -> ModelRequestEnv
         "model_alias": model_name,
         "priority": Priority.INTERACTIVE,
         "messages": [{"role": "user", "content": prompt}],
-        "settings": {"temperature": 0, "max_tokens": 128},
+        "settings": {"temperature": 0, "max_tokens": 4096},
     }
     payload.update(overrides)
     return ModelRequestEnvelope(**payload)
@@ -118,7 +123,7 @@ def _agent(
         _broker(db, transport),
         model_name,
         context=RequestContext(None, None, None, None, Priority.INTERACTIVE),
-        default_settings={"temperature": 0, "max_tokens": 256},
+        default_settings={"temperature": 0, "max_tokens": 4096},
     )
     kwargs: dict[str, Any] = {"retries": {"output": 2}}
     if output_type is not None:

@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from health_research.api.deps import get_services
-from health_research.config import Settings
+from health_research.config import ReasoningEffort, Settings
 from health_research.ids import utcnow_iso
 from health_research.operational.db import Database
 from health_research.services import Services
@@ -25,6 +25,7 @@ EDITABLE_KEYS = (
     "auto_discovery",
     "external_literature_enabled",
     "analysis_execution_enabled",
+    "model_reasoning_effort",
 )
 
 
@@ -38,6 +39,7 @@ class SettingsPatch(BaseModel):
     auto_discovery: bool | None = None
     external_literature_enabled: bool | None = None
     analysis_execution_enabled: bool | None = None
+    model_reasoning_effort: ReasoningEffort | None = None
 
 
 class SettingsStore:

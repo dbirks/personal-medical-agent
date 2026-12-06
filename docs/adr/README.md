@@ -15,4 +15,5 @@ model contract, graph schema and milestones.
 | [0006](0006-local-web-surface-security.md) | Local web surface: Host allowlist, JSON-only writes, strict CSP | accepted |
 | [0007](0007-blind-review-then-reconciliation.md) | Evidence-change review: blind review, then informed reconciliation publishes | accepted |
 | [0008](0008-trusted-identity-proxy.md) | Trusted identity proxy for network access (amends 0006) | accepted |
-| [0009](0009-live-medgemma-settings.md) | Live MedGemma 2: reasoning off, native JSON schema | accepted |
+| [0009](0009-live-medgemma-settings.md) | Live MedGemma 2: reasoning off, native JSON schema | superseded by 0010 |
+| [0010](0010-thinking-on-configurable-reasoning.md) | MedGemma thinking on; reasoning effort adjustable at runtime | accepted |

@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from health_research.api import (
+    routes_admin,
     routes_connections,
     routes_events,
     routes_evidence,
@@ -19,6 +20,7 @@ from health_research.api import (
 )
 
 api_router = APIRouter(prefix="/api/v1")
+api_router.include_router(routes_admin.router)
 api_router.include_router(routes_health.router)
 api_router.include_router(routes_investigations.router)
 api_router.include_router(routes_operations.router)

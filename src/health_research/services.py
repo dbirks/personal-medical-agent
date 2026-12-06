@@ -214,12 +214,33 @@ def _build_broker(services: Services):
                 api_key=key,
                 timeout_s=s.model_timeout_s,
                 extra_body=s.model_extra_body,
+                reasoning_effort=_reasoning_effort_getter(services.db, s.model_reasoning_effort),
             )
     else:
         transport = demo_transport()
     broker = InferenceBroker(services.db, transport, s.inference_concurrency, timeout_s=s.model_timeout_s)
     broker.recover_on_startup()
     return broker
+
+
+def _reasoning_effort_getter(db, default: str):
+    """Current reasoning effort: the Settings override in app_settings, else the configured default."""
+    import json
+
+    def current() -> str:
+        try:
+            row = db.query_one("SELECT value_json FROM app_settings WHERE key = 'model_reasoning_effort'")
+        except Exception:  # noqa: BLE001 - a settings read must never break a model call
+            return default
+        if row is None:
+            return default
+        try:
+            value = json.loads(row["value_json"])
+        except json.JSONDecodeError:
+            return default
+        return value if isinstance(value, str) else default
+
+    return current
 
 
 class UnavailableTransport:

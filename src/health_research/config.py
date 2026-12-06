@@ -8,11 +8,21 @@ from typing import Any, Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+ReasoningEffort = Literal["omit", "none", "low", "medium", "high", "xhigh"]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     data_dir: Path = Field(default=Path("data"), description="Private persistent directory")
+    backup_token: SecretStr | None = Field(
+        default=None, description="Bearer token for online backups (BACKUP_TOKEN)"
+    )
+    backup_keep: int = Field(default=14, ge=1, le=365)
+    backup_dir: Path | None = Field(
+        default=None,
+        description="Backup root (BACKUP_DIR); default <DATA_DIR>/backups. Use a separate volume.",
+    )
     model_mode: Literal["fake", "live"] = "fake"
     model_base_url: str | None = None
     model_name: str = "google/medgemma-2-26B-A4B-it"
@@ -24,10 +34,15 @@ class Settings(BaseSettings):
         default=False,
         description="Use native JSON-schema structured output (enable only if the S0-A probe passes it)",
     )
+    model_reasoning_effort: ReasoningEffort = Field(
+        default="medium",
+        description="reasoning_effort sent to thinking models (none|low|medium|high|xhigh), or omit to send "
+        "nothing; adjustable at runtime in Settings (ADR-0010)",
+    )
     model_extra_body: dict[str, Any] = Field(
         default_factory=dict,
-        description='JSON object merged into every chat/completions body, e.g. {"reasoning_effort": "none"} '
-        "to switch off a thinking model's hidden reasoning (MODEL_EXTRA_BODY)",
+        description="JSON object merged into every chat/completions body for endpoint-specific fields "
+        "(MODEL_EXTRA_BODY); it overrides model_reasoning_effort if it sets reasoning_effort",
     )
     inference_concurrency: int = Field(default=2, ge=1, le=64)
     research_workers: int = Field(default=4, ge=1, le=64)
@@ -125,7 +140,7 @@ class Settings(BaseSettings):
 
     @property
     def backups_dir(self) -> Path:
-        return self.data_dir / "backups"
+        return self.backup_dir or self.data_dir / "backups"
 
 
 def load_settings(**overrides: object) -> Settings:
