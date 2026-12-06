@@ -15,7 +15,7 @@ Living status of milestones, acceptance tests and blockers. Updated every wave.
 | M6 Autonomous discovery | done (fake model) | initial discovery objectives, auto_discovery pause, notification restraint |
 | M7 Personal connection | blocked (provider) | SMART authorize/callback (PKCE), read-only `fhir.sync` job, refresh/needs_reauth/Reconnect, confidential-client refresh tokens; guided Settings flow (setup guide with redirect URI, offline search of Epic's 95k-organization Brands directory, sandbox preset, review step, automatic first import); discovery verified live against Epic's sandbox. Real sync needs the owner's fhir.epic.com registration (see Blockers, docs/runbooks/epic-sandbox.md) |
 | M8 Refine/demo | done | e2e flow, §19.4 demo (`health-research demo`), safe mode, web hardening done; README, doctor/verify, profile polish, lazy research trace, live refresh, runbooks done; DoD audit in docs/dod-audit.md |
-| Aide UI redesign | done (cluster check pending) | ADR-0013: For you (four states from `GET /workspaces/{w}/home`, inline answers with undo, ask box), Research (thread outline, branch view), Knowledge (Read / Map), Records (drawers, timeline, passage viewer), Settings (research engine, backups, theme); Mochi tokens, light/dark/system, self-hosted fonts, contrast guard test; old routes redirect |
+| Aide UI redesign | done (verified on the cluster 2026-12-06) | ADR-0013: For you (four states from `GET /workspaces/{w}/home`, inline answers with undo, ask box), Research (thread outline, branch view), Knowledge (Read / Map), Records (drawers, timeline, passage viewer), Settings (research engine, backups, theme); Mochi tokens, light/dark/system, self-hosted fonts, contrast guard test; old routes redirect |
 
 ## Acceptance tests (spec §19.3)
 
@@ -70,7 +70,7 @@ cluster 2026-12-06. Workspaces are selectable in the UI; real records connect on
 (ADR-0012). Live investigations on the cluster publish cited claims (synthetic workspace, 2026-12-06); the live eval
 suite scores 83% (docs/runbooks/live-evals.md). The full connect → import → cited answer path was verified on the cluster
 against the public SMART Health IT sandbox (synthetic patient: 51 observations, 81 events imported; live answer with 18
-citations), using a placeholder client ID in `personal-medical-agent-fhir`. Real MyChart sync still waits on the owner's Epic client ID in the SOPS Secret
+citations), using a placeholder client ID in `personal-medical-agent-fhir`. The Aide UI was verified on the cluster 2026-12-06 on synthetic workspaces: all four For you states, an inline answer with undo, an ask that became a live investigation with a cited answer (5 record citations), its branch in Research, and a citation opened highlighted in Records. Real MyChart sync still waits on the owner's Epic client ID in the SOPS Secret
 `personal-medical-agent-fhir` (docs/runbooks/epic-sandbox.md).
 
 ## Definition of done (spec §22)
