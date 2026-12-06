@@ -69,7 +69,7 @@ export default function HeroCard({ question, onAnswer, onSkip, whyTo, busy = fal
           {question.suggested_answers.map((answerText, index) => (
             <Button
               key={`${index}-${answerText}`}
-              variant={index === 0 ? 'primary' : 'secondary'}
+              variant="secondary"
               disabled={disabled}
               onClick={() => void answer(answerText)}
             >

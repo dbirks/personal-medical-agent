@@ -79,7 +79,7 @@
 
 .sidenav-item.is-active {
   background: var(--accent-weak);
-  color: var(--accent);
+  color: var(--link);
   font-weight: 600;
 }
 
@@ -176,7 +176,7 @@
 
 .pill--accent {
   background: var(--accent-weak);
-  color: var(--accent);
+  color: var(--link);
 }
 
 /* Empty state ---------------------------------------------------------- */

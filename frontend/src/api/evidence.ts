@@ -11,5 +11,15 @@ export const accessTone = (value: string): PillTone => ({ full_text: 'ok', abstr
 export const statusTone = (value: string): PillTone => ({ active: 'ok', corrected: 'stale', superseded: 'stale', retracted: 'danger', entered_in_error: 'danger', partial_concern: 'warn' } as Record<string, PillTone>)[value] ?? 'neutral'
 export const listEvidence = (workspace: string, kind?: string, status?: string, cursor?: string) => api.get<EvidencePage>(`/workspaces/${encodeURIComponent(workspace)}/evidence`, { kind: kind || undefined, status: status || undefined, cursor })
 export const evidenceDetail = (id: string, workspace: string) => api.get<EvidenceDetailItem>(`/evidence/${encodeURIComponent(id)}`, { workspace_id: workspace })
-export const passage = (id: string, workspace: string, q: string) => api.get<{ text: string; spans: {start: number; end: number}[] }>(`/evidence/${encodeURIComponent(id)}/passage`, { workspace_id: workspace, q })
+export interface PassageSpan { start: number; end: number }
+export interface PassageResult { text: string; spans: PassageSpan[] }
+export type PassageRequest = { q: string } | { start: number; end: number }
+export const passage = (id: string, workspace: string, q: string) => api.get<PassageResult>(`/evidence/${encodeURIComponent(id)}/passage`, { workspace_id: workspace, q })
+export const passageRange = (id: string, workspace: string, start: number, end: number) => api.get<PassageResult>(`/evidence/${encodeURIComponent(id)}/passage`, { workspace_id: workspace, start, end })
+/** Fetch the cited passage for a query string or a character range, whichever the request carries. */
+export const fetchPassage = (id: string, workspace: string, request: PassageRequest) =>
+  'q' in request ? passage(id, workspace, request.q) : passageRange(id, workspace, request.start, request.end)
+/** Aide chip tint for a source status; the status word always sits next to the colour (brief §6). */
+export const statusChip = (value: string): string =>
+  ({ active: 'chip--finding', corrected: 'chip--changed', superseded: 'chip--changed', retracted: 'chip--gap', entered_in_error: 'chip--gap', partial_concern: 'chip--changed' } as Record<string, string>)[value] ?? 'chip--waiting'
 export const contentUrl = (id: string, workspace: string) => `/api/v1/evidence/${encodeURIComponent(id)}/content?${new URLSearchParams({workspace_id: workspace})}`

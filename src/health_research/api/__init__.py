@@ -16,6 +16,7 @@ from health_research.api import (
     routes_profile,
     routes_questions,
     routes_records,
+    routes_records_drawers,
     routes_settings,
     routes_workspaces,
 )
@@ -34,5 +35,6 @@ api_router.include_router(routes_questions.router)
 api_router.include_router(routes_knowledge.router)
 api_router.include_router(routes_profile.router)
 api_router.include_router(routes_records.router)
+api_router.include_router(routes_records_drawers.router)
 api_router.include_router(routes_connections.router)
 api_router.include_router(routes_fhir_directory.router)

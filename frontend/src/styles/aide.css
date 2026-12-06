@@ -177,8 +177,14 @@ button.btn:focus-visible,
 .status-line {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 4px 16px;
+}
+
+.status-line:not(.status-line--centered) .status-lead {
+  flex-basis: 100%;
+  padding-left: 30px;
 }
 
 .status-line--centered {

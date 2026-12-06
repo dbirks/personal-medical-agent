@@ -62,7 +62,7 @@ export default function QuestionRow({ question, onAnswer, onSkip, busy = false }
         {question.suggested_answers.map((answerText, index) => (
           <Button
             key={`${index}-${answerText}`}
-            variant={index === 0 ? 'primary' : 'secondary'}
+            variant="secondary"
             size="sm"
             disabled={disabled}
             onClick={() => void answer(answerText)}

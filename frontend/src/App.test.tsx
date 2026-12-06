@@ -10,7 +10,8 @@ function visit(path: string) {
 describe('routing', () => {
   it('redirects /timeline to the Records timeline', () => {
     visit('/timeline')
-    expect(screen.getByRole('heading', { level: 1, name: 'Timeline' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Records' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Timeline' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByText('No records imported')).toBeInTheDocument()
   })
 

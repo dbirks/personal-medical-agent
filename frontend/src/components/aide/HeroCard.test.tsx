@@ -56,9 +56,9 @@ describe('HeroCard', () => {
     expect(document.querySelector('.hero__context')?.textContent).not.toContain(base.reason)
   })
 
-  it('makes the first quick answer primary and answers with the rest', async () => {
+  it('shows quick answers with equal weight and answers with any of them', async () => {
     const { onAnswer } = renderCard()
-    expect(screen.getByRole('button', { name: 'Warfarin' })).toHaveClass('btn--primary')
+    expect(screen.getByRole('button', { name: 'Warfarin' })).toHaveClass('btn--secondary')
     expect(screen.getByRole('button', { name: 'Apixaban' })).toHaveClass('btn--secondary')
     fireEvent.click(screen.getByRole('button', { name: 'Neither now' }))
     await waitFor(() => expect(onAnswer).toHaveBeenCalledWith('Neither now'))

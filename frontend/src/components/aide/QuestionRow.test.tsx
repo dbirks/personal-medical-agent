@@ -43,9 +43,9 @@ describe('QuestionRow', () => {
     await waitFor(() => expect(onAnswer).toHaveBeenCalledWith('No, still using it'))
   })
 
-  it('makes the first suggested answer the primary one', () => {
+  it('shows every suggested answer with equal weight (no pre-selected answer)', () => {
     renderRow()
-    expect(screen.getByRole('button', { name: 'Yes, in March' })).toHaveClass('btn--primary')
+    expect(screen.getByRole('button', { name: 'Yes, in March' })).toHaveClass('btn--secondary')
     expect(screen.getByRole('button', { name: 'No, still using it' })).toHaveClass('btn--secondary')
   })
 

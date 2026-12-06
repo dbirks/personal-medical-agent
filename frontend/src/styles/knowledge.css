@@ -62,7 +62,7 @@
 }
 
 .knowledge-list > li > a:hover {
-  color: var(--accent);
+  color: var(--link);
 }
 
 .knowledge-pills {

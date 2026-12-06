@@ -1,0 +1,393 @@
+/* Aide Records view (docs/design/aide-brief.md §5.5): cabinet, timeline, passage viewer.
+   Rules are scoped under .records so the shared aide primitives keep their own look. */
+
+.records {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  padding-bottom: var(--sp-8);
+}
+
+.records-card h2,
+.records .source-viewer h2 {
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: var(--sp-3);
+}
+
+/* ---------- header + segmented control ---------- */
+
+.records-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.records-title {
+  font-size: var(--fs-h1);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.records-lead {
+  font-size: var(--fs-lead);
+  color: var(--text-muted);
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  margin-top: var(--sp-3);
+  padding: 4px;
+  background: var(--surface-2);
+  border-radius: var(--r-pill);
+}
+
+.segmented__item {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 18px;
+  border-radius: var(--r-pill);
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.segmented__item.is-active {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 800;
+  box-shadow: var(--shadow-soft);
+}
+
+.segmented__item:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* ---------- drawers ---------- */
+
+.drawers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.drawer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.drawer-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 18px;
+  border: 0;
+  border-radius: var(--r-row);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.drawer-card__label {
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+}
+
+.drawer-card__count {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.drawer-card__meta {
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+}
+
+.drawer-card--selected,
+.drawer-card:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+.drawer-connect {
+  padding-left: 18px;
+  color: var(--link);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+
+/* ---------- coverage, sources and shared card bodies ---------- */
+
+/* Shared components arrive as .panel; inside the cabinet they are card contents, not cards. */
+.records .panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.records-coverage .coverage-disclaimer {
+  margin-top: var(--sp-3);
+}
+
+.records-sources-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.records-status-filter {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.records-status-filter select {
+  margin-left: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+}
+
+.records-none {
+  color: var(--text-subtle);
+  font-size: var(--fs-sm);
+  margin-top: var(--sp-2);
+}
+
+.record-rows {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+}
+
+.record-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.record-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.record-row__title {
+  flex: 1 1 240px;
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.record-row__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.record-row__acquired {
+  color: var(--text-subtle);
+  font-size: var(--fs-sm);
+}
+
+.records-card .btn.btn--secondary {
+  margin-top: var(--sp-4);
+}
+
+/* ---------- empty cabinet ---------- */
+
+.records-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* ---------- timeline ---------- */
+
+.records-timeline-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: calc(-1 * var(--sp-3));
+}
+
+.records-filters .filter-row:last-child {
+  margin-bottom: 0;
+}
+
+.records .event-caption {
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+}
+
+/* ---------- passage viewer ---------- */
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-subtle);
+  font-size: var(--fs-sm);
+}
+
+.breadcrumb a {
+  color: var(--link);
+  font-weight: 700;
+}
+
+.breadcrumb__here {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.passage-title {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.passage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.passage-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 20px;
+  margin: 18px 0 0;
+  font-size: 14px;
+}
+
+.passage-meta dt {
+  color: var(--text-subtle);
+  font-size: var(--fs-micro);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.passage-meta dd {
+  margin: 2px 0 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.passage-meta .mono {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+}
+
+.passage-absolute {
+  color: var(--text-subtle);
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+}
+
+.passage-history summary {
+  color: var(--link);
+  cursor: pointer;
+  font-weight: 800;
+}
+
+/* the details label is the heading; the nested component heading would repeat it */
+.passage-history .panel h2 {
+  display: none;
+}
+
+.passage-lineage-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 20px;
+  margin: 18px 0 0;
+}
+
+.passage-lineage dt {
+  color: var(--text-subtle);
+  font-size: var(--fs-micro);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.passage-lineage dd {
+  margin: 2px 0 0;
+}
+
+.passage-lineage ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+/* the viewer is a card of its own, so it escapes the flattening above */
+.records .source-viewer {
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  padding: 24px 26px;
+}
+
+.records .source-viewer .passage-note {
+  color: var(--text-subtle);
+  font-size: var(--fs-sm);
+  margin: var(--sp-2) 0 6px;
+}
+
+.records .source-content {
+  background: var(--surface-sunk);
+  border-radius: 18px;
+  padding: 16px;
+  max-height: 70vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+}
+
+.records mark {
+  background: var(--kind-question-bg);
+  border-radius: 4px;
+  color: var(--kind-question-ink);
+}
+
+@media (max-width: 720px) {
+  .records-title {
+    font-size: var(--fs-h2);
+  }
+
+  .drawer-card {
+    padding: 16px;
+  }
+}

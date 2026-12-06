@@ -1,0 +1,250 @@
+/* The "For you" view (docs/design/aide-brief.md §5.1). Sizes the brief fixes verbatim
+   are literal; everything else comes from tokens.css. */
+
+.foryou {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- centred blocks (nothing needed, idle, welcome) ---------- */
+
+.foryou-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+}
+
+.foryou-center .status-line {
+  align-items: center;
+}
+
+.foryou-welcome h1 {
+  margin: 0;
+  font-size: var(--fs-h1);
+  font-weight: 800;
+}
+
+.foryou-welcome p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--text-muted);
+}
+
+/* ---------- section heads and grouped blocks ---------- */
+
+.foryou-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.foryou-h2 {
+  margin: 0;
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+}
+
+.foryou-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  justify-content: center;
+}
+
+.foryou-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* ---------- required-action rows (needed state) ---------- */
+
+.foryou-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.foryou-action__title {
+  margin: 0;
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+}
+
+.foryou-action__reason {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+/* ---------- running thread cards (nothing needed) ---------- */
+
+a.thread-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.15s ease;
+}
+
+a.thread-card:hover {
+  box-shadow: var(--shadow-raised);
+}
+
+a.thread-card:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+.thread-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.thread-card__crumb {
+  font-size: 13px;
+  color: var(--text-subtle);
+  overflow-wrap: anywhere;
+}
+
+.thread-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+}
+
+.thread-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 4px var(--ok-ring);
+}
+
+.thread-dot--waiting {
+  background: var(--pressing);
+  box-shadow: 0 0 0 4px var(--pressing-ring);
+}
+
+.thread-card__state {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.thread-card__right {
+  margin: var(--sp-2) 0 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* ---------- idle facts card ---------- */
+
+dl.facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  font-size: 14px;
+}
+
+.facts__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.facts__row dt {
+  flex: none;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.facts__row dd {
+  margin: 0;
+  color: var(--text);
+}
+
+/* ---------- loading / error / footer ---------- */
+
+.foryou-skeleton {
+  min-height: 120px;
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+}
+
+.foryou-skeleton--short {
+  min-height: 72px;
+}
+
+.foryou-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  color: var(--danger);
+}
+
+.foryou-error p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.foryou-footer {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-micro);
+  color: var(--text-subtle);
+}
+
+/* ---------- undo toast ---------- */
+
+.undo-toast {
+  position: sticky;
+  bottom: 16px;
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  max-width: 100%;
+  padding: 10px 18px;
+  border-radius: var(--r-pill);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: var(--shadow-raised);
+}
+
+.undo-toast .btn.btn--quiet {
+  color: var(--bg);
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .facts__row {
+    flex-direction: column;
+    gap: var(--sp-1);
+  }
+
+  /* clear of the fixed mobile tab bar */
+  .undo-toast {
+    bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom));
+  }
+}
