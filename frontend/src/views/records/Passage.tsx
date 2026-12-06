@@ -9,6 +9,7 @@ import {
   type EvidenceDetailItem,
 } from '../../api/evidence'
 import { useCurrentWorkspace } from '../../api/investigations'
+import { api } from '../../api/client'
 import RelativeTime from '../../components/RelativeTime'
 import SourceViewer from '../../components/SourceViewer'
 import StatusHistory from '../../components/StatusHistory'
@@ -46,6 +47,7 @@ export default function Passage() {
   const [params] = useSearchParams()
   const { workspaceId, error: workspaceError } = useCurrentWorkspace()
   const [fetched, setFetched] = useState<EvidenceDetailItem>()
+  const [summary, setSummary] = useState<string | null>(null)
   const [error, setError] = useState('')
 
   const query = params.get('q') ?? undefined
@@ -72,6 +74,27 @@ export default function Passage() {
   const data = fetched && fetched.id === versionId ? fetched : undefined
   const failed = error || workspaceError
   const title = data?.title ?? 'Source'
+  const cited = query !== undefined || start !== undefined || end !== undefined
+
+  // One plain-language line for FHIR sources; stays null for everything else (and on failure).
+  useEffect(() => {
+    if (!workspaceId || !versionId) return
+    let active = true
+    api
+      .get<{ summary: string | null; resource_type: string | null }>(
+        `/evidence/${encodeURIComponent(versionId)}/summary`,
+        { workspace_id: workspaceId },
+      )
+      .then((found) => {
+        if (active) setSummary(found.summary ?? null)
+      })
+      .catch(() => {
+        // Keep the plain viewer when the summary cannot be loaded.
+      })
+    return () => {
+      active = false
+    }
+  }, [workspaceId, versionId])
 
   return (
     <div className="page-wide records passage">
@@ -139,14 +162,33 @@ export default function Passage() {
               <Lineage label="Children" rows={data.children} />
             </dl>
           </section>
-          <SourceViewer
-            key={versionId}
-            id={versionId}
-            workspace={workspaceId}
-            passageQ={query}
-            passageStart={start}
-            passageEnd={end}
-          />
+          {summary ? (
+            <>
+              <p className="passage-summary" style={{ fontSize: 'var(--fs-lead)', fontWeight: 700 }}>
+                {summary}
+              </p>
+              <details className="raw-record" open={cited}>
+                <summary>Raw record</summary>
+                <SourceViewer
+                  key={versionId}
+                  id={versionId}
+                  workspace={workspaceId}
+                  passageQ={query}
+                  passageStart={start}
+                  passageEnd={end}
+                />
+              </details>
+            </>
+          ) : (
+            <SourceViewer
+              key={versionId}
+              id={versionId}
+              workspace={workspaceId}
+              passageQ={query}
+              passageStart={start}
+              passageEnd={end}
+            />
+          )}
         </>
       )}
     </div>

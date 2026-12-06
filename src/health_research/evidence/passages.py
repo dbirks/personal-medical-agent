@@ -110,6 +110,10 @@ def find_passages(text: str, query: str, *, window: int = 300, max_hits: int = 5
             end -= 1
             while end > word_end and not text[end].isspace():
                 end -= 1
+        if spans and start <= spans[-1][1]:
+            # Overlapping windows would render the shared text twice: merge them.
+            spans[-1] = (spans[-1][0], max(spans[-1][1], end))
+            continue
         spans.append((start, end))
         if len(spans) >= max_hits:
             break

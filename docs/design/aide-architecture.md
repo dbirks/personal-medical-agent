@@ -101,6 +101,18 @@ your records", `search_literature` → "Reading papers", `run_python` → "Runni
 `publish_finding`/`propose_knowledge_changes` → "Writing up a finding", `request_information` → "Waiting on you",
 model calls → "Thinking it through"; none → status-based ("Queued", "Waiting").
 
+## Backend: branch view and passages (waves 3 and 5)
+
+- `GET /api/v1/investigations/{id}/branch`: the Research branch view (kind, state, breadcrumb, appraisal words,
+  sources `toward` / `away`, merged steps, `would_change`). Each source has a plain `quote` and a `highlight`: text
+  that occurs verbatim in the raw source. For a FHIR JSON citation the quote is a one-line summary
+  (`connectors/fhir/summary.py`) and the highlight is the coded concept's display; for text it is the cited span.
+  Research links a source to `/records/source/<id>?q=<highlight>`.
+- `GET /api/v1/evidence/{version_id}/summary?workspace_id=`: `{summary, resource_type}`; the passage page leads with
+  the summary and puts the raw record in a details element (open when arriving with a citation).
+- `GET /api/v1/evidence/{version_id}/passage?q=`: overlapping match windows are merged, so a highlight never repeats
+  text.
+
 ## Tests
 
 Every component and view: a vitest test file beside it. Backend: `tests/integration/test_home_summary.py`.

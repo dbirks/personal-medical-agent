@@ -368,6 +368,49 @@ def test_branch_finding_with_record_source(env: Env) -> None:
     assert source["note"] is None
 
 
+def test_branch_fhir_json_excerpt_reads_as_summary(env: Env) -> None:
+    inv = env.investigation()
+    resource = {
+        "resourceType": "Observation",
+        "status": "final",
+        "code": {
+            "coding": [
+                {
+                    "system": "http://loinc.org",
+                    "code": "2345-7",
+                    "display": "Glucose [Mass/volume] in Serum or Plasma",
+                }
+            ]
+        },
+        "valueQuantity": {"value": 104, "unit": "mg/dL"},
+    }
+    payload = json.dumps(resource)
+    version = env.source(
+        kind="fhir",
+        text=payload,
+        media_type="application/fhir+json",
+        identifiers={"resource_type": "Observation", "title": "Fictional lab"},
+    )
+    citation = env.cite(inv, version, start=0, end=len(payload))
+    claim_id = env.publish(inv, [claim_proposal(citation)])[0]
+    source = env.finish(inv, [claim_id])["toward"][0]
+    assert source["quote"] == "Glucose [Mass/volume] in Serum or Plasma 104 mg/dL"
+    assert source["highlight"] == "Glucose [Mass/volume] in Serum or Plasma"
+
+
+def test_branch_text_excerpt_highlight_is_the_cited_span(env: Env) -> None:
+    inv = env.investigation()
+    long_note = "Fictional clinic note about chamomile. " * 10  # 400 chars
+    version = env.source(text=long_note)
+    citation = env.cite(inv, version, start=0, end=len(long_note))
+    claim_id = env.publish(inv, [claim_proposal(citation)])[0]
+    source = env.finish(inv, [claim_id])["toward"][0]
+    assert source["quote"] == long_note
+    highlight = source["highlight"]
+    assert highlight is not None and len(highlight) == 160
+    assert long_note.startswith(highlight)
+
+
 def test_branch_negated_claim_points_away(env: Env) -> None:
     inv = env.investigation()
     version = env.source()

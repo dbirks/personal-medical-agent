@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -90,7 +92,7 @@ def test_content(env, data, media, expected, attachment):
 def test_workspace_mismatch(env):
     client, _, add = env
     v = add()
-    for suffix in ("", "/content", "/passage"):
+    for suffix in ("", "/content", "/passage", "/summary"):
         assert (
             client.get(
                 f"/api/v1/evidence/{v}{suffix}", params={"workspace_id": "other", "q": "hello"}
@@ -106,3 +108,35 @@ def test_passage_spans(env):
     result = client.get(url, params={"workspace_id": "w", "start": 0, "end": 5}).json()
     assert result == {"text": "hello world", "spans": [{"start": 0, "end": 5}]}
     assert client.get(url, params={"workspace_id": "w", "q": "world"}).json()["spans"]
+
+
+def test_summary_reads_fhir_as_plain_language(env):
+    client, _, add = env
+    observation = {
+        "resourceType": "Observation",
+        "status": "final",
+        "code": {"coding": [{"code": "2345-7", "display": "Glucose [Mass/volume] in Serum or Plasma"}]},
+        "valueQuantity": {"value": 104, "unit": "mg/dL"},
+    }
+    version = add(json.dumps(observation).encode(), "application/fhir+json", kind="fhir")
+    result = client.get(f"/api/v1/evidence/{version}/summary", params={"workspace_id": "w"}).json()
+    assert result == {
+        "summary": "Glucose [Mass/volume] in Serum or Plasma 104 mg/dL",
+        "resource_type": "Observation",
+    }
+    # Patient is never summarized, but its type is still reported.
+    patient = add(json.dumps({"resourceType": "Patient"}).encode(), "application/fhir+json", kind="fhir")
+    assert client.get(f"/api/v1/evidence/{patient}/summary", params={"workspace_id": "w"}).json() == {
+        "summary": None,
+        "resource_type": "Patient",
+    }
+
+
+def test_summary_is_null_for_non_fhir(env):
+    client, _, add = env
+    for data, media in ((b"plain fixture text", "text/plain"), (b"[1, 2, 3]", "application/json")):
+        version = add(data, media)
+        assert client.get(f"/api/v1/evidence/{version}/summary", params={"workspace_id": "w"}).json() == {
+            "summary": None,
+            "resource_type": None,
+        }

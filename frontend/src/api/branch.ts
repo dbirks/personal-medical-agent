@@ -26,6 +26,8 @@ export interface BranchSource {
   general: boolean
   claim_id: string | null
   note: string | null
+  /** Cited passage to highlight on the Records passage page, when there is one. */
+  highlight?: string | null
 }
 
 /** A child investigation or a grouped tool activity under this branch. */

@@ -56,8 +56,9 @@ function message(cause: unknown): string {
   return cause instanceof ApiError ? cause.detail : String(cause)
 }
 
-function sourceHref(sourceVersionId: string): string {
-  return `/records/source/${encodeURIComponent(sourceVersionId)}`
+function sourceHref(sourceVersionId: string, highlight?: string | null): string {
+  const base = `/records/source/${encodeURIComponent(sourceVersionId)}`
+  return highlight ? `${base}?q=${encodeURIComponent(highlight)}` : base
 }
 
 function Breadcrumb({ branch }: { branch: BranchView }) {
@@ -87,7 +88,11 @@ function SourceColumn({
   const general = sources.filter((source) => source.general)
   const renderSource = (source: BranchSource) => (
     <li key={`${source.source_version_id}:${source.claim_id ?? ''}`}>
-      <SourceBox meta={source.meta} quote={source.quote} to={sourceHref(source.source_version_id)} />
+      <SourceBox
+        meta={source.meta}
+        quote={source.quote}
+        to={sourceHref(source.source_version_id, source.highlight)}
+      />
       {source.note ? <p className="source-note">{`Limits: ${source.note}`}</p> : null}
     </li>
   )

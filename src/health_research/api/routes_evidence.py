@@ -8,6 +8,7 @@ import json
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
 
+from health_research.connectors.fhir.summary import fhir_summary
 from health_research.evidence.catalog import Catalog
 from health_research.evidence.passages import find_passages, text_of
 from health_research.evidence.vault import Vault
@@ -132,6 +133,23 @@ def content(version_id: str, workspace_id: str, request: Request):
             pass
     headers["Content-Disposition"] = "attachment"
     return Response(data, media_type="application/octet-stream", headers=headers)
+
+
+@router.get("/evidence/{version_id}/summary")
+def summary(version_id: str, workspace_id: str, request: Request):
+    """One plain-language line for a FHIR source; null summary/resource_type for non-FHIR."""
+    version, data = _content(request, version_id, workspace_id)
+    media = version.media_type.split(";", 1)[0].lower().strip()
+    resource: dict = {}
+    if media in ("application/json", "application/fhir+json"):
+        try:
+            value = json.loads(data)
+        except ValueError:
+            value = None
+        if isinstance(value, dict):
+            resource = value
+    resource_type = resource.get("resourceType") if isinstance(resource.get("resourceType"), str) else None
+    return {"summary": fhir_summary(resource) if resource else None, "resource_type": resource_type}
 
 
 @router.get("/evidence/{version_id}/passage")

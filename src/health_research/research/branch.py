@@ -12,6 +12,8 @@ from typing import Any, Literal
 
 from pydantic import Field
 
+from health_research.connectors.fhir.normalize import coding
+from health_research.connectors.fhir.summary import fhir_summary
 from health_research.domain.common import CitationRef, Strict
 from health_research.domain.knowledge import (
     ArgumentRelation,
@@ -44,6 +46,7 @@ MAX_SOURCES_PER_SIDE = 12
 MAX_STEPS = 20
 MAX_WOULD_CHANGE = 6
 QUOTE_LIMIT = 400
+HIGHLIGHT_LIMIT = 160
 
 HYPOTHESIS_MODES = frozenset({"discovery", "falsification"})
 DONE_OUTCOMES = frozenset({"answered", "partially_answered", "reframed"})
@@ -122,6 +125,7 @@ class BranchSource(Strict):
     general: bool = False
     claim_id: str | None = None
     note: str | None = None
+    highlight: str | None = None
 
 
 class BranchStep(Strict):
@@ -434,7 +438,17 @@ class BranchService:
         tail = "general knowledge" if general else "your record"
         meta = " · ".join(part for part in (label, date, tail) if part)
         title = self._title(version, resource)
-        quote = _cut(self._excerpt(version, citation) or title, QUOTE_LIMIT)
+        excerpt = self._excerpt(version, citation)
+        if excerpt.lstrip().startswith(("{", "[")) and resource:
+            # A raw FHIR JSON excerpt: lead with one plain-language line instead.
+            summary = fhir_summary(resource)
+            quote = _cut(summary or title, QUOTE_LIMIT)
+            # Highlight text that occurs verbatim in the raw record: the coded concept's display.
+            highlight = coding(resource.get("code"))[2] or None
+        else:
+            quote = _cut(excerpt or title, QUOTE_LIMIT)
+            # Raw prefix, no ellipsis: this string is searched verbatim in the passage viewer.
+            highlight = excerpt[:HIGHLIGHT_LIMIT] if excerpt.strip() else None
         return BranchSource(
             source_version_id=version.id,
             meta=meta,
@@ -442,6 +456,7 @@ class BranchService:
             general=general,
             claim_id=claim_id,
             note=note,
+            highlight=highlight,
         )
 
     def _version(self, version_id: str) -> Any | None:

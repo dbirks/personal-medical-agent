@@ -40,12 +40,16 @@ const DETAIL = {
 interface PassageOptions {
   spans?: { start: number; end: number }[]
   text?: string
+  summary?: string | null
 }
 
 function installFetch(options: PassageOptions & { content?: string } = {}) {
   const spans = options.spans ?? []
   const fetcher = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
+    if (url.includes('/summary')) {
+      return new Response(JSON.stringify({ summary: options.summary ?? null, resource_type: null }))
+    }
     if (url.includes('/passage')) {
       return new Response(JSON.stringify({ text: options.text ?? CONTENT, spans }))
     }
@@ -153,4 +157,42 @@ it('renders source HTML as text and never executes it', async () => {
   const { container } = renderPassage('/records/source/v-1')
   expect(await screen.findByText('<script>alert(1)</script>')).toBeInTheDocument()
   expect(container.querySelector('script')).toBeNull()
+})
+
+const SUMMARY = 'Glucose [Mass/volume] in Serum or Plasma 104 mg/dL'
+
+it('leads with the plain-language summary and hides raw JSON behind a closed details', async () => {
+  const raw = JSON.stringify({ resourceType: 'Observation', status: 'final', valueQuantity: { value: 104 } })
+  installFetch({ summary: SUMMARY, content: raw })
+  const { container } = renderPassage('/records/source/v-1')
+
+  const lead = await screen.findByText(SUMMARY)
+  expect(lead).toHaveClass('passage-summary')
+  expect(lead.getAttribute('style')).toContain('var(--fs-lead)')
+  expect(lead.getAttribute('style')).toContain('700')
+
+  const details = container.querySelector('details.raw-record') as HTMLDetailsElement
+  expect(details).not.toBeNull()
+  expect(details.open).toBe(false)
+  expect(details.textContent).toContain('Raw record')
+  expect(await screen.findByText(raw)).toBeInTheDocument()
+})
+
+it('opens the raw record when arriving from a cited passage so the highlight is visible', async () => {
+  installFetch({ summary: SUMMARY, spans: glucoseSpans() })
+  const { container } = renderPassage('/records/source/v-1?q=glucose')
+
+  expect(await screen.findByText(SUMMARY)).toBeInTheDocument()
+  const details = container.querySelector('details.raw-record') as HTMLDetailsElement
+  expect(details.open).toBe(true)
+  expect(await screen.findByText('Highlighted: the cited passage')).toBeInTheDocument()
+  expect([...container.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['glucose', 'glucose'])
+})
+
+it('keeps the plain viewer when there is no summary', async () => {
+  installFetch()
+  const { container } = renderPassage('/records/source/v-1')
+  expect(await screen.findByText(CONTENT)).toBeInTheDocument()
+  expect(container.querySelector('details.raw-record')).toBeNull()
+  expect(screen.getByRole('heading', { level: 2, name: 'Source content' })).toBeInTheDocument()
 })

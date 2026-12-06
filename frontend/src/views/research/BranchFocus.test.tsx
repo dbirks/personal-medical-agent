@@ -356,6 +356,31 @@ describe('BranchFocus', () => {
     expect(screen.getByText('Limits: Only one visit covers this window.')).toBeInTheDocument()
   })
 
+  it('carries the source highlight into the passage link as ?q=', async () => {
+    const highlight = 'Glucose [Mass/volume] in Serum or Plasma 104 mg/dL'
+    serve({
+      branch: branchFixture({ toward: [source('sv_note_a', { highlight })] }),
+    })
+    renderFocus()
+
+    const toward = await screen.findByRole('heading', { level: 2, name: 'Pointing toward it' })
+    const towardList = toward.closest('section') as HTMLElement
+    expect(within(towardList).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      `/records/source/sv_note_a?q=${encodeURIComponent(highlight)}`,
+    ])
+  })
+
+  it('leaves the passage link plain when there is no highlight', async () => {
+    serve({ branch: branchFixture({ toward: [source('sv_note_a', { highlight: null })] }) })
+    renderFocus()
+
+    const toward = await screen.findByRole('heading', { level: 2, name: 'Pointing toward it' })
+    const towardList = toward.closest('section') as HTMLElement
+    expect(within(towardList).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/records/source/sv_note_a',
+    ])
+  })
+
   it('groups literature sources at the end of their column as general knowledge', async () => {
     serve({
       branch: branchFixture({

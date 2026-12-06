@@ -25,7 +25,7 @@ def test_find_passages_window_bound():
 
 
 def test_find_passages_max_hits():
-    assert len(find_passages("one one one one", "one", max_hits=2)) == 2
+    assert len(find_passages("one one one one", "one", window=3, max_hits=2)) == 2
     assert find_passages("one", "one", max_hits=0) == []
 
 
@@ -77,3 +77,9 @@ def test_xml_element():
         resolve_locator(xml, "application/xml", Locator(format="xml_element", element_id="x"))
         == "Hello fiction."
     )
+
+
+def test_find_passages_merges_overlapping_windows() -> None:
+    text = '"display": "Fictional glucose panel", "text": "Fictional glucose panel (synthetic fixture)"'
+    spans = find_passages(text, "Fictional glucose panel", window=80)
+    assert len(spans) == 1
