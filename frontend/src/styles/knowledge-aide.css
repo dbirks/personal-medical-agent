@@ -1,0 +1,495 @@
+/* Aide "Knowledge" — Read ("About you") | Map and the claim page.
+   Doubled-class selectors keep these winning over the base stylesheet. */
+
+/* ---------- /knowledge index ---------- */
+
+.knowledge-index .knowledge-h1 {
+  font-size: var(--fs-h1);
+  font-weight: 800;
+  margin: 0 0 4px;
+}
+
+.knowledge-index .knowledge-lead {
+  font-size: var(--fs-lead);
+  color: var(--text-subtle);
+  margin: 0 0 16px;
+}
+
+.knowledge-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  margin-bottom: 20px;
+}
+
+.knowledge-seg button {
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 6px 18px;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.knowledge-seg button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-card);
+}
+
+.knowledge-seg button:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* ---------- Read ("About you") ---------- */
+
+.about-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+
+.about-head h2 {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  margin: 0;
+}
+
+.about-generated,
+.about-sources {
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+}
+
+.about-generated {
+  margin: 0;
+}
+
+.about-section {
+  margin-bottom: 16px;
+}
+
+.about-section h2 {
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+  margin: 0 0 8px;
+}
+
+.about-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.about-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--surface-2);
+}
+
+.about-item:last-child {
+  border-bottom: 0;
+}
+
+.about-item-main {
+  flex: 1 1 320px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.about-statement {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--link, var(--accent-strong));
+  text-decoration: none;
+}
+
+.about-statement:hover {
+  text-decoration: underline;
+}
+
+.about-flags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.about-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 720px) {
+  .about-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+.about-challenge {
+  flex-basis: 100%;
+  background: var(--surface-2);
+  border-radius: var(--r-card);
+  padding: 12px 14px;
+  margin-top: 8px;
+}
+
+.about-challenge p {
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+  margin: 0 0 8px;
+}
+
+.about-general {
+  margin-bottom: 16px;
+}
+
+.about-general summary {
+  font-size: var(--fs-body);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.about-general ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.card--quiet {
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid var(--surface-2);
+}
+
+.about-limitations {
+  margin-bottom: 16px;
+}
+
+.about-limitations h2 {
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+  margin: 0 0 8px;
+}
+
+.about-limitations ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-muted);
+}
+
+.about-provisional {
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+}
+
+.about-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px 0;
+}
+
+.about-empty p {
+  font-size: var(--fs-body);
+  margin: 0;
+}
+
+.about-empty-links {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- Map ---------- */
+
+.knowledge-map {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 960px) {
+  .knowledge-map {
+    grid-template-columns: 320px 1fr;
+    align-items: start;
+  }
+}
+
+.knowledge-map-side {
+  min-width: 0;
+}
+
+.knowledge-map-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.knowledge-map-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: var(--surface);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.knowledge-map-item.is-selected {
+  outline: 2px solid var(--accent-strong);
+}
+
+.knowledge-map-item .knowledge-item-statement {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.knowledge-map-item .knowledge-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+}
+
+.knowledge-map-item small {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+  margin-top: 4px;
+}
+
+.knowledge-map-graph h2 {
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+  margin: 0 0 12px;
+}
+
+.knowledge-map-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.knowledge-map-filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+}
+
+.knowledge-open-claim {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+
+/* ---------- Relationship graph (restyled GraphNeighborhood) ---------- */
+
+.graph-svg {
+  width: min(100%, 500px);
+  min-height: 300px;
+  display: block;
+  margin: 0 auto;
+}
+
+.graph-svg line {
+  stroke: var(--text-subtle);
+  stroke-width: 1.5;
+}
+
+.graph-svg circle {
+  fill: var(--surface-2);
+  stroke: var(--accent-strong);
+  stroke-width: 2;
+}
+
+.graph-node--center circle {
+  fill: var(--accent);
+}
+
+.graph-svg text {
+  font-size: 11px;
+  fill: var(--text-muted);
+}
+
+.graph-node {
+  cursor: pointer;
+}
+
+.graph-node:focus-visible {
+  outline: 2px solid var(--accent-strong);
+}
+
+.connections h3 {
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+  margin: 16px 0 8px;
+}
+
+.connections-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-sm);
+}
+
+.connections-list li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--surface-2);
+}
+
+/* ---------- Claim page ---------- */
+
+.claim-page.page-narrow {
+  max-width: 860px;
+}
+
+.claim-crumbs {
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+  margin-bottom: 8px;
+}
+
+.claim-crumbs a {
+  color: var(--text-subtle);
+}
+
+.claim-page h1 {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  margin: 0 0 12px;
+}
+
+.claim-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.claim-chip-neutral {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  font-size: 13px;
+  font-weight: 800;
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.claim-provisional {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+  margin-bottom: 8px;
+}
+
+.claim-meta {
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+  margin: 0 0 12px;
+}
+
+.claim-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.claim-challenge {
+  background: var(--surface-2);
+  border-radius: var(--r-card);
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.claim-challenge p {
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+  margin: 0 0 8px;
+}
+
+.claim-overview h2 {
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+  margin: 0 0 4px;
+}
+
+.claim-overview h3 {
+  font-size: var(--fs-body);
+  font-weight: 800;
+  margin: 16px 0 4px;
+}
+
+.claim-overview ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.claim-citations {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.version-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 960px) {
+  .version-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.claim-history h2 {
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+  margin: 0 0 12px;
+}
+
+.claim-history h3 {
+  font-size: var(--fs-body);
+  font-weight: 800;
+  margin: 16px 0 4px;
+}
+
+.claim-revisions {
+  margin: 0;
+  padding-left: 20px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}

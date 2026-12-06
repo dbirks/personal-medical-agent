@@ -317,9 +317,9 @@ textarea.form-control {
 }
 
 .tab.is-active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
-  font-weight: 600;
+  color: var(--text);
+  border-bottom-color: var(--text);
+  font-weight: 800;
 }
 
 .tab-count {
