@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import ReadinessBadge from './ReadinessBadge'
+import WorkspaceSwitcher from './WorkspaceSwitcher'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', end: true },
@@ -19,6 +20,7 @@ export default function SideNav() {
         <span className="sidenav-title">Health Research</span>
         <span className="sidenav-subtitle">local · evidence-backed</span>
       </div>
+      <WorkspaceSwitcher />
       <ul className="sidenav-list">
         {NAV_ITEMS.map((item) => (
           <li key={item.to}>

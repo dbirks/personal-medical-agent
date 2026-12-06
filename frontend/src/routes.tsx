@@ -15,7 +15,7 @@ import Timeline from './views/Timeline'
 
 export const routes: RouteObject[] = [
   {
-    element: <Layout kind="synthetic" />,
+    element: <Layout />,
     children: [
       { index: true, element: <Home /> },
       { path: 'investigations', element: <Investigations /> },

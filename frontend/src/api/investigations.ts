@@ -1,5 +1,7 @@
+import { useCallback, useEffect, useState } from 'react'
 import type { PillTone } from '../components/StatusPill'
-import { type ApiError, api, useApi } from './client'
+import { ApiError, api } from './client'
+import { pickWorkspace, useWorkspaceContext } from './workspaceContext'
 
 export type WorkspaceKind = 'synthetic' | 'personal'
 
@@ -180,11 +182,56 @@ export interface CurrentWorkspaceState {
   reload: () => void
 }
 
-/** Resolve the active workspace via GET /api/v1/workspaces (items[0]). */
+/** Resolve the active workspace from the provider, falling back to GET /api/v1/workspaces. */
 export function useCurrentWorkspace(): CurrentWorkspaceState {
-  const { data, error, loading, reload } = useApi<WorkspaceListOut>('/workspaces')
-  const items = Array.isArray(data?.items) ? data.items : undefined
-  const workspace = items?.[0]
+  const context = useWorkspaceContext()
+  const fetched = useFetchedWorkspace(context === null)
+  if (context) {
+    return {
+      workspace: context.workspace,
+      workspaceId: context.workspaceId,
+      loading: context.loading,
+      error: context.error,
+      missing: context.missing,
+      reload: context.reload,
+    }
+  }
+  return fetched
+}
+
+/** Outside a provider: first personal workspace, else first item (the pre-context behaviour). */
+function useFetchedWorkspace(enabled: boolean): CurrentWorkspaceState {
+  const [settled, setSettled] = useState<{ key: string; data?: WorkspaceListOut; error?: ApiError }>({ key: '' })
+  const [nonce, setNonce] = useState(0)
+  const key = `${enabled ? 'on' : 'off'}|${nonce}`
+  const current = settled.key === key
+
+  useEffect(() => {
+    if (!enabled) return
+    let active = true
+    api.get<WorkspaceListOut>('/workspaces').then(
+      (data) => {
+        if (active) setSettled({ key, data })
+      },
+      (cause: unknown) => {
+        if (active)
+          setSettled({
+            key,
+            error: cause instanceof ApiError ? cause : new ApiError(0, String(cause)),
+          })
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [key, enabled])
+
+  const reload = useCallback(() => setNonce((value) => value + 1), [])
+
+  const items = current ? settled.data?.items : undefined
+  const error = current ? settled.error : undefined
+  const loading = enabled && !current
+  const workspace = pickWorkspace(items)
   const is404 = error?.status === 404
   const emptyList = !loading && !error && (!items || items.length === 0)
   const missing = !loading && (is404 || emptyList)

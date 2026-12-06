@@ -1,14 +1,16 @@
 import { Outlet } from 'react-router-dom'
+import { useCurrentWorkspace } from '../api/investigations'
 import SideNav from './SideNav'
 import SafeModeBanner from './SafeModeBanner'
-import SyntheticBanner, { type WorkspaceKind } from './SyntheticBanner'
+import SyntheticBanner from './SyntheticBanner'
 
-export default function Layout({ kind = 'synthetic' }: { kind?: WorkspaceKind }) {
+export default function Layout() {
+  const { workspace } = useCurrentWorkspace()
   return (
     <div className="app-shell">
       <SideNav />
       <div className="app-main">
-        <SyntheticBanner kind={kind} />
+        <SyntheticBanner kind={workspace?.kind} />
         <SafeModeBanner />
         <main className="app-content">
           <Outlet />

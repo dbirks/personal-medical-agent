@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiError } from '../api/client'
+import { api, ApiError } from '../api/client'
 import {
   authorizeFhirConnection,
   deleteConnection,
@@ -15,6 +15,7 @@ import {
 } from '../api/connections'
 import { subscribeEvents, type StreamEvent } from '../api/events'
 import { useCurrentWorkspace } from '../api/investigations'
+import { useWorkspaceContext } from '../api/workspaceContext'
 import FhirSetupGuide from './FhirSetupGuide'
 import HealthSystemPicker, { type HealthSystemChoice } from './HealthSystemPicker'
 import RelativeTime from './RelativeTime'
@@ -82,7 +83,9 @@ function connectionStatusDisplay(status: ConnectionStatus): { tone: PillTone; la
 }
 
 export default function ConnectionsPanel() {
-  const { workspaceId, loading: workspaceLoading, error: workspaceError } = useCurrentWorkspace()
+  const context = useWorkspaceContext()
+  const { workspaceId, workspace, loading: workspaceLoading, error: workspaceError, reload } =
+    useCurrentWorkspace()
   const [notice] = useState<Notice | null>(() => readCallbackNotice())
   const [setup, setSetup] = useState<FhirSetup | null>(null)
   const [setupError, setSetupError] = useState('')
@@ -104,6 +107,7 @@ export default function ConnectionsPanel() {
   const [authorizing, setAuthorizing] = useState(false)
   const [connectError, setConnectError] = useState('')
   const [connectConflict, setConnectConflict] = useState('')
+  const [creatingPersonal, setCreatingPersonal] = useState(false)
 
   const autoSyncedRef = useRef(false)
   const autoImportRef = useRef(false)
@@ -265,6 +269,27 @@ export default function ConnectionsPanel() {
     setStep(2)
   }
 
+  function switchWorkspace(id: string) {
+    context?.select(id)
+  }
+
+  async function createPersonalWorkspace() {
+    if (creatingPersonal) return
+    setCreatingPersonal(true)
+    try {
+      if (context) {
+        await context.create('My records', 'personal')
+      } else {
+        await api.post('/workspaces', { name: 'My records', kind: 'personal' })
+        reload()
+      }
+    } catch {
+      /* surfaced by the workspace provider / next render */
+    } finally {
+      setCreatingPersonal(false)
+    }
+  }
+
   async function handleAuthorize() {
     if (!workspaceId || !choice || authorizing) return
     setConnectError('')
@@ -417,7 +442,38 @@ export default function ConnectionsPanel() {
 
         {setup && !setup.configured && <FhirSetupGuide setup={setup} />}
 
-        {setup && setup.configured && (
+        {setup && workspace?.kind === 'synthetic' && (
+          <section className="stack personal-workspace-prompt" aria-labelledby="personal-workspace-heading">
+            <h3 id="personal-workspace-heading">Connect MyChart to a personal workspace</h3>
+            <p className="personal-workspace-note">
+              Real records never go into a synthetic workspace. Switch to a personal workspace or create one.
+            </p>
+            <div className="btn-group">
+              {(context?.workspaces ?? [])
+                .filter((item) => item.kind === 'personal')
+                .map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="btn btn--secondary"
+                    onClick={() => switchWorkspace(item.id)}
+                  >
+                    Switch to {item.name}
+                  </button>
+                ))}
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={creatingPersonal}
+                onClick={() => void createPersonalWorkspace()}
+              >
+                {creatingPersonal ? 'Creating…' : 'Create personal workspace'}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {setup && workspace?.kind !== 'synthetic' && setup.configured && (
           <section className="stack connect-wizard" aria-labelledby="connect-wizard-heading">
             <h3 id="connect-wizard-heading">Connect your health system</h3>
             <ol className="connect-steps">

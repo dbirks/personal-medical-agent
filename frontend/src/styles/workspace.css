@@ -1,0 +1,51 @@
+/* Workspace selection: side-nav switcher + personal-workspace prompt ------------ */
+
+.workspace-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.workspace-select {
+  width: 100%;
+  height: 32px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0 var(--sp-2);
+}
+
+.workspace-new {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.workspace-new-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.workspace-new-field input {
+  height: 32px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0 var(--sp-2);
+}
+
+.personal-workspace-note {
+  font-size: 13px;
+  color: var(--text-muted);
+}

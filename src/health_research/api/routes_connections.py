@@ -17,6 +17,7 @@ from health_research.connectors.fhir.sync import SUPPORTED_RESOURCE_TYPES
 from health_research.domain.common import Strict
 from health_research.ids import new_id, utcnow_iso
 from health_research.operational.jobs import JobQueue
+from health_research.operational.workspaces import WorkspaceRepo
 from health_research.services import Services
 
 router = APIRouter(tags=["connections"])
@@ -98,6 +99,19 @@ def _require_workspace(services: Services, workspace_id: str) -> int:
     if row is None:
         raise HTTPException(status_code=404, detail="workspace not found")
     return int(row["patient_generation"])
+
+
+def _require_personal_workspace(services: Services, workspace_id: str) -> None:
+    """Real records may only be connected to a personal workspace (spec §16.4)."""
+    try:
+        workspace = WorkspaceRepo(services.db).get(workspace_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="workspace not found") from None
+    if workspace.kind == "synthetic":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="connect real records to a personal workspace",
+        )
 
 
 def _fhir_oauth_config(services: Services) -> tuple[str, str]:
@@ -218,7 +232,7 @@ async def authorize_fhir(
     body: AuthorizeFhirRequest,
     services: Services = Depends(get_services),
 ) -> AuthorizeFhirResponse:
-    _require_workspace(services, w)
+    _require_personal_workspace(services, w)
     return await _begin_fhir_authorization(
         services,
         w,
@@ -239,7 +253,7 @@ async def reauthorize_fhir(
     services: Services = Depends(get_services),
 ) -> AuthorizeFhirResponse:
     """Re-run OAuth for an existing connection, reusing its stored FHIR base URL."""
-    _require_workspace(services, w)
+    _require_personal_workspace(services, w)
     row = services.db.query_one(
         "SELECT provider_base FROM connections WHERE id = ? AND workspace_id = ?",
         (connection_id, w),

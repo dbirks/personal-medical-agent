@@ -7,6 +7,7 @@ from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
 
 import httpx
+import pytest
 import respx
 from pydantic import SecretStr
 from test_connections import (
@@ -21,10 +22,23 @@ from test_connections import (
 
 from health_research.connectors.fhir.secrets import TokenStore
 from health_research.ids import utcnow
+from health_research.operational.workspaces import WorkspaceRepo
+from health_research.services import Services
 
 pytest_plugins = ("test_connections",)
 
 SETUP = "/api/v1/connections/fhir/setup"
+
+
+@pytest.fixture
+def workspace_id(svc: Services) -> str:
+    """Connect flows require a personal workspace, so this module overrides the shared fixture."""
+    return WorkspaceRepo(svc.db).create("Testy McFixture", "personal").id
+
+
+@pytest.fixture
+def synthetic_workspace_id(svc: Services) -> str:
+    return WorkspaceRepo(svc.db).create("Synthetic demo (Testy McFixture)", "synthetic").id
 
 
 def _discovery(mock):
@@ -228,3 +242,46 @@ def test_authorize_missing_redirect_message(client, svc, workspace_id):
     response = _authorize(client, workspace_id)
     assert response.status_code == 409
     assert "PUBLIC_BASE_URL" in response.json()["detail"]
+
+
+SYNTHETIC_DETAIL = "connect real records to a personal workspace"
+
+
+def test_authorize_rejects_synthetic_workspace(client, synthetic_workspace_id):
+    with respx.mock(assert_all_called=False) as mock:
+        _discovery(mock)
+        response = _authorize(client, synthetic_workspace_id)
+    assert response.status_code == 409
+    assert response.json()["detail"] == SYNTHETIC_DETAIL
+
+
+def test_reauthorize_rejects_synthetic_workspace(client, synthetic_workspace_id):
+    response = client.post(
+        f"/api/v1/workspaces/{synthetic_workspace_id}/connections/conn_fixture/reauthorize",
+        json={"offline_access": False},
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"] == SYNTHETIC_DETAIL
+
+
+def test_authorize_allows_personal_workspace(client, workspace_id):
+    with respx.mock(assert_all_called=True) as mock:
+        _discovery(mock)
+        response = _authorize(client, workspace_id)
+    assert response.status_code == 200
+    query = parse_qs(urlparse(response.json()["authorize_url"]).query)
+    assert query["code_challenge"][0] and query["state"][0]
+
+
+def test_personal_workspace_completes_oauth_flow(client, svc, workspace_id):
+    with respx.mock(assert_all_called=True) as mock:
+        conn_id = _complete_oauth(client, mock, workspace_id)
+    rows = svc.db.query("SELECT workspace_id, status FROM connections WHERE id=?", (conn_id,))
+    assert rows[0]["workspace_id"] == workspace_id and rows[0]["status"] == "connected"
+
+
+def test_synthetic_workspace_rows_are_untouched_by_the_guard(client, svc, synthetic_workspace_id):
+    listed = client.get(f"/api/v1/workspaces/{synthetic_workspace_id}/connections")
+    assert listed.status_code == 200
+    assert listed.json() == {"items": []}
+    assert client.get(f"/api/v1/workspaces/{synthetic_workspace_id}").json()["kind"] == "synthetic"

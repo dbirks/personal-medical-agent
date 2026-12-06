@@ -1,8 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ConnectionsPanel from './ConnectionsPanel'
+import { makePersonalWorkspace, makeWorkspace, renderWithWorkspace } from '../test/renderWithWorkspace'
+import type { Workspace } from '../api/investigations'
 import type { Connection, FhirSetup } from '../api/connections'
+
+const PERSONAL: Workspace = makePersonalWorkspace({ id: 'ws-1', name: 'Fixture' })
+const SYNTHETIC: Workspace = makeWorkspace({ id: 'ws-synth', name: 'Synthetic demo' })
 
 interface FakeStream {
   url: string
@@ -92,8 +96,8 @@ type FetchHandler = (url: string, init?: RequestInit) => Response | Promise<Resp
 function mockApiFetch(handler: FetchHandler) {
   const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input.toString()
-    if (url.endsWith('/workspaces')) {
-      return new Response(JSON.stringify({ items: [{ id: 'ws-1', name: 'Fixture', kind: 'synthetic' }] }))
+    if (url.endsWith('/workspaces') && (init?.method ?? 'GET') === 'GET') {
+      return new Response(JSON.stringify({ items: [{ id: 'ws-1', name: 'Fixture', kind: 'personal' }] }))
     }
     return handler(url, init)
   })
@@ -105,12 +109,8 @@ function json(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), { status })
 }
 
-function renderPanel() {
-  return render(
-    <MemoryRouter initialEntries={['/settings']}>
-      <ConnectionsPanel />
-    </MemoryRouter>,
-  )
+function renderPanel(workspaces: Workspace[] | (() => Workspace[]) = [PERSONAL], storedId?: string) {
+  return renderWithWorkspace(<ConnectionsPanel />, { route: '/settings', workspaces, storedId })
 }
 
 function installedSetupFetch(overrides: Partial<FhirSetup> = {}, connectionList: Connection[] = []) {
@@ -604,6 +604,71 @@ describe('ConnectionsPanel', () => {
     expect(alert).toHaveTextContent('Could not complete token exchange with the provider.')
     expect(alert.textContent).not.toContain('token_exchange_failed')
     expect(replaceSpy).toHaveBeenCalledWith(null, '', '/settings')
+  })
+
+  it('replaces the connect wizard with a personal-workspace prompt in a synthetic workspace', async () => {
+    installFakeEventSource()
+    installedSetupFetch({}, [])
+    renderPanel([SYNTHETIC])
+
+    expect(await screen.findByRole('heading', { name: 'Connect MyChart to a personal workspace' })).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Real records never go into a synthetic workspace. Switch to a personal workspace or create one.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try the Epic sandbox (test patients)' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Switch to Fixture' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create personal workspace' })).toBeInTheDocument()
+  })
+
+  it('offers a switch button per personal workspace and switches to it', async () => {
+    installFakeEventSource()
+    installedSetupFetch({}, [])
+    renderPanel([SYNTHETIC, PERSONAL], 'ws-synth')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch to Fixture' }))
+
+    expect(await screen.findByRole('heading', { name: 'Connect your health system' })).toBeInTheDocument()
+    expect(screen.queryByText('Connect MyChart to a personal workspace')).not.toBeInTheDocument()
+  })
+
+  it('creates a personal workspace from the synthetic prompt', async () => {
+    installFakeEventSource()
+    const list = [SYNTHETIC]
+    const fetcher = mockApiFetch((url, init) => {
+      if (url.includes('/connections/fhir/setup')) return json(makeSetup())
+      if (url.endsWith('/workspaces') && init?.method === 'POST') {
+        const created = { ...PERSONAL, name: 'My records' }
+        list.push(created)
+        return json(created, 201)
+      }
+      if (url.endsWith('/connections')) return json({ items: [] })
+      return json({})
+    })
+    renderPanel(() => list)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Create personal workspace' }))
+
+    await waitFor(() =>
+      expect(fetcher).toHaveBeenCalledWith(
+        '/api/v1/workspaces',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({ name: 'My records', kind: 'personal' }),
+        }),
+      ),
+    )
+    expect(await screen.findByRole('heading', { name: 'Connect your health system' })).toBeInTheDocument()
+  })
+
+  it('keeps the connection list visible in a synthetic workspace', async () => {
+    installFakeEventSource()
+    installedSetupFetch({}, [makeConnection()])
+    renderPanel([SYNTHETIC])
+
+    expect(await screen.findByText('fhir.example.org')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Record connections' })).toBeInTheDocument()
   })
 })
 

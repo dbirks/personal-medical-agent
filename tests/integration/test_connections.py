@@ -137,7 +137,8 @@ def svc(fhir_settings: Settings) -> Iterator[Services]:
 
 @pytest.fixture
 def workspace_id(svc: Services) -> str:
-    return WorkspaceRepo(svc.db).create("Testy McFixture", "synthetic").id
+    # Connecting real records requires a personal workspace (see routes_connections guard).
+    return WorkspaceRepo(svc.db).create("Testy McFixture", "personal").id
 
 
 @pytest.fixture
@@ -257,7 +258,7 @@ def test_authorize_409_when_fhir_config_missing(
     )
     svc = build_services(base_cfg, lock=False)
     try:
-        ws_id = WorkspaceRepo(svc.db).create("Testy McFixture", "synthetic").id
+        ws_id = WorkspaceRepo(svc.db).create("Testy McFixture", "personal").id
         with TestClient(create_app(base_cfg, svc)) as c:
             resp = c.post(
                 f"/api/v1/workspaces/{ws_id}/connections/fhir/authorize",

@@ -1,8 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Ready } from '../api/types'
 import { fakeFetch, readyPayload } from '../test/helpers'
+import { makeWorkspace, renderWithWorkspace } from '../test/renderWithWorkspace'
 import Layout from './Layout'
 import SafeModeBanner from './SafeModeBanner'
 
@@ -90,11 +90,7 @@ describe('SafeModeBanner', () => {
 
   it('renders below the synthetic banner in the app layout', async () => {
     globalThis.fetch = fakeFetch(activeReady('corruption detected at startup'))
-    const { container } = render(
-      <MemoryRouter>
-        <Layout />
-      </MemoryRouter>,
-    )
+    const { container } = renderWithWorkspace(<Layout />, { workspaces: [makeWorkspace()] })
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('corruption detected at startup')
     const banner = container.querySelector('.synthetic-banner') as Element
