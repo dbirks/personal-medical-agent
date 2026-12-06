@@ -9,6 +9,7 @@ from health_research.api import (
     routes_evidence,
     routes_fhir_directory,
     routes_health,
+    routes_home,
     routes_investigations,
     routes_knowledge,
     routes_operations,
@@ -22,6 +23,7 @@ from health_research.api import (
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(routes_admin.router)
 api_router.include_router(routes_health.router)
+api_router.include_router(routes_home.router)
 api_router.include_router(routes_investigations.router)
 api_router.include_router(routes_operations.router)
 api_router.include_router(routes_events.router)

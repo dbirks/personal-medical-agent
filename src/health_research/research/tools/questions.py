@@ -20,6 +20,12 @@ class RequestInformationResult(Strict):
     waiting: bool
 
 
+def bound_suggested_answers(values: list[str] | None, *, limit: int = 6, max_chars: int = 120) -> list[str]:
+    """Keep at most ``limit`` tap-able answers, each stripped and cut to ``max_chars``, empties dropped."""
+    cleaned = [text.strip()[:max_chars] for text in values or [] if isinstance(text, str)]
+    return [text for text in cleaned if text][:limit]
+
+
 def register_question_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
     @toolset.tool
     async def request_information(
@@ -28,16 +34,22 @@ def register_question_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
         why: str,
         gap_refs: list[str] | None = None,
         wait_required: bool = False,
+        suggested_answers: list[str] | None = None,
     ) -> RequestInformationResult | RepeatedCallError:
-        """Create an information request in the user inbox and optionally suspend until answered."""
+        """Create an information request in the user inbox and optionally suspend until answered.
+
+        suggested_answers: short answers the user can tap (e.g. 'Yes', 'No', 'Not sure').
+        """
         deps = ctx.deps
         tool_call_id = ctx.tool_call_id or new_id("tc")
         bounded_gaps = list((gap_refs or [])[:20])
+        bounded_answers = bound_suggested_answers(suggested_answers)
         args = {
             "question": question[:2000],
             "why": why[:2000],
             "gap_refs": bounded_gaps,
             "wait_required": wait_required,
+            "suggested_answers": bounded_answers,
         }
         async with tool_span(deps, "request_information", args) as span:
             if span.blocked_error is not None:
@@ -80,8 +92,9 @@ def register_question_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
                         conn.execute(
                             """
                             INSERT INTO information_requests (
-                              id, workspace_id, question, motivation, gap_refs_json, status, created_at
-                            ) VALUES (?, ?, ?, ?, ?, 'open', ?)
+                              id, workspace_id, question, motivation, gap_refs_json, suggested_answers_json,
+                              status, created_at
+                            ) VALUES (?, ?, ?, ?, ?, ?, 'open', ?)
                             """,
                             (
                                 req_id,
@@ -89,6 +102,7 @@ def register_question_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
                                 question[:2000],
                                 why[:2000],
                                 json.dumps(bounded_gaps),
+                                json.dumps(bounded_answers),
                                 now_iso,
                             ),
                         )

@@ -18,6 +18,7 @@ class QuestionInbox:
             raise KeyError(id)
         result = dict(row)
         result["gap_refs"] = json.loads(result.pop("gap_refs_json"))
+        result["suggested_answers"] = json.loads(result.pop("suggested_answers_json", None) or "[]")
         result["investigation_ids"] = [
             r["investigation_id"]
             for r in self.db.query(
