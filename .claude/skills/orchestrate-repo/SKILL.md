@@ -6,6 +6,7 @@ description: How to orchestrate development of this repo with pi-orch workers (m
 # Orchestrating this repo
 
 Generic workflow: the user-level `pi-orch` skill. This file holds the repo-specific parts.
+For live-model work (probe, live smoke, evals, tuning the research agent), use the `live-model-tuning` skill.
 
 ## Seats
 | Seat | Command | Use for |
