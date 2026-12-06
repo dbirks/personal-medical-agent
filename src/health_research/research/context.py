@@ -48,7 +48,24 @@ _URGENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
 )
 
-_DATE_KEYS = ("effective_time", "date", "recorded_at", "authored_on", "start", "created_at")
+# Clinical effective-date keys, in priority order. Never created_at/imported_at: those are import timestamps.
+_DATE_KEYS = (
+    "effective_time",
+    "effective_start",
+    "effective",
+    "start",
+    "occurred",
+    "occurred_at",
+    "date",
+    "recorded_at",
+    "authored_on",
+    "authored",
+    "documented_at",
+    "source_effective_time",
+    "effective_original",
+    "issued",
+    "created",
+)
 
 
 def estimate_tokens(text: str) -> int:
@@ -64,6 +81,7 @@ def detect_urgent_symptoms(text: str) -> list[str]:
 
 
 def _extract_date(item: Any) -> str | None:
+    """Clinical effective date of a record (never an import timestamp)."""
     if isinstance(item, BaseModel):
         data = item.model_dump(mode="json")
     elif isinstance(item, dict):
@@ -79,35 +97,171 @@ def _extract_date(item: Any) -> str | None:
     return None
 
 
+_COVERAGE_MAX_CHARS = 2500
+_COVERAGE_TRUNC_MARK = "\n[coverage truncated]"
+
+_ROW_KEYS = (
+    "id",
+    "source_version_id",
+    "kind",
+    "type",
+    "code",
+    "display",
+    "name",
+    "title",
+    "summary",
+    "content_type",
+    "media_type",
+    *_DATE_KEYS,
+)
+
+
+def _row_dict(item: Any) -> dict[str, Any]:
+    """Best-effort field view of a record row (dict, model, or object)."""
+    if isinstance(item, BaseModel):
+        return item.model_dump(mode="json")
+    if isinstance(item, dict):
+        return item
+    return {k: getattr(item, k, None) for k in _ROW_KEYS}
+
+
+def _display_of(item: Any) -> str:
+    """Human label for a record: display, then name/title/summary/type, then code."""
+    row = _row_dict(item)
+    for key in ("display", "name", "title", "summary", "type"):
+        val = row.get(key)
+        if isinstance(val, dict):
+            val = val.get("display") or val.get("text")
+        if isinstance(val, list) and val and isinstance(val[0], dict):
+            val = val[0].get("display") or val[0].get("text")
+        if isinstance(val, str) and val.strip():
+            return val.strip()[:60]
+    code = row.get("code")
+    if isinstance(code, dict):
+        code = code.get("code") or code.get("display")
+    if code is not None and str(code).strip():
+        return str(code).strip()[:60]
+    return "(unnamed)"
+
+
+def _fetch_all(
+    reader_fn: Any, workspace_id: str, *, page_size: int = 100, max_pages: int = 5
+) -> tuple[list[Any], bool, list[str]]:
+    """Page through a records reader up to a fixed bound; returns (items, truncated, limitations)."""
+    items: list[Any] = []
+    limitations: list[str] = []
+    cursor: str | None = None
+    truncated = False
+    for _ in range(max_pages):
+        page = reader_fn(workspace_id, cursor=cursor, limit=page_size)
+        items.extend(list(getattr(page, "items", []) or []))
+        limitations.extend(getattr(page, "limitations", []) or [])
+        cursor = getattr(page, "next_cursor", None)
+        if not cursor:
+            break
+    else:
+        truncated = cursor is not None
+    return items, truncated, limitations
+
+
+def _rows(value: Any) -> list[Any]:
+    return list(getattr(value, "items", value) or [])
+
+
 def _records_coverage_summary(deps: ResearchDeps) -> str:
-    """Build a compact counts-by-type and date-range summary without dumping raw records."""
+    """Inventory of what the record store holds: counts, clinical date range, types, events, documents."""
     try:
-        obs_page = deps.records.observations(deps.workspace_id, limit=100)
-        evt_page = deps.records.events(deps.workspace_id, limit=100)
-        docs_raw = deps.records.documents(deps.workspace_id)
+        obs_items, obs_truncated, obs_limits = _fetch_all(deps.records.observations, deps.workspace_id)
+        evt_items, evt_truncated, evt_limits = _fetch_all(deps.records.events, deps.workspace_id)
+        doc_items = _rows(deps.records.documents(deps.workspace_id))
     except Exception as exc:  # noqa: BLE001 - summary degrades gracefully if records store unavailable
         return f"Records coverage unavailable ({type(exc).__name__})."
 
-    obs_items = list(getattr(obs_page, "items", []) or [])
-    evt_items = list(getattr(evt_page, "items", []) or [])
-    doc_items = list(getattr(docs_raw, "items", docs_raw) or [])
-
-    obs_count = f"{len(obs_items)}+" if getattr(obs_page, "next_cursor", None) else str(len(obs_items))
-    evt_count = f"{len(evt_items)}+" if getattr(evt_page, "next_cursor", None) else str(len(evt_items))
-    doc_has_more = getattr(docs_raw, "next_cursor", None) is not None
-    doc_count = f"{len(doc_items)}+" if doc_has_more else str(len(doc_items))
+    obs_count = f"{len(obs_items)}+" if obs_truncated else str(len(obs_items))
+    evt_count = f"{len(evt_items)}+" if evt_truncated else str(len(evt_items))
+    doc_count = str(len(doc_items))
 
     dates = [d for item in (*obs_items, *evt_items, *doc_items) if (d := _extract_date(item)) is not None]
     date_range = f"{min(dates)} to {max(dates)}" if dates else "unknown"
-    limitations = [
-        *(getattr(obs_page, "limitations", []) or []),
-        *(getattr(evt_page, "limitations", []) or []),
+    limitations = list(obs_limits) + list(evt_limits)
+    if obs_truncated or evt_truncated:
+        limitations.append(f"Inventory covers the first {len(obs_items) + len(evt_items)} records only.")
+
+    lines = [
+        (
+            f"Observations: {obs_count}, Events: {evt_count}, Documents: {doc_count}; "
+            f"clinical date range: {date_range}."
+        )
     ]
-    lim_text = f" Limitations: {'; '.join(limitations[:3])}" if limitations else ""
-    return (
-        f"Observations: {obs_count}, Events: {evt_count}, Documents: {doc_count}; "
-        f"observed date range: {date_range}.{lim_text}"
-    )
+
+    types: dict[str, list[Any]] = {}
+    for item in obs_items:
+        label = _display_of(item)
+        entry = types.setdefault(label, [0, None])
+        entry[0] += 1
+        date = _extract_date(item)
+        if date and (entry[1] is None or date > entry[1]):
+            entry[1] = date
+    if types:
+        top = sorted(types.items(), key=lambda kv: (-kv[1][0], kv[0]))[:15]
+        rendered = [
+            f"{label} ({count}{', latest ' + latest if latest else ''})" for label, (count, latest) in top
+        ]
+        more = len(types) - len(top)
+        if more > 0:
+            rendered.append(f"(+{more} more types)")
+        lines.append("Observation types: " + "; ".join(rendered))
+
+    dated_events = [(_extract_date(item), item) for item in evt_items]
+    dated_events.sort(key=lambda pair: pair[0] or "", reverse=True)
+    if dated_events:
+        rendered = []
+        for date, item in dated_events[:15]:
+            row = _row_dict(item)
+            kind = row.get("kind") or row.get("type") or row.get("event_type") or "event"
+            rendered.append(f"{date or 'unknown-date'} {kind} {_display_of(item)}")
+        more = len(dated_events) - 15
+        if more > 0:
+            rendered.append(f"(+{more} more events)")
+        lines.append("Events: " + "; ".join(rendered))
+
+    if doc_items:
+        dated_docs = sorted(
+            ((_extract_date(item), item) for item in doc_items), key=lambda pair: pair[0] or "", reverse=True
+        )
+        rendered = []
+        for date, item in dated_docs[:15]:
+            row = _row_dict(item)
+            svid = row.get("source_version_id") or row.get("id") or "(unknown id)"
+            kind = row.get("kind") or row.get("content_type") or row.get("media_type") or "document"
+            title = row.get("title") or row.get("summary") or row.get("text") or ""
+            rendered.append(f"{svid} {kind} {date or 'unknown-date'} {str(title)[:60]}".rstrip())
+        more = len(dated_docs) - 15
+        if more > 0:
+            rendered.append(f"(+{more} more documents)")
+        lines.append(
+            "Documents:\n"
+            + "\n".join(f"- {r}" for r in rendered)
+            + "\nRead documents with read_source(source_version_id, search_text=...)"
+        )
+
+    if limitations:
+        lines.append("Limitations: " + "; ".join(dict.fromkeys(limitations)))
+    return _bounded("\n".join(lines))
+
+
+def _bounded(text: str) -> str:
+    """Keep the inventory under a hard character budget by dropping trailing lines."""
+    if len(text) <= _COVERAGE_MAX_CHARS:
+        return text
+    budget = _COVERAGE_MAX_CHARS - len(_COVERAGE_TRUNC_MARK)
+    lines = text.split("\n")
+    kept: list[str] = []
+    for line in lines:
+        if len("\n".join([*kept, line])) > budget:
+            break
+        kept.append(line)
+    return "\n".join(kept) + _COVERAGE_TRUNC_MARK
 
 
 def _prior_notes_summary(deps: ResearchDeps, *, max_notes: int = 5) -> list[str]:
