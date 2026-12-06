@@ -398,3 +398,19 @@ async def test_publish_finding_distant_handle_is_not_repaired(publish_env) -> No
     assert result.status == ChangesetStatus.INVALID
     assert result.repaired == {}
     assert any(given in err for err in result.errors)
+
+
+def test_finding_input_accepts_common_aliases_but_still_requires_kind():
+    import pytest
+    from pydantic import ValidationError
+
+    from health_research.research.tools.knowledge import FindingInput
+
+    f = FindingInput.model_validate(
+        {"content": "Glucose rose.", "citation_handle": "cit_1", "kind": "derived_result", "reason": "values"}
+    )
+    assert (f.statement, f.citation_handles, f.assessment_reason) == ("Glucose rose.", ["cit_1"], "values")
+    with pytest.raises(ValidationError):
+        FindingInput.model_validate(
+            {"statement": "x", "citation_handles": ["cit_1"], "assessment_reason": "y"}
+        )

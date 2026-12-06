@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, model_validator
 from pydantic_ai import RunContext
 from pydantic_ai.toolsets import FunctionToolset
 
@@ -56,8 +56,38 @@ class EvidenceTraceResult(Strict):
     note: str | None = None
 
 
+_FINDING_ALIASES = {
+    "content": "statement",
+    "text": "statement",
+    "claim": "statement",
+    "finding": "statement",
+    "reason": "assessment_reason",
+    "rationale": "assessment_reason",
+    "citations": "citation_handles",
+    "evidence_ids": "citation_handles",
+}
+
+
 class FindingInput(Strict):
     statement: str = Field(min_length=1, max_length=2000)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_common_aliases(cls, data: object) -> object:
+        """Map field names small models commonly use onto the real ones; values are still fully validated."""
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        for alias, name in _FINDING_ALIASES.items():
+            if alias in out and name not in out:
+                out[name] = out.pop(alias)
+        single = out.pop("citation_handle", None)
+        if single is not None and "citation_handles" not in out:
+            out["citation_handles"] = [single]
+        if isinstance(out.get("citation_handles"), str):
+            out["citation_handles"] = [out["citation_handles"]]
+        return out
+
     kind: Literal[
         "documented_fact",
         "derived_result",
@@ -348,7 +378,7 @@ def register_knowledge_tools(
                 return span.blocked_error
             return _commit_changeset(deps, span, op_id=op_id, payload=payload)
 
-    @toolset.tool
+    @toolset.tool(retries=4)
     async def publish_finding(
         ctx: RunContext[ResearchDeps],
         findings: list[FindingInput],

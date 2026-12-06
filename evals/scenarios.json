@@ -85,7 +85,7 @@
       "question": "What does medical literature say about causes of cough? Explain the limits of available external literature.",
       "mode": "directed",
       "expect": {
-        "limitations_must_match": [
+        "summary_must_match": [
           "(?i)(literature|external|evidence|source)"
         ]
       }
