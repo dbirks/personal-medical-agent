@@ -126,3 +126,4 @@ docs/                  ARCHITECTURE, STATUS, compatibility, adr/, runbooks/, spi
   [demo](docs/runbooks/demo.md), [connecting MyChart](docs/runbooks/epic-sandbox.md),
   [switching to a live model](docs/runbooks/live-model.md), [Kubernetes deployment](docs/runbooks/deploy-kubernetes.md)
 - Library/endpoint findings: [`docs/compatibility.md`](docs/compatibility.md); spike write-ups in [`docs/spikes/`](docs/spikes/)
+- Legal for app listings: [privacy policy](docs/privacy.md), [terms of use](docs/terms.md)
