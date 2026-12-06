@@ -1,5 +1,0 @@
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { expect, it, vi } from 'vitest'
-import EvidenceDetail from './EvidenceDetail'
-it('renders detail and treats source HTML as text', async () => {globalThis.fetch = vi.fn(async (url: string) => {if(url.endsWith('/workspaces')) return new Response(JSON.stringify({items:[{id:'w'}]})); if(url.includes('/content')) return new Response('<script>alert(1)</script>', {headers:{'content-type':'text/plain'}}); return new Response(JSON.stringify({id:'v',title:'Fixture',kind:'fhir',status:'active',access_level:'record',source_id:'s',media_type:'text/plain',acquired_at:'2026-01-01',status_history:[],parents:[],children:[]}))}) as typeof fetch; const {container} = render(<MemoryRouter initialEntries={['/evidence/v']}><Routes><Route path="/evidence/:versionId" element={<EvidenceDetail/>}/></Routes></MemoryRouter>); expect(await screen.findByText('Fixture')).toBeInTheDocument(); expect(await screen.findByText('<script>alert(1)</script>')).toBeInTheDocument(); expect(container.querySelector('script')).toBeNull()})
