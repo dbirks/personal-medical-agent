@@ -17,3 +17,5 @@ model contract, graph schema and milestones.
 | [0008](0008-trusted-identity-proxy.md) | Trusted identity proxy for network access (amends 0006) | accepted |
 | [0009](0009-live-medgemma-settings.md) | Live MedGemma 2: reasoning off, native JSON schema | superseded by 0010 |
 | [0010](0010-thinking-on-configurable-reasoning.md) | MedGemma thinking on; reasoning effort adjustable at runtime | accepted |
+| [0011](0011-online-backup-endpoint.md) | Online backup endpoint with bearer token (amends 0008) | accepted |
+| [0012](0012-personal-workspaces-for-real-records.md) | Personal workspaces are the only home for real records | accepted |

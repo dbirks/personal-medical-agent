@@ -329,3 +329,72 @@ def test_publish_finding_registered_in_default_toolset() -> None:
     assert "propose_knowledge_changes" in default_tools
     assert "publish_finding" in build_toolset("targeted_challenge").tools
     assert "publish_finding" not in build_toolset("fresh_evidence").tools
+
+
+async def test_publish_finding_repairs_miscopied_handle(publish_env) -> None:
+    env = publish_env
+    ref1 = env.registry.issue(
+        workspace_id=env.ws_id,
+        investigation_id=env.inv_id,
+        execution_id="exec_repair_1",
+        source_version_id=env.sv1,
+        locator=Locator(format="json_pointer", json_pointer="/valueString"),
+    )
+    ref2 = env.registry.issue(
+        workspace_id=env.ws_id,
+        investigation_id=env.inv_id,
+        execution_id="exec_repair_2",
+        source_version_id=env.sv2,
+        locator=Locator(format="text_span", start=36, end=85),
+    )
+    assert ref1.handle is not None and ref2.handle is not None
+    miscopied = ref1.handle[:9] + ref1.handle[10:]  # dropped character
+
+    result = await _call_publish_finding(
+        env.deps,
+        [
+            FindingInput(
+                statement="Testy McFixture had LDL cholesterol 168 mg/dL.",
+                kind="documented_fact",
+                citation_handles=[miscopied, ref2.handle],
+                assessment_reason="Directly recorded in lab observation.",
+            )
+        ],
+        "Publish finding with a miscopied handle",
+    )
+
+    assert result.status == ChangesetStatus.ACCEPTED
+    assert result.errors == []
+    assert result.repaired == {miscopied: ref1.handle}
+    assert len(result.accepted_version_ids) == 1
+    claim = env.queries.get_claim_version(result.accepted_version_ids[0])
+    assert {citation.handle for citation in claim.evidence_citations} == {ref1.handle, ref2.handle}
+
+
+async def test_publish_finding_distant_handle_is_not_repaired(publish_env) -> None:
+    env = publish_env
+    env.registry.issue(
+        workspace_id=env.ws_id,
+        investigation_id=env.inv_id,
+        execution_id="exec_repair_far",
+        source_version_id=env.sv1,
+        locator=Locator(format="json_pointer", json_pointer="/valueString"),
+    )
+    given = "cit_" + "F" * 26
+
+    result = await _call_publish_finding(
+        env.deps,
+        [
+            FindingInput(
+                statement="Testy McFixture has an unverifiable citation.",
+                kind="documented_fact",
+                citation_handles=[given],
+                assessment_reason="Far from any issued handle.",
+            )
+        ],
+        "Should reject a handle that is not a unique near miss",
+    )
+
+    assert result.status == ChangesetStatus.INVALID
+    assert result.repaired == {}
+    assert any(given in err for err in result.errors)

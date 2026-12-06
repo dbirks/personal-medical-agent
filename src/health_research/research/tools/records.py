@@ -10,7 +10,8 @@ from pydantic import BaseModel, Field
 from pydantic_ai import RunContext
 from pydantic_ai.toolsets import FunctionToolset
 
-from health_research.domain.common import Strict
+from health_research.domain.common import Locator, Strict
+from health_research.evidence.passages import LocatorError
 from health_research.research.deps import ResearchDeps
 from health_research.research.guards import RepeatedCallError, tool_span
 
@@ -69,6 +70,7 @@ class RecordItem(Strict):
     date: str | None = None
     source_version_id: str | None = None
     pointer: str | None = None
+    citation_handle: str | None = None
     status: str | None = None
     superseded: bool = False
 
@@ -272,7 +274,31 @@ def register_records_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
             elif not fallback and query.record_type == "all" and len(items) > limit:
                 limitations.append("Combined results truncated to limit; filter by record_type for paging.")
 
-            span.set_output(output_refs={"count": len(bounded)})
+            handles: list[str] = []
+            failed = 0
+            for item in bounded:
+                if not item.source_version_id or (item.superseded and not query.include_superseded):
+                    continue
+                try:
+                    registry = getattr(deps, "citations", None)
+                    if registry is None:
+                        raise KeyError("citation registry unavailable")
+                    ref = registry.issue(
+                        workspace_id=deps.workspace_id,
+                        investigation_id=deps.investigation_id,
+                        execution_id=span.exec_id,
+                        source_version_id=item.source_version_id,
+                        locator=Locator(format="json_pointer", json_pointer=item.pointer or ""),
+                    )
+                    item.citation_handle = ref.handle
+                    if ref.handle:
+                        handles.append(ref.handle)
+                except LocatorError, KeyError:
+                    failed += 1
+            if failed:
+                limitations.append(f"Some records could not be cited: {failed}")
+
+            span.set_output(output_refs={"count": len(bounded), "citation_handles": handles})
             return RecordPage(
                 items=bounded,
                 next_cursor=next_cursor,

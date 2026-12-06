@@ -402,6 +402,8 @@ def _add_candidate_version(candidates: list[str], sv_id: Any) -> None:
 
 def _record_retry_feedback(state: _ConversationState, text: str) -> None:
     state.last_retry_feedback = text
+    # Only the rejected ids precede the hint list of valid handles; never treat those hints as rejected.
+    text = text.split("Valid handles include")[0]
     if "evidence_ids" in text or "read_source" in text or "not read" in text:
         for match in re.findall(r"\bcit_[A-Za-z0-9_]+\b", text):
             state.rejected_evidence_ids.add(match)

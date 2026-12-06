@@ -25,6 +25,7 @@ from health_research.domain.knowledge import (
     Scope,
     TemporalStatus,
 )
+from health_research.evidence.handle_match import resolve_near_miss
 from health_research.ids import canonical_hash
 from health_research.research.deps import ResearchDeps
 from health_research.research.guards import RepeatedCallError, ToolSpan, tool_span
@@ -83,6 +84,7 @@ class PublishFindingResult(Strict):
     accepted_version_ids: list[str] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
     available_handles: list[str] = Field(default_factory=list)
+    repaired: dict[str, str] = Field(default_factory=dict)
 
 
 def _make_op_id(deps: ResearchDeps, tool_call_id: str | None) -> str:
@@ -94,15 +96,29 @@ def _available_handles(deps: ResearchDeps, limit: int = 20) -> list[str]:
     return [f"{ref.handle}: {ref.excerpt[:80]}" for ref in reversed(handles[-limit:]) if ref.handle]
 
 
-def _expand_finding_handles(deps: ResearchDeps, handles: list[str]) -> tuple[list[CitationRef], list[str]]:
+def _expand_finding_handles(
+    deps: ResearchDeps, handles: list[str]
+) -> tuple[list[CitationRef], list[str], dict[str, str]]:
     refs: list[CitationRef] = []
     errors: list[str] = []
+    repaired: dict[str, str] = {}
     inherited_ids = tuple(getattr(deps, "inherited_investigation_ids", ()) or ())
+    known_handles: list[str] | None = None
     for handle in handles:
         ref = deps.citations.get(handle)
         if ref is None:
-            errors.append(f"Unknown citation handle: {handle}")
-            continue
+            if known_handles is None:
+                known_handles = [
+                    h.handle
+                    for h in deps.citations.handles_for_investigation(deps.investigation_id)
+                    if h.handle
+                ]
+            resolved = resolve_near_miss(handle, known_handles)
+            ref = deps.citations.get(resolved) if resolved is not None else None
+            if ref is None:  # pragma: no cover - defensive
+                errors.append(f"Unknown citation handle: {handle}")
+                continue
+            repaired[handle] = resolved
         verify_errors = [
             code
             for code in deps.citations.verify(
@@ -117,7 +133,7 @@ def _expand_finding_handles(deps: ResearchDeps, handles: list[str]) -> tuple[lis
             errors.append(f"Invalid citation handle {handle}: {', '.join(verify_errors)}")
             continue
         refs.append(ref)
-    return refs, errors
+    return refs, errors, repaired
 
 
 def _format_validation_errors(exc: ValidationError, *, prefix: str = "") -> list[str]:
@@ -360,9 +376,11 @@ def register_knowledge_tools(
             proposals: list[ClaimProposal] = []
             handle_errors: list[str] = []
             validation_errors: list[str] = []
+            repaired_handles: dict[str, str] = {}
 
             for index, finding in enumerate(findings, start=1):
-                refs, errs = _expand_finding_handles(deps, finding.citation_handles)
+                refs, errs, repaired = _expand_finding_handles(deps, finding.citation_handles)
+                repaired_handles.update(repaired)
                 if errs:
                     handle_errors.extend(errs)
                     continue
@@ -397,6 +415,7 @@ def register_knowledge_tools(
                     status=ChangesetStatus.INVALID,
                     errors=[*handle_errors, *validation_errors],
                     available_handles=_available_handles(deps),
+                    repaired=dict(repaired_handles),
                 )
 
             try:
@@ -407,6 +426,7 @@ def register_knowledge_tools(
                     status=ChangesetStatus.INVALID,
                     errors=_format_validation_errors(exc),
                     available_handles=_available_handles(deps),
+                    repaired=dict(repaired_handles),
                 )
 
             result = _commit_changeset(deps, span, op_id=op_id, payload=payload)
@@ -417,4 +437,5 @@ def register_knowledge_tools(
                 available_handles=[]
                 if result.status == ChangesetStatus.ACCEPTED
                 else _available_handles(deps),
+                repaired=dict(repaired_handles),
             )

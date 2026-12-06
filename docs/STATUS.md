@@ -61,8 +61,12 @@ Run one with `uv run pytest -k aNN`.
 
 ## Deployment
 
-CI publishes `ghcr.io/dbirks/personal-medical-agent:main` after green checks; the home cluster runs it tailnet-only
-behind the Tailscale ingress with trusted-identity auth (ADR-0008, docs/runbooks/deploy-kubernetes.md), fake model.
+CI publishes `ghcr.io/dbirks/personal-medical-agent:main` after green checks and Flux keeps the home cluster on it,
+tailnet-only behind the Tailscale ingress with trusted-identity auth (ADR-0008, docs/runbooks/deploy-kubernetes.md).
+The cluster runs the live MedGemma 2 endpoint with reasoning at high (ADR-0010), not the fake model. A nightly
+online backup CronJob posts `/api/v1/admin/backup` with the `BACKUP_TOKEN` bearer (ADR-0011), verified on the
+cluster 2026-12-06. MyChart sync still waits on the owner's Epic client ID in the SOPS Secret
+`personal-medical-agent-fhir` (docs/runbooks/epic-sandbox.md).
 
 ## Definition of done (spec §22)
 
