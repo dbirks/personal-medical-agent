@@ -154,6 +154,7 @@ class BranchClaim(Strict):
 
 class BranchView(Strict):
     id: str
+    workspace_id: str | None = None
     title: str
     why: str
     kind: BranchKind
@@ -270,6 +271,7 @@ class BranchService:
         sources = self._sources(claims)
         return BranchView(
             id=inv.id,
+            workspace_id=inv.workspace_id,
             title=inv.objective.question,
             why=inv.objective.motivation,
             kind=kind,

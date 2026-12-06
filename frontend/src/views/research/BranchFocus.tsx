@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getBranch, type BranchSource, type BranchStep, type BranchView } from '../../api/branch'
 import { ApiError, api } from '../../api/client'
 import { useDebouncedCallback, useEventStream } from '../../api/events'
+import { useWorkspaceContext } from '../../api/workspaceContext'
 import {
   cancelInvestigation,
   type ExecutionListOut,
@@ -184,6 +185,14 @@ export default function BranchFocus() {
   const navigate = useNavigate()
   const [revision, setRevision] = useState(0)
   const [branch, setBranch] = useState<BranchView | undefined>(undefined)
+  const workspaceContext = useWorkspaceContext()
+  const branchWorkspace = branch?.workspace_id
+  // A deep link can open a branch from another workspace: follow it so the outline and sources match.
+  useEffect(() => {
+    if (!workspaceContext || workspaceContext.loading || !branchWorkspace) return
+    if (branchWorkspace === workspaceContext.workspaceId) return
+    if (workspaceContext.workspaces.some((item) => item.id === branchWorkspace)) workspaceContext.select(branchWorkspace)
+  }, [branchWorkspace, workspaceContext])
   const [detail, setDetail] = useState<InvestigationDetailOut | undefined>(undefined)
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')

@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BranchSource, BranchStep, BranchView } from '../../api/branch'
 import type { ExecutionListOut, InvestigationDetailOut, JobSummary } from '../../api/investigations'
+import { WORKSPACE_STORAGE_KEY, WorkspaceProvider } from '../../api/workspaceContext'
 import BranchFocus from './BranchFocus'
 
 // Conspicuously fictional fixtures.
@@ -317,6 +318,34 @@ describe('BranchFocus', () => {
       await screen.findByText("Why I'm looking: The rash appeared the week the bottle changed."),
     ).toBeInTheDocument()
     expect(screen.getByText('Two fixture notes disagree about onset.')).toBeInTheDocument()
+  })
+
+  it('switches to the branch\'s workspace when a deep link opens a thread from another one', async () => {
+    serve({ branch: branchFixture({ workspace_id: 'ws_other' }) })
+    const branchFetch = globalThis.fetch
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).split('?')[0].endsWith('/workspaces')) {
+        return json({
+          items: [
+            { id: 'ws_current', name: 'Fixture current', kind: 'synthetic', patient_generation: 0, config: {}, created_at: '2026-01-01T00:00:00Z' },
+            { id: 'ws_other', name: 'Fixture other', kind: 'synthetic', patient_generation: 0, config: {}, created_at: '2026-01-01T00:00:00Z' },
+          ],
+        })
+      }
+      return branchFetch(input, init)
+    }) as unknown as typeof fetch
+    localStorage.setItem(WORKSPACE_STORAGE_KEY, 'ws_current')
+    render(
+      <WorkspaceProvider>
+        <MemoryRouter initialEntries={['/research/inv_fixture_1']}>
+          <Routes>
+            <Route path="/research/:id" element={<BranchFocus />} />
+          </Routes>
+        </MemoryRouter>
+      </WorkspaceProvider>,
+    )
+    await waitFor(() => expect(localStorage.getItem(WORKSPACE_STORAGE_KEY)).toBe('ws_other'))
+    localStorage.removeItem(WORKSPACE_STORAGE_KEY)
   })
 
   it('leaves out the why line when there is no reason yet', async () => {

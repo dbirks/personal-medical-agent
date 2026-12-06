@@ -58,6 +58,7 @@ export interface BranchClaim {
 
 export interface BranchView {
   id: string
+  workspace_id?: string | null
   title: string
   why: string
   kind: BranchKind

@@ -328,6 +328,7 @@ def test_branch_minimal_running_investigation(env: Env) -> None:
     assert view["state"] == "running"
     assert view["origin"] == "you_asked"
     assert view["title"] == "Does chamomile steady the pulse?"
+    assert view["workspace_id"] == WS
     assert view["why"] == "Curious whether it is worth tracking"
     assert view["outcome"] is None
     assert view["summary"] is None
