@@ -20,6 +20,16 @@ from health_research.operational.workspaces import WorkspaceRepo
 from health_research.services import build_services
 
 
+def _last_error(db, investigation_id: str) -> str | None:
+    """Most recent failed execution error for a scenario's investigation (diagnostics only)."""
+    row = db.query_one(
+        "SELECT name, error FROM executions WHERE investigation_id = ? AND status = 'failed' "
+        "ORDER BY started_at DESC LIMIT 1",
+        (investigation_id,),
+    )
+    return f"{row['name']}: {(row['error'] or '')[:500]}" if row else None
+
+
 def markdown(report: dict[str, Any]) -> str:
     lines = [
         "| Scenario | Status | Score | Model calls | Duration (s) |",
@@ -105,6 +115,8 @@ async def run(settings: Settings, ids: list[str], out: Path, timeout_s: float) -
                         "duration_s": round(duration, 3),
                         "model_calls": count["n"],
                         "summary": (outcome or {}).get("summary", ""),
+                        "termination_reason": getattr(inv, "termination_reason", None),
+                        "error": _last_error(services.db, inv.id) if status != "completed" else None,
                     }
                 )
             report = {

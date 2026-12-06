@@ -36,7 +36,17 @@ def test_fake_runner_writes_reports(tmp_path: Path) -> None:
     assert set(report["model"]) == {"mode", "name", "reasoning_effort"}
     row = report["scenarios"][0]
     assert row["id"] == "onset-before-rx"
-    assert set(row) == {"id", "status", "score", "checks", "duration_s", "model_calls", "summary"}
+    assert set(row) == {
+        "id",
+        "status",
+        "score",
+        "checks",
+        "duration_s",
+        "model_calls",
+        "summary",
+        "termination_reason",
+        "error",
+    }
     assert all(set(check) == {"name", "passed", "detail"} for check in row["checks"])
     assert "| onset-before-rx |" in output.with_suffix(".md").read_text()
 
