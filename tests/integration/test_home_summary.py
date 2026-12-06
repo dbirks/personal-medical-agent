@@ -419,8 +419,10 @@ def test_fyi_uses_seven_day_window_when_never_seen(home):
 @pytest.mark.parametrize(
     ("summary", "expected"),
     [
-        ("Short answer", "Short answer"),
-        ("First sentence. Second sentence", "First sentence"),
+        ("Short answer", "Short answer."),
+        ("Is it? Yes", "Is it? Yes."),
+        ("Done!", "Done!"),
+        ("First sentence. Second sentence", "First sentence."),
         ("y" * 200, "y" * 180 + "."),
     ],
 )
