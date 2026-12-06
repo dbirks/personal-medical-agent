@@ -12,18 +12,27 @@ Screenshots are saved to `tests/e2e/artifacts/` (gitignored except `.gitignore`)
 
 ## Steps covered
 
-1. **ensure_frontend_dist** — verifies `frontend/dist/index.html` exists (runs `pnpm --dir frontend build` if missing).
-2. **run_demo** — runs `uv run health-research demo` against the fresh `DATA_DIR` before the server starts, releasing its database lock.
-3. **start_server** — picks a free loopback port (`9100–9999`), starts `uv run health-research serve --port <port>` with `DATA_DIR=<tempdir>` and `MODEL_MODE=fake`, and waits up to 30 s for `GET /api/v1/health`.
-4. **home_banner** — opens `/` in headless Chromium via `@playwright/cli`, asserts the `SYNTHETIC WORKSPACE` banner and `Home` heading with no error banner, and captures `01-home.png`.
-5. **demo acceptance checks** — checks the persisted demo in the browser as described below.
-6. **seed_via_api** — creates a synthetic workspace (`POST /api/v1/workspaces`) and a directed investigation in the demo workspace (`POST /api/v1/workspaces/{id}/investigations`), then polls briefly so the fake worker processes the job.
-7. **investigations_list_and_detail** — navigates to `/investigations`, verifies the seeded investigation appears (`02-investigations.png`), clicks into its detail page, and verifies the question and status pill render (`03-investigation-detail.png`).
-8. **operations_broker_stats** — navigates to `/operations`, asserts the `Jobs` and `Inference` broker stats (`Pending`, `In flight`, `p50 latency`) render with no error banner, and captures `04-operations.png`.
-9. **evidence_page** — navigates to `/evidence`, verifies its heading with no error banner, and captures `05-evidence.png`.
-10. **knowledge_page** — navigates to `/knowledge`, verifies its heading with no error banner, and captures `06-knowledge.png`.
-11. **questions_page** — navigates to `/questions`, verifies its heading with no error banner, and captures `07-questions.png`.
-12. **settings_fake_readiness** — navigates to `/settings`, verifies `Settings` heading, `Mode: fake`, and `Model: fake (scripted)` readiness badge with no error banner, and captures `08-settings.png`.
+1. **ensure_frontend_dist** — verifies `frontend/dist/index.html` exists (builds it if missing).
+2. **run_demo** — runs `uv run health-research demo` against the fresh `DATA_DIR` before the server starts.
+3. **start_server** — starts `health-research serve` on a free loopback port with `MODEL_MODE=fake` and a fixed fake
+   model name, and waits for `GET /api/v1/health`.
+4. **seed_via_api** — creates a synthetic workspace and a directed investigation in the demo workspace, and inserts one
+   open question with suggested answers into `operational.sqlite` (no API creates questions).
+5. **home_banner** — For you: the "Synthetic data" tag, one of the four state sentences, no error alert.
+6. **for_you_answer_undo** — answers the seeded question inline, checks the Undo toast, undoes, and checks the row
+   returns.
+7. **demo acceptance checks** — see below (`demo_home`, `demo_timeline`, `keyboard_tabs`, `demo_knowledge`,
+   `demo_provenance`, `demo_source`, `demo_investigation`). The old `/timeline` and `/investigations` routes are
+   checked to redirect to `/records/timeline` and `/research`.
+8. **research_list_and_detail** — Research: the thread outline lists the seeded question; opening it shows the branch
+   title and a state word or kind chip.
+9. **operations_broker_stats** — `/settings#engine`: "Research engine", the queue counts line and the workers line.
+10. **evidence_page** — Records: heading, the drawers (MyChart, Uploads, Papers, Your answers, Analyses) and Sources.
+11. **knowledge_page** — Knowledge: heading and "About you" (Read view).
+12. **questions_page** — questions live on For you: a question row or hero card, or a no-question state sentence.
+13. **settings_fake_readiness** — Settings: "Model: <name> (fake)" and "Not ready".
+
+On failure a step prints the exception and saves the last page snapshot to `tests/e2e/artifacts/fail-<name>.yml`.
 
 ## Extending
 
@@ -31,6 +40,6 @@ Screenshots are saved to `tests/e2e/artifacts/` (gitignored except `.gitignore`)
 
 ## Demo acceptance checks
 
-Before the API seed creates additional research, the runner checks the demo claim and complete coverage on Home; namespaces, observations with units and corrected events on Timeline; two claim revisions and provenance on Knowledge; the linked safe source viewer; and the partially answered investigation, its termination reason and research trace. Screenshots are saved in `tests/e2e/artifacts/`. Each check reports a failure when its requested UI detail is absent, and subsequent checks still run.
+Before the API seed creates additional research, the runner checks the For you status line and ask box; namespaces, observations with units and corrected events on Timeline; claim history and provenance on Knowledge; the source passage viewer opened from a citation; and the partly answered investigation in Research, its termination reason and research trace. Screenshots are saved in `tests/e2e/artifacts/`. Each check reports a failure when its requested UI detail is absent, and subsequent checks still run.
 
 The demo command exits before the server starts. Consequently the investigation outcome, termination reason and execution data must load from persisted state after a real process restart (A27).

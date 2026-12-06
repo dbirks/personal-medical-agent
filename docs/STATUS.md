@@ -15,6 +15,7 @@ Living status of milestones, acceptance tests and blockers. Updated every wave.
 | M6 Autonomous discovery | done (fake model) | initial discovery objectives, auto_discovery pause, notification restraint |
 | M7 Personal connection | blocked (provider) | SMART authorize/callback (PKCE), read-only `fhir.sync` job, refresh/needs_reauth/Reconnect, confidential-client refresh tokens; guided Settings flow (setup guide with redirect URI, offline search of Epic's 95k-organization Brands directory, sandbox preset, review step, automatic first import); discovery verified live against Epic's sandbox. Real sync needs the owner's fhir.epic.com registration (see Blockers, docs/runbooks/epic-sandbox.md) |
 | M8 Refine/demo | done | e2e flow, §19.4 demo (`health-research demo`), safe mode, web hardening done; README, doctor/verify, profile polish, lazy research trace, live refresh, runbooks done; DoD audit in docs/dod-audit.md |
+| Aide UI redesign | done (cluster check pending) | ADR-0013: For you (four states from `GET /workspaces/{w}/home`, inline answers with undo, ask box), Research (thread outline, branch view), Knowledge (Read / Map), Records (drawers, timeline, passage viewer), Settings (research engine, backups, theme); Mochi tokens, light/dark/system, self-hosted fonts, contrast guard test; old routes redirect |
 
 ## Acceptance tests (spec §19.3)
 
