@@ -60,6 +60,9 @@ _WRITING_LABELS: dict[str, str] = {
     **dict.fromkeys(ANALYSIS_TOOLS, "Ran an analysis"),
     **dict.fromkeys(WRITING_TOOLS, "Wrote up findings"),
     **dict.fromkeys(QUESTION_TOOLS, "Asked you a question"),
+    "inspect_knowledge": "Checked what I already know",
+    "search_knowledge": "Checked what I already know",
+    "await_investigations": "Waited on related threads",
 }
 
 EVIDENCE_WORDS: dict[str, str] = {
@@ -597,19 +600,26 @@ class BranchService:
             """,
             (investigation_id,),
         )
-        steps: list[BranchStep] = []
+        # Several tools share one plain-language label (e.g. every record tool is "Searched your records"):
+        # merge them so each activity appears once, in order of first use.
+        merged: dict[str, dict[str, int | str]] = {}
         for row in rows:
             name = str(row["name"])
-            steps.append(
-                BranchStep(
-                    id=f"tool:{name}",
-                    label=_WRITING_LABELS.get(name, name.replace("_", " ")),
-                    state="now" if int(row["running"] or 0) > 0 else "done",
-                    meta=f"{int(row['calls'])}×",
-                    reopen=None,
-                    investigation_id=None,
-                )
+            label = _WRITING_LABELS.get(name, name.replace("_", " ").capitalize())
+            entry = merged.setdefault(label, {"id": f"tool:{name}", "calls": 0, "running": 0})
+            entry["calls"] = int(entry["calls"]) + int(row["calls"])
+            entry["running"] = int(entry["running"]) + int(row["running"] or 0)
+        steps: list[BranchStep] = [
+            BranchStep(
+                id=str(entry["id"]),
+                label=label,
+                state="now" if int(entry["running"]) > 0 else "done",
+                meta=f"{int(entry['calls'])}×",
+                reopen=None,
+                investigation_id=None,
             )
+            for label, entry in merged.items()
+        ]
         return steps
 
     # --- would change --------------------------------------------------------------------------------

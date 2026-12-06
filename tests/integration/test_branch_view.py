@@ -734,22 +734,31 @@ def test_branch_child_investigation_limit_is_twenty(env: Env) -> None:
         ("run_python", "Ran an analysis"),
         ("publish_finding", "Wrote up findings"),
         ("request_information", "Asked you a question"),
-        ("await_investigations", "await investigations"),
+        ("await_investigations", "Waited on related threads"),
+        ("some_new_tool", "Some new tool"),
     ],
 )
 def test_branch_tool_steps_are_grouped(env: Env, name: str, label: str) -> None:
     inv = env.investigation()
     env.execution(inv, name)
     env.execution(inv, name)
-    env.execution(inv, "read_source", status="running")
-    steps = {step["id"]: step for step in branch(env, inv)["steps"]}
-    grouped = steps[f"tool:{name}"]
-    assert grouped["label"] == label
+    steps = {step["label"]: step for step in branch(env, inv)["steps"]}
+    grouped = steps[label]
     assert grouped["meta"] == "2×"
     assert grouped["state"] == "done"
     assert grouped["investigation_id"] is None
     assert grouped["reopen"] is None
-    assert steps["tool:read_source"]["state"] == "now"
+
+
+def test_branch_tools_sharing_a_label_merge_into_one_step(env: Env) -> None:
+    inv = env.investigation()
+    env.execution(inv, "search_records")
+    env.execution(inv, "search_records")
+    env.execution(inv, "read_source", status="running")
+    steps = [step for step in branch(env, inv)["steps"] if step["label"] == "Searched your records"]
+    assert len(steps) == 1
+    assert steps[0]["meta"] == "3×"
+    assert steps[0]["state"] == "now"
 
 
 def test_branch_failed_child_is_a_dead_end(env: Env) -> None:

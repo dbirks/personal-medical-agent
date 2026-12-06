@@ -16,13 +16,15 @@ describe('routing', () => {
   })
 
   it('redirects /investigations to Research', () => {
-    visit('/investigations')
-    expect(screen.getByRole('heading', { level: 1, name: 'Investigations' })).toBeInTheDocument()
+    const router = createMemoryRouter(routes, { initialEntries: ['/investigations'] })
+    render(<RouterProvider router={router} />)
+    expect(router.state.location.pathname).toBe('/research')
   })
 
   it('redirects an old investigation link to its Research branch', () => {
-    visit('/investigations/inv_123')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('inv_123')
+    const router = createMemoryRouter(routes, { initialEntries: ['/investigations/inv_123'] })
+    render(<RouterProvider router={router} />)
+    expect(router.state.location.pathname).toBe('/research/inv_123')
   })
 
   it('shows a not found view with a link home', () => {
