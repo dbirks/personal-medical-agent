@@ -1,0 +1,344 @@
+/* Aide Settings page (docs/design/aide-brief.md §5.6). Sections are .card
+   primitives from aide.css; this file only adds the page chrome, the sticky
+   in-page nav and the section-specific bits. */
+
+.settings-page.page-narrow {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 860px; /* wider than the default .page-narrow for the engine form */
+}
+
+.settings-title {
+  font-size: var(--fs-h1);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+/* Sticky in-page nav ---------------------------------------------------- */
+
+.settings-nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--bg);
+}
+
+.settings-nav__link {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.settings-nav__link:hover {
+  background: var(--accent-weak);
+  text-decoration: none;
+}
+
+.settings-nav__link:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* Sections --------------------------------------------------------------- */
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-margin-top: 64px;
+}
+
+.settings-section h2 {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.settings-lead {
+  font-size: 15px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.settings-help {
+  font-size: 13px;
+  color: var(--text-subtle);
+  margin: 0;
+}
+
+.settings-note {
+  font-size: 13px;
+  color: var(--text-subtle);
+  margin: 0;
+}
+
+/* Alerts ------------------------------------------------------------------ */
+
+.settings-alert {
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 14px;
+  margin: 0;
+}
+
+.settings-warn {
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--warn);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0;
+}
+
+/* Connections: let the legacy panel sit quietly inside the card ----------- */
+
+.settings-section .panel {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+/* Research engine ---------------------------------------------------------- */
+
+.settings-readiness {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.settings-readiness__label {
+  font-weight: 800;
+}
+
+.settings-blockers {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.settings-runner {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.settings-form label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.settings-form select,
+.settings-form input[type='number'] {
+  font: inherit;
+  font-size: 15px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.settings-form input[type='number'] {
+  width: 90px;
+}
+
+.settings-form select:focus-visible,
+.settings-form input:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+.settings-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500 !important;
+}
+
+.settings-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent-strong);
+}
+
+.settings-form__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.settings-saved {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ok-ink);
+}
+
+.settings-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-queue__counts {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.settings-queue__meta {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.settings-failures {
+  font-size: 14px;
+}
+
+.settings-failures summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.settings-failures summary:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+.settings-failures ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--text-muted);
+}
+
+.settings-emergency {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Appearance ---------------------------------------------------------------- */
+
+.settings-theme {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.settings-theme legend {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.settings-theme__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.settings-theme__pill:has(input:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.settings-theme__pill:has(input:focus-visible) {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+.settings-theme__pill input {
+  accent-color: var(--accent-strong);
+}
+
+/* Workspaces ------------------------------------------------------------------ */
+
+.settings-workspaces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.settings-workspaces__name {
+  font-weight: 700;
+}
+
+.settings-kind {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Backups ---------------------------------------------------------------------- */
+
+.settings-backups {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Footer ------------------------------------------------------------------------ */
+
+.settings-footer {
+  font-size: 12px;
+  color: var(--text-subtle);
+  margin: 0;
+}
