@@ -49,7 +49,7 @@ it('shows the provisional items line linking to Knowledge and Investigations', a
   render(<MemoryRouter><Home/></MemoryRouter>)
   expect(await screen.findByText(t => t.startsWith('Provisional items (hypotheses, assumptions, predictions, unsupported interpretations): 3'))).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Knowledge' })).toHaveAttribute('href', '/knowledge')
-  expect(screen.getByRole('link', { name: 'Investigations' })).toHaveAttribute('href', '/investigations')
+  expect(screen.getByRole('link', { name: 'Investigations' })).toHaveAttribute('href', '/research')
 })
 
 it('renders recent change labels, not raw topics', async () => {

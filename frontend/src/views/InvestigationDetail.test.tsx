@@ -64,10 +64,10 @@ function jsonResponse(payload: unknown, status = 200): Response {
 
 function renderDetail(id = 'inv_42') {
   return render(
-    <MemoryRouter initialEntries={[`/investigations/${id}`]}>
+    <MemoryRouter initialEntries={[`/research/${id}`]}>
       <Routes>
-        <Route path="/investigations/:id" element={<InvestigationDetail />} />
-        <Route path="/evidence/:versionId" element={<div>Evidence page</div>} />
+        <Route path="/research/:id" element={<InvestigationDetail />} />
+        <Route path="/records/source/:versionId" element={<div>Evidence page</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -100,8 +100,8 @@ describe('InvestigationDetail view', () => {
     expect(screen.getByText('Reopen if')).toBeInTheDocument()
     expect(screen.getByText('Follow-ups')).toBeInTheDocument()
 
-    expect(screen.getByRole('link', { name: 'sv_note_a' })).toHaveAttribute('href', '/evidence/sv_note_a')
-    expect(screen.getByRole('link', { name: 'sv_note_b' })).toHaveAttribute('href', '/evidence/sv_note_b')
+    expect(screen.getByRole('link', { name: 'sv_note_a' })).toHaveAttribute('href', '/records/source/sv_note_a')
+    expect(screen.getByRole('link', { name: 'sv_note_b' })).toHaveAttribute('href', '/records/source/sv_note_b')
     expect(screen.getByText('Prescription date is not proof of first medication use.')).toBeInTheDocument()
     expect(screen.getByText('gap_onset_date')).toBeInTheDocument()
     expect(screen.getByText('Available records did not resolve conflicting onset dates.')).toBeInTheDocument()
@@ -328,5 +328,5 @@ it.each([
   globalThis.fetch = vi.fn(async () => jsonResponse(makeDetail({ [field]: id }))) as unknown as typeof fetch
   renderDetail()
   expect(await screen.findByText(label, { exact: false })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: id })).toHaveAttribute('href', `/investigations/${id}`)
+  expect(screen.getByRole('link', { name: id })).toHaveAttribute('href', `/research/${id}`)
 })

@@ -9,7 +9,7 @@ function references(refs: string[]) {
 }
 
 function citations(items: Citation[]) {
-  return items.length ? <ul>{items.map((citation, i) => <li key={`${citation.source_version_id}-${i}`}><Link to={`/evidence/${encodeURIComponent(citation.source_version_id)}`}>{citation.source_version_id}</Link>{citation.locator && <> · {Object.entries(citation.locator).filter(([, value]) => value != null).map(([key, value]) => `${label(key)}: ${String(value)}`).join(', ')}</>}</li>)}</ul> : 'None recorded'
+  return items.length ? <ul>{items.map((citation, i) => <li key={`${citation.source_version_id}-${i}`}><Link to={`/records/source/${encodeURIComponent(citation.source_version_id)}`}>{citation.source_version_id}</Link>{citation.locator && <> · {Object.entries(citation.locator).filter(([, value]) => value != null).map(([key, value]) => `${label(key)}: ${String(value)}`).join(', ')}</>}</li>)}</ul> : 'None recorded'
 }
 
 export default function ArgumentView({ argument }: { argument: ArgumentDetail }) {

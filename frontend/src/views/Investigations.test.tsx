@@ -54,12 +54,12 @@ function jsonResponse(payload: unknown, status = 200): Response {
   } as unknown as Response
 }
 
-function renderInvestigations(initialPath = '/investigations') {
+function renderInvestigations(initialPath = '/research') {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
       <Routes>
-        <Route path="/investigations" element={<Investigations />} />
-        <Route path="/investigations/:id" element={<div>Detail page</div>} />
+        <Route path="/research" element={<Investigations />} />
+        <Route path="/research/:id" element={<div>Detail page</div>} />
       </Routes>
     </MemoryRouter>,
   )

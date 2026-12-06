@@ -82,7 +82,7 @@ export default function Questions() {
                     Investigations:{' '}
                     {item.investigation_ids.map((id) => (
                       <span key={id}>
-                        <Link to={`/investigations/${encodeURIComponent(id)}`}>{id}</Link>{' '}
+                        <Link to={`/research/${encodeURIComponent(id)}`}>{id}</Link>{' '}
                       </span>
                     ))}
                   </p>

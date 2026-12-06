@@ -93,7 +93,7 @@ export default function ObservationTable({ rows }: { rows: ObsRow[] }) {
                       </td>
                       <td>{row.interpretation ?? '—'}</td>
                       <td>
-                        <Link to={`/evidence/${encodeURIComponent(row.source_version_id)}`}>source</Link>
+                        <Link to={`/records/source/${encodeURIComponent(row.source_version_id)}`}>source</Link>
                       </td>
                     </tr>
                   ))}

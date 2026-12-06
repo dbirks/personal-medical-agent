@@ -10,5 +10,5 @@ const show = () => render(<MemoryRouter><AssertionView assertion={assertion} /><
 describe('AssertionView', () => {
   it('renders the statement', () => { show(); expect(screen.getByText('A fictional statement')).toBeTruthy() })
   it('shows the effective time fallback', () => { show(); expect(screen.getByText('Effective time').nextElementSibling?.textContent).toBe('Not specified') })
-  it('links to citations', () => { show(); expect(screen.getByRole('link', { name: 'source-1' }).getAttribute('href')).toBe('/evidence/source-1') })
+  it('links to citations', () => { show(); expect(screen.getByRole('link', { name: 'source-1' }).getAttribute('href')).toBe('/records/source/source-1') })
 })

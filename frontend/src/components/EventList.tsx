@@ -26,7 +26,7 @@ export default function EventList({ rows }: { rows: EventRow[] }) {
               {row.subject_kind === 'family_member' && <StatusPill tone="accent">Family history</StatusPill>}
               {row.superseded && <StatusPill tone="stale">Corrected</StatusPill>}
               {row.source_version_id && (
-                <Link className="event-source" to={`/evidence/${encodeURIComponent(row.source_version_id)}`}>
+                <Link className="event-source" to={`/records/source/${encodeURIComponent(row.source_version_id)}`}>
                   source
                 </Link>
               )}

@@ -1,60 +1,126 @@
-:root {
-  --bg: #f7f7f5;
+/* Aide "Mochi" tokens (docs/design/aide-brief.md §2). Legacy names at the bottom keep old views working. */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  /* surfaces */
+  --bg: #f2f6fa;
   --surface: #ffffff;
-  --surface-2: #f0f0ec;
-  --border: #deded8;
-  --text: #1d1d1b;
-  --text-muted: #5f5f58;
-  --accent: #2f5d8a;
-  --accent-weak: #e3ecf5;
-  --warn: #8a5a00;
-  --warn-bg: #fff4dc;
-  --danger: #9b2c2c;
-  --danger-bg: #fbe9e9;
-  --ok: #2f6b3a;
-  --ok-bg: #e6f2e8;
-  --stale: #6b4fa0;
-  --stale-bg: #efe9f8;
-  --synthetic: #7a3e00;
-  --synthetic-bg: #ffe8c2;
-  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
-  --fs-xs: 12px;
-  --fs-sm: 13px;
-  --fs-md: 14px;
-  --fs-lg: 16px;
-  --fs-xl: 20px;
-  --lh: 1.45;
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-6: 24px;
-  --sp-8: 32px;
-  --radius: 6px;
-  --nav-w: 220px;
-  --header-h: 48px;
+  --surface-2: #eef4fa;
+  --surface-sunk: #f2f6fa;
+  --surface-nav: #ffffff;
+  --surface-active: #ffffff;
+  --border: #edf2f7;
+
+  /* text */
+  --text: #24303c;
+  --text-muted: #4a5866;
+  --text-subtle: #5a6876;
+  --link: #1f5f8f;
+
+  /* brand */
+  --accent: #a9d4f5;
+  --on-accent: #0f3a5c;
+  --accent-strong: #3d8fd1;
+  --accent-weak: #e6f1fb;
+
+  /* status dots */
+  --needed: #3d8fd1;    --needed-ring: #d6e9f8;
+  --pressing: #e2b45a;  --pressing-ring: #f8ebcf;
+  --ok: #5cc08a;        --ok-ring: #dcf2e5;
+
+  /* kind tints */
+  --kind-question-bg: #dcecfa;   --kind-question-ink: #164a73;
+  --kind-changed-bg: #ffe6c2;    --kind-changed-ink: #7a4300;
+  --kind-finding-bg: #e2f3e8;    --kind-finding-ink: #22603d;
+  --kind-hypothesis-bg: #e4defa; --kind-hypothesis-ink: #45358a;
+  --kind-missing-bg: #fdf0db;    --kind-missing-ink: #6e4508;
+  --for-ink: #22603d;            --against-ink: #8a3b2e;
+
+  --synthetic-bg: #fbe9cc;  --synthetic-ink: #6e4508;
+
+  /* elevation */
+  --shadow-card: 0 18px 44px rgba(60,110,160,0.16), inset 0 -5px 0 #e9f1f8;
+  --shadow-raised: 0 12px 30px rgba(60,110,160,0.12);
+  --shadow-soft: 0 6px 16px rgba(60,110,160,0.08);
+  --shadow-button: 0 6px 14px rgba(80,150,210,0.30), inset 0 -3px 0 rgba(0,0,0,0.06);
+
+  /* legacy names (pre-Aide views) */
+  --warn: #7a4300;     --warn-bg: #ffe6c2;
+  --danger: #8a3b2e;   --danger-bg: #fbe4df;
+  --ok-ink: #22603d;   --ok-bg: #e2f3e8;
+  --stale: #45358a;    --stale-bg: #e4defa;
+  --synthetic: #6e4508;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #16171a;
-    --surface: #1f2126;
-    --surface-2: #282b31;
-    --border: #3a3e45;
-    --text: #e7e7e2;
-    --text-muted: #a2a59c;
-    --accent: #7fb2e0;
-    --accent-weak: #24344a;
-    --warn: #e3b269;
-    --warn-bg: #3b2e13;
-    --danger: #f0a6a6;
-    --danger-bg: #3c2020;
-    --ok: #9ed4ab;
-    --ok-bg: #1e3022;
-    --stale: #c2aef0;
-    --stale-bg: #2a2440;
-    --synthetic: #f0c68a;
-    --synthetic-bg: #3b2c13;
-  }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14161b;
+  --surface: #1e222a;
+  --surface-2: #2a3039;
+  --surface-sunk: #15181d;
+  --surface-nav: #1b1f26;
+  --surface-active: #232831;
+  --border: #2a3039;
+
+  --text: #e6ebf1;
+  --text-muted: #aab4bf;
+  --text-subtle: #9aa5b1;
+  --link: #9ccbf2;
+
+  --accent: #8ec5f0;
+  --on-accent: #0c2a40;
+  --accent-strong: #8ec5f0;
+  --accent-weak: #1c2b3a;
+
+  --needed: #8ec5f0;    --needed-ring: #22364a;
+  --pressing: #f0c27a;  --pressing-ring: #3a2f1c;
+  --ok: #6fd39b;        --ok-ring: #1d3a2a;
+
+  --kind-question-bg: #213649;   --kind-question-ink: #b8dcfa;
+  --kind-changed-bg: #3a2f1c;    --kind-changed-ink: #f0c27a;
+  --kind-finding-bg: #1d3328;    --kind-finding-ink: #8fdcae;
+  --kind-hypothesis-bg: #2e2850; --kind-hypothesis-ink: #cfc4ff;
+  --kind-missing-bg: #3a2f1c;    --kind-missing-ink: #f0c27a;
+  --for-ink: #8fdcae;            --against-ink: #f2a99a;
+
+  --synthetic-bg: #3d2f17;  --synthetic-ink: #f0cf93;
+
+  --shadow-card: inset 0 1px 0 rgba(255,255,255,0.06);
+  --shadow-raised: none;
+  --shadow-soft: none;
+  --shadow-button: 0 6px 18px rgba(120,180,230,0.25);
+
+  --warn: #f0c27a;     --warn-bg: #3a2f1c;
+  --danger: #f2a99a;   --danger-bg: #3c2420;
+  --ok-ink: #8fdcae;   --ok-bg: #1d3328;
+  --stale: #cfc4ff;    --stale-bg: #2e2850;
+  --synthetic: #f0cf93;
+}
+
+:root {
+  --font: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --font-mono: var(--mono);
+
+  --fs-micro: 12px; --fs-sm: 13px; --fs-body: 15px; --fs-lead: 16px;
+  --fs-card-title: 17px; --fs-h2: 24px; --fs-hero: 27px; --fs-h1: 30px; --fs-h1-calm: 34px;
+  --fw-body: 500; --fw-strong: 700; --fw-heavy: 800;
+  --lh: 1.5;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 22px; --sp-6: 26px; --sp-7: 32px; --sp-8: 32px;
+
+  --r-pill: 999px;
+  --r-row: 24px;
+  --r-card: 30px;
+  --r-hero: 36px;
+
+  --content-w: 720px;
+  --wide-w: 1180px;
+  --topbar-h: 68px;
+  --tabbar-h: 56px;
+
+  /* legacy scale names */
+  --fs-xs: var(--fs-micro); --fs-md: 14px; --fs-lg: var(--fs-lead); --fs-xl: 20px;
+  --radius: 14px;
+  --nav-w: 220px;
+  --header-h: 48px;
 }

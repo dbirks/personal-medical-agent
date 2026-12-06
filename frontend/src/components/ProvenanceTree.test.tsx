@@ -9,5 +9,5 @@ it('renders source, status, locator and excerpt as text', () => {
   expect(screen.getByText(/Locator: text_span/)).toHaveTextContent('start: 0, end: 12')
   expect(screen.getByText('<script>fictional</script>')).toBeInTheDocument()
   expect(container.querySelector('script')).toBeNull()
-  expect(screen.getByRole('link')).toHaveAttribute('href', '/evidence/sver_1')
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/records/source/sver_1')
 })

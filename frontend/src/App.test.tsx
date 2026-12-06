@@ -8,18 +8,18 @@ function visit(path: string) {
 }
 
 describe('routing', () => {
-  it('renders the Timeline view at /timeline', () => {
+  it('redirects /timeline to the Records timeline', () => {
     visit('/timeline')
     expect(screen.getByRole('heading', { level: 1, name: 'Timeline' })).toBeInTheDocument()
     expect(screen.getByText('No records imported')).toBeInTheDocument()
   })
 
-  it('renders the Investigations view at /investigations', () => {
+  it('redirects /investigations to Research', () => {
     visit('/investigations')
     expect(screen.getByRole('heading', { level: 1, name: 'Investigations' })).toBeInTheDocument()
   })
 
-  it('shows the route id on a detail view', () => {
+  it('redirects an old investigation link to its Research branch', () => {
     visit('/investigations/inv_123')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('inv_123')
   })

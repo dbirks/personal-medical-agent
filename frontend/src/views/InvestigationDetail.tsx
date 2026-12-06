@@ -256,7 +256,7 @@ export default function InvestigationDetail() {
               <>
                 <span aria-hidden="true">·</span>
                 <span>
-                  child of <Link to={`/investigations/${detail.parent_id}`}>{detail.parent_id}</Link>
+                  child of <Link to={`/research/${detail.parent_id}`}>{detail.parent_id}</Link>
                 </span>
               </>
             ) : null}
@@ -265,7 +265,7 @@ export default function InvestigationDetail() {
                 <span aria-hidden="true">·</span>
                 <span>
                   reopened from{' '}
-                  <Link to={`/investigations/${detail.reopened_from_id}`}>{detail.reopened_from_id}</Link>
+                  <Link to={`/research/${detail.reopened_from_id}`}>{detail.reopened_from_id}</Link>
                 </span>
               </>
             ) : null}
@@ -308,7 +308,7 @@ export default function InvestigationDetail() {
                   () => reopenInvestigation(detail.id),
                   (created) => {
                     const inv = created as { id: string }
-                    navigate(`/investigations/${inv.id}`)
+                    navigate(`/research/${inv.id}`)
                   },
                 )
               }
@@ -325,8 +325,8 @@ export default function InvestigationDetail() {
         </div>
       ) : null}
 
-      {detail.reconciliation_id && <p>Followed by reconciliation <Link to={`/investigations/${detail.reconciliation_id}`}>{detail.reconciliation_id}</Link></p>}
-      {detail.reconciles_review_id && <p>Reconciles review <Link to={`/investigations/${detail.reconciles_review_id}`}>{detail.reconciles_review_id}</Link></p>}
+      {detail.reconciliation_id && <p>Followed by reconciliation <Link to={`/research/${detail.reconciliation_id}`}>{detail.reconciliation_id}</Link></p>}
+      {detail.reconciles_review_id && <p>Reconciles review <Link to={`/research/${detail.reconciles_review_id}`}>{detail.reconciles_review_id}</Link></p>}
       {detail.termination_reason && (activeTab !== 'summary' || !detail.outcome) && <p><strong>Ended:</strong> {detail.termination_reason}</p>}
       <Tabs tabs={tabs} active={activeTab} onChange={setActiveTab} ariaLabel="Investigation sections" />
 
@@ -368,7 +368,7 @@ export default function InvestigationDetail() {
                   {detail.children.map((child) => (
                     <div key={child.id} className="inv-row" role="listitem">
                       <div className="inv-row-main">
-                        <Link to={`/investigations/${child.id}`} className="inv-question-link">
+                        <Link to={`/research/${child.id}`} className="inv-question-link">
                           {child.question}
                         </Link>
                         <div className="inv-pills">

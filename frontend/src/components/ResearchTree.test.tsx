@@ -19,7 +19,7 @@ it('links child investigations with their question and status', () => {
   const child = { id: 'inv_child', question: 'Fictional child question', status: 'queued' } as InvestigationSummary
   render(<MemoryRouter><ResearchTree executions={[]} investigations={[child]} /></MemoryRouter>)
   expect(screen.getByText('Child investigation')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: child.question })).toHaveAttribute('href', '/investigations/inv_child')
+  expect(screen.getByRole('link', { name: child.question })).toHaveAttribute('href', '/research/inv_child')
   expect(screen.getByText('queued')).toBeInTheDocument()
 })
 

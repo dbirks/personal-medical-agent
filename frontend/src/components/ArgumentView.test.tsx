@@ -15,5 +15,5 @@ describe('ArgumentView', () => {
   it('renders the warrant', () => { show(); expect(screen.getByText('A fictional warrant')).toBeTruthy() })
   it('links to the conclusion', () => { show(); expect(screen.getByRole('link', { name: 'claim-1' }).getAttribute('href')).toBe('/knowledge/claim-1') })
   it('shows an empty limitations fallback', () => { show(); expect(screen.getByText('Limitations').nextElementSibling?.textContent).toBe('None recorded') })
-  it('links to backing citations and displays the locator', () => { show(); expect(screen.getByRole('link', { name: 'source-1' }).getAttribute('href')).toBe('/evidence/source-1'); expect(screen.getByText(/Page: 2/)).toBeTruthy() })
+  it('links to backing citations and displays the locator', () => { show(); expect(screen.getByRole('link', { name: 'source-1' }).getAttribute('href')).toBe('/records/source/source-1'); expect(screen.getByText(/Page: 2/)).toBeTruthy() })
 })

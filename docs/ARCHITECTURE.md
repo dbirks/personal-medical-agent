@@ -62,7 +62,9 @@ When an interface changes, update this file in the same commit. Architectural de
 | 0009 | `0009_events.sql` | durable event stream (SSE) (done) |
 | 0010 | `0010_fhir_timeline_indexes.sql` | timeline lookup indexes (done) |
 | 0011 | `0011_connections.sql` | SMART connections (connections-api) (done) |
-| 0012+ | allocate here first | |
+| 0012 | `0012_connection_error_status.sql` | connections status rebuild (done) |
+| 0013 | `0013_aide_home.sql` | suggested answers, workspace_visits (Aide For you) |
+| 0014+ | allocate here first | |
 
 Rules: `TEXT` ids from `new_id()`; timestamps ISO-8601 UTC `TEXT`; JSON in `*_json TEXT`; foreign keys on;
 add indexes for every lookup column. Migrations run via `Database.migrate()` on startup.

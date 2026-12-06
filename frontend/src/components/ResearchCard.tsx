@@ -33,7 +33,7 @@ export default function ResearchCard({
         outcome.evidence_ids.length > 0 ? (
           <div className="chip-list">
             {outcome.evidence_ids.map((id) => (
-              <Link key={id} to={`/evidence/${id}`} className="mono chip-link">
+              <Link key={id} to={`/records/source/${id}`} className="mono chip-link">
                 {id}
               </Link>
             ))}

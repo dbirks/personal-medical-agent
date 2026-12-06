@@ -344,7 +344,7 @@ export default function ConnectionsPanel() {
 
         {importFinished && (
           <p role="status" className="connect-banner">
-            Import finished. <Link to="/timeline">View your timeline</Link>
+            Import finished. <Link to="/records/timeline">View your timeline</Link>
           </p>
         )}
 

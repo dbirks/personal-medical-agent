@@ -167,7 +167,7 @@ export default function Investigations() {
           {showForm ? (
             <NewInvestigationForm
               workspaceId={ws.workspaceId}
-              onCreated={(id) => navigate(`/investigations/${id}`)}
+              onCreated={(id) => navigate(`/research/${id}`)}
               onCancel={() => setShowForm(false)}
             />
           ) : null}
@@ -213,7 +213,7 @@ export default function Investigations() {
               {items.map((item) => (
                 <div key={item.id} className="inv-row" role="listitem">
                   <div className="inv-row-main">
-                    <Link to={`/investigations/${item.id}`} className="inv-question-link">
+                    <Link to={`/research/${item.id}`} className="inv-question-link">
                       {item.question}
                     </Link>
                     <div className="inv-pills">

@@ -508,7 +508,7 @@ describe('ConnectionsPanel', () => {
 
     const banner = await screen.findByText(/Import finished\./)
     expect(banner).toHaveTextContent('Import finished.')
-    expect(screen.getByRole('link', { name: 'View your timeline' })).toHaveAttribute('href', '/timeline')
+    expect(screen.getByRole('link', { name: 'View your timeline' })).toHaveAttribute('href', '/records/timeline')
     await waitFor(() => expect(syncCalls).toBe(1))
   })
 

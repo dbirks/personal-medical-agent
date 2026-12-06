@@ -7,7 +7,7 @@ const version = { id: 'cv', claim_id: 'c', statement: 'Fictional claim', kind: '
 function setup() {
   const fetcher = vi.fn(async (url, options) => { const path = String(url); const data = path.endsWith('/workspaces') ? { items: [{ id: 'ws' }] } : path.includes('/challenge') ? { investigation_id: 'inv', source_version_id: 'sv' } : path.includes('/neighbors') ? { nodes: [{ id: 'c', type: 'Claim' }, { id: 'other', type: 'Claim' }], edges: [{ from_id: 'c', to_id: 'other', rel_type: 'SUPPORTS', rationale: 'fixture' }] } : path.includes('/provenance') ? { roots: [], truncated: false, independent_roots: { groups: {}, unknown: [] } } : path.includes('/revisions') ? { versions: [version], revisions: [] } : { type: 'claim', claim: { id: 'c', kind: 'hypothesis', staleness: 'current', lifecycle: 'active', current: version, version_count: 1 }, versions: [version] }; void options; return { ok: true, status: 200, text: async () => JSON.stringify(data) } })
   globalThis.fetch = fetcher as unknown as typeof fetch
-  render(<MemoryRouter initialEntries={['/knowledge/c']}><Routes><Route path="/knowledge/:id" element={<KnowledgeDetail />} /><Route path="/investigations/:id" element={<p>Investigation opened</p>} /></Routes></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/knowledge/c']}><Routes><Route path="/knowledge/:id" element={<KnowledgeDetail />} /><Route path="/research/:id" element={<p>Investigation opened</p>} /></Routes></MemoryRouter>)
   return fetcher
 }
 it('shows detail tabs and loads their contents', async () => {
