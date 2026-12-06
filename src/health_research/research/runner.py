@@ -525,6 +525,16 @@ class ResearchRunner:
                 status="completed",
                 expected_revision=session.revision if session is not None else None,
             )
+        # Claims accepted by publishing tools in this run count even if the final answer omits their IDs.
+        accepted_ids = [
+            vid
+            for vid in sorted(deps.accepted_claim_version_ids)
+            if vid.startswith("cv_") and vid not in output.published_claim_version_ids
+        ]
+        if accepted_ids:
+            output = output.model_copy(
+                update={"published_claim_version_ids": [*output.published_claim_version_ids, *accepted_ids]}
+            )
         inv = self.investigations.set_outcome(inv.id, output)
         inv = self._transition_and_publish(
             inv,

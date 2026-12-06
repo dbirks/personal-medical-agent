@@ -4,25 +4,30 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import Field, ValidationError
 from pydantic_ai import RunContext
 from pydantic_ai.toolsets import FunctionToolset
 
-from health_research.domain.common import Strict
+from health_research.domain.common import CitationRef, Strict
 from health_research.domain.knowledge import (
+    Assessment,
     ChangesetResult,
     ChangesetStatus,
     ClaimKind,
+    ClaimProposal,
     ClaimView,
+    Experiencer,
     FieldError,
     GraphPath,
     KnowledgeChangeset,
     KnowledgeChangesetPayload,
+    Polarity,
     Scope,
+    TemporalStatus,
 )
 from health_research.ids import canonical_hash
 from health_research.research.deps import ResearchDeps
-from health_research.research.guards import RepeatedCallError, tool_span
+from health_research.research.guards import RepeatedCallError, ToolSpan, tool_span
 
 _FRESH_EVIDENCE_EXCLUDED_KINDS: tuple[ClaimKind, ...] = (
     ClaimKind.HYPOTHESIS,
@@ -48,6 +53,132 @@ class EvidenceTraceResult(Strict):
     version_id: str
     roots: list[dict[str, Any]] = Field(default_factory=list)
     note: str | None = None
+
+
+class FindingInput(Strict):
+    statement: str = Field(min_length=1, max_length=2000)
+    kind: Literal[
+        "documented_fact",
+        "derived_result",
+        "interpretation",
+        "general_medical",
+        "hypothesis",
+    ]
+    citation_handles: list[str] = Field(min_length=1)
+    assessment: Literal[
+        "provisionally_supported",
+        "contested",
+        "inconclusive",
+        "unexamined",
+    ] = "provisionally_supported"
+    assessment_reason: str = Field(min_length=1, max_length=1000)
+    polarity: Literal["affirmed", "negated", "uncertain"] = "affirmed"
+    temporal_status: Literal["current", "historical", "unknown"] = "historical"
+    limitations: list[str] = Field(default_factory=list)
+    motivation: str | None = None
+
+
+class PublishFindingResult(Strict):
+    status: ChangesetStatus
+    accepted_version_ids: list[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+    available_handles: list[str] = Field(default_factory=list)
+
+
+def _make_op_id(deps: ResearchDeps, tool_call_id: str | None) -> str:
+    return "op_" + canonical_hash({"run_id": deps.run_id, "tool_call_id": tool_call_id or "no_call_id"})[:24]
+
+
+def _available_handles(deps: ResearchDeps, limit: int = 20) -> list[str]:
+    handles = deps.citations.handles_for_investigation(deps.investigation_id)
+    return [f"{ref.handle}: {ref.excerpt[:80]}" for ref in reversed(handles[-limit:]) if ref.handle]
+
+
+def _expand_finding_handles(deps: ResearchDeps, handles: list[str]) -> tuple[list[CitationRef], list[str]]:
+    refs: list[CitationRef] = []
+    errors: list[str] = []
+    inherited_ids = tuple(getattr(deps, "inherited_investigation_ids", ()) or ())
+    for handle in handles:
+        ref = deps.citations.get(handle)
+        if ref is None:
+            errors.append(f"Unknown citation handle: {handle}")
+            continue
+        verify_errors = [
+            code
+            for code in deps.citations.verify(
+                ref,
+                workspace_id=deps.workspace_id,
+                investigation_id=deps.investigation_id,
+                inherited_investigation_ids=inherited_ids,
+            )
+            if not code.startswith("warn:")
+        ]
+        if verify_errors:
+            errors.append(f"Invalid citation handle {handle}: {', '.join(verify_errors)}")
+            continue
+        refs.append(ref)
+    return refs, errors
+
+
+def _format_validation_errors(exc: ValidationError, *, prefix: str = "") -> list[str]:
+    messages: list[str] = []
+    for err in exc.errors():
+        loc = ".".join(str(part) for part in err.get("loc", ()))
+        full_loc = f"{prefix}.{loc}" if prefix and loc else (prefix or loc)
+        msg = err.get("msg", "validation error")
+        messages.append(f"{full_loc}: {msg}" if full_loc else msg)
+    return messages
+
+
+def _commit_changeset(
+    deps: ResearchDeps,
+    span: ToolSpan,
+    *,
+    op_id: str,
+    payload: KnowledgeChangesetPayload,
+) -> ChangesetResult:
+    if deps.publisher is None:
+        return ChangesetResult(
+            status=ChangesetStatus.INVALID,
+            operation_id=op_id,
+            errors=[
+                FieldError(
+                    path="publisher",
+                    code="unavailable",
+                    message="Knowledge publisher is not configured.",
+                )
+            ],
+        )
+
+    changeset = KnowledgeChangeset(
+        operation_id=op_id,
+        investigation_id=deps.investigation_id,
+        workspace_id=deps.workspace_id,
+        expected_patient_generation=deps.generation,
+        payload=payload,
+    )
+    result = deps.publisher.commit(
+        changeset,
+        current_generation=deps.generation,
+        author=f"agent:{deps.investigation_id}:{deps.run_id}",
+    )
+    if result.status == ChangesetStatus.ACCEPTED:
+        deps.accepted_claim_version_ids.update(result.accepted_version_ids)
+        span.set_output(
+            output_refs={
+                "operation_id": result.operation_id,
+                "accepted_version_ids": list(result.accepted_version_ids),
+                "revision_id": result.revision_id,
+            }
+        )
+    else:
+        span.set_output(
+            output_refs={
+                "operation_id": result.operation_id,
+                "status": str(result.status),
+            }
+        )
+    return result
 
 
 def register_knowledge_tools(
@@ -194,52 +325,96 @@ def register_knowledge_tools(
     ) -> ChangesetResult | RepeatedCallError:
         """Propose a validated epistemic changeset to publish assertions, claims, or arguments."""
         deps = ctx.deps
-        tool_call_id = ctx.tool_call_id or "no_call_id"
-        op_id = "op_" + canonical_hash({"run_id": deps.run_id, "tool_call_id": tool_call_id})[:24]
+        op_id = _make_op_id(deps, getattr(ctx, "tool_call_id", None))
         args = {"payload": payload.model_dump(mode="json"), "reason": reason}
         async with tool_span(deps, "propose_knowledge_changes", args) as span:
             if span.blocked_error is not None:
                 return span.blocked_error
+            return _commit_changeset(deps, span, op_id=op_id, payload=payload)
 
-            if deps.publisher is None:
-                return ChangesetResult(
+    @toolset.tool
+    async def publish_finding(
+        ctx: RunContext[ResearchDeps],
+        findings: list[FindingInput],
+        rationale: str,
+    ) -> PublishFindingResult | RepeatedCallError:
+        """Publish 1-5 key findings to the knowledge base. Cite only citation_handle values returned by tools in this investigation (e.g. 'cit_01...'). Call this before giving your final answer whenever you have cited evidence."""
+        deps = ctx.deps
+        op_id = _make_op_id(deps, getattr(ctx, "tool_call_id", None))
+        args = {
+            "findings": [finding.model_dump(mode="json") for finding in findings],
+            "rationale": rationale,
+        }
+        async with tool_span(deps, "publish_finding", args) as span:
+            if span.blocked_error is not None:
+                return span.blocked_error
+
+            if not findings:
+                span.set_output(output_refs={"status": str(ChangesetStatus.INVALID)})
+                return PublishFindingResult(
                     status=ChangesetStatus.INVALID,
-                    operation_id=op_id,
-                    errors=[
-                        FieldError(
-                            path="publisher",
-                            code="unavailable",
-                            message="Knowledge publisher is not configured.",
-                        )
-                    ],
+                    errors=["At least one finding is required."],
+                    available_handles=_available_handles(deps),
                 )
 
-            changeset = KnowledgeChangeset(
-                operation_id=op_id,
-                investigation_id=deps.investigation_id,
-                workspace_id=deps.workspace_id,
-                expected_patient_generation=deps.generation,
-                payload=payload,
-            )
-            result = deps.publisher.commit(
-                changeset,
-                current_generation=deps.generation,
-                author=f"agent:{deps.investigation_id}:{deps.run_id}",
-            )
-            if result.status == ChangesetStatus.ACCEPTED:
-                deps.accepted_claim_version_ids.update(result.accepted_version_ids)
-                span.set_output(
-                    output_refs={
-                        "operation_id": result.operation_id,
-                        "accepted_version_ids": list(result.accepted_version_ids),
-                        "revision_id": result.revision_id,
-                    }
+            proposals: list[ClaimProposal] = []
+            handle_errors: list[str] = []
+            validation_errors: list[str] = []
+
+            for index, finding in enumerate(findings, start=1):
+                refs, errs = _expand_finding_handles(deps, finding.citation_handles)
+                if errs:
+                    handle_errors.extend(errs)
+                    continue
+                is_general = finding.kind == "general_medical"
+                motivation = finding.motivation
+                if finding.kind == "hypothesis" and not (motivation and motivation.strip()):
+                    motivation = finding.assessment_reason
+                try:
+                    proposal = ClaimProposal(
+                        local_id=f"f{index}",
+                        statement=finding.statement,
+                        kind=ClaimKind(finding.kind),
+                        subject="general population" if is_general else "patient",
+                        scope=Scope.GENERAL if is_general else Scope.PERSONAL,
+                        polarity=Polarity(finding.polarity),
+                        experiencer=Experiencer.UNKNOWN if is_general else Experiencer.PATIENT,
+                        temporal_status=TemporalStatus(finding.temporal_status),
+                        qualifiers=list(finding.limitations),
+                        assessment=Assessment(finding.assessment),
+                        assessment_reason=finding.assessment_reason,
+                        evidence_citations=refs,
+                        motivation=motivation,
+                    )
+                except ValidationError as exc:
+                    validation_errors.extend(_format_validation_errors(exc, prefix=f"findings[{index - 1}]"))
+                else:
+                    proposals.append(proposal)
+
+            if handle_errors or validation_errors:
+                span.set_output(output_refs={"status": str(ChangesetStatus.INVALID)})
+                return PublishFindingResult(
+                    status=ChangesetStatus.INVALID,
+                    errors=[*handle_errors, *validation_errors],
+                    available_handles=_available_handles(deps),
                 )
-            else:
-                span.set_output(
-                    output_refs={
-                        "operation_id": result.operation_id,
-                        "status": str(result.status),
-                    }
+
+            try:
+                payload = KnowledgeChangesetPayload(create_claims=proposals, rationale=rationale)
+            except ValidationError as exc:
+                span.set_output(output_refs={"status": str(ChangesetStatus.INVALID)})
+                return PublishFindingResult(
+                    status=ChangesetStatus.INVALID,
+                    errors=_format_validation_errors(exc),
+                    available_handles=_available_handles(deps),
                 )
-            return result
+
+            result = _commit_changeset(deps, span, op_id=op_id, payload=payload)
+            return PublishFindingResult(
+                status=result.status,
+                accepted_version_ids=list(result.accepted_version_ids),
+                errors=[f"{e.path}: {e.message}" if e.path else e.message for e in result.errors],
+                available_handles=[]
+                if result.status == ChangesetStatus.ACCEPTED
+                else _available_handles(deps),
+            )

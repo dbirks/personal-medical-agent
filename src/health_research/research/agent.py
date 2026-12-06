@@ -20,7 +20,7 @@ def _accepted_version_ids_from_executions(deps: ResearchDeps) -> set[str]:
         FROM executions
         WHERE run_id = ?
           AND type = 'tool_call'
-          AND name = 'propose_knowledge_changes'
+          AND name IN ('propose_knowledge_changes', 'publish_finding')
           AND status = 'succeeded'
           AND output_refs_json IS NOT NULL
         """,
@@ -77,7 +77,7 @@ def build_agent(
             if invalid_claims:
                 errors.append(
                     f"published_claim_version_ids contains IDs not accepted in this run: {invalid_claims}. "
-                    "Only include version IDs returned in accepted_version_ids by propose_knowledge_changes."
+                    "Only include version IDs returned in accepted_version_ids by publish_finding or propose_knowledge_changes."
                 )
 
         if result.evidence_ids:

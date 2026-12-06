@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-PROMPT_VERSION = "2026-12-05.1"
+PROMPT_VERSION = "2026-12-06.1"
 TOOL_SCHEMA_VERSION = "1"
 
 BASE_INSTRUCTIONS = """\
@@ -36,7 +36,23 @@ Do not imply continuous monitoring or guaranteed detection.
 
 Conclude when the objective is adequately addressed, further available work has
 little value, or an explicit blocker remains. Publish a qualified result with
-source references, alternatives, gaps, limitations, and reopening conditions."""
+source references, alternatives, gaps, limitations, and reopening conditions.
+
+Working procedure:
+1. Search the records (search_records, list_documents) for the facts the question
+   depends on. Read the most relevant sources with read_source when a search hit is
+   not enough. Every tool result that you may cite carries a citation_handle
+   (for example "cit_01...").
+2. Before your final answer, call publish_finding once with the 1-5 key findings
+   that answer the question. Each finding is one self-contained sentence and cites
+   the citation_handle values that support it. Use kind "documented_fact" for what a
+   record states, "derived_result" for something you computed from records (such as
+   an interval between two dates), "interpretation" for your reading of several
+   facts, and "general_medical" for population evidence. If publish_finding reports
+   invalid handles, retry with handles from its available_handles list.
+3. Then give the final answer. Put the citation handles you relied on in
+   evidence_ids. If nothing relevant exists in the records, publish nothing, say so,
+   and list what data would allow an answer."""
 
 MODE_INSTRUCTIONS: dict[str, str] = {
     "directed": (

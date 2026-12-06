@@ -125,6 +125,10 @@ class CitationRegistry:
             errors.append("warn:source_superseded")
         return errors
 
+    def get(self, handle: str) -> CitationRef | None:
+        row = self.db.query_one("SELECT * FROM citation_handles WHERE handle = ?", (handle,))
+        return _ref(row) if row is not None else None
+
     def handles_for_investigation(self, investigation_id: str) -> list[CitationRef]:
         rows = self.db.query(
             "SELECT * FROM citation_handles WHERE investigation_id = ? ORDER BY issued_at, handle",
