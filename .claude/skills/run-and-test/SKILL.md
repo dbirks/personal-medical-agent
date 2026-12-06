@@ -26,6 +26,22 @@ pnpx @playwright/cli -s=check close
 ```
 Then Read the PNG. Full-viewport screenshots only (thin element screenshots break model image limits).
 
+## UI screenshots (Aide)
+
+Seed one synthetic workspace per "For you" state, then render every route × theme × width:
+
+```sh
+DATA_DIR=<dir> uv run python scripts/seed_aide_states.py   # prints {state: workspace_id}
+DATA_DIR=<dir> RUN_WORKERS=false uv run health-research serve --port <9100-9999>
+AIDE_WS="needed=<id> not_pressing=<id> nothing_needed=<id> idle=<id>" \
+  scripts/aide_screens.sh http://127.0.0.1:<port> <out-dir> / /research
+```
+
+- Full-page screenshots draw fixed-position bars (mobile tab bar, synthetic-data tag) at the
+  **first viewport position** in the image; that is expected, not a layout bug.
+- `pnpm exec vite build` inside `frontend/` builds **without typechecking** — useful when
+  other work in the tree is mid-edit and `pnpm build` (tsc + vite) would fail on it.
+
 ## Gotchas
 - The data dir is flock-owned by one process (`data/.owner.lock`); a second server on the same DATA_DIR exits
   with `DataDirLocked`.

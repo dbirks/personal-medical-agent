@@ -1,6 +1,6 @@
 # Connecting MyChart (Epic SMART on FHIR)
 
-This is the full version of the setup guide shown at Settings → Record connections. It covers registering a free patient-facing app with Epic, configuring this app, connecting in the UI, testing against Epic's sandbox, and how tokens, reconnecting, and revocation work. Facts below are from Epic's documentation and from the live registration form as checked on 2026-12-06; links are at the end.
+This is the full version of the setup guide shown at Settings → Connections. It covers registering a free patient-facing app with Epic, configuring this app, connecting in the UI, testing against Epic's sandbox, and how tokens, reconnecting, and revocation work. Facts below are from Epic's documentation and from the live registration form as checked on 2026-12-06; links are at the end.
 
 ## 1. What you need
 
@@ -129,7 +129,7 @@ On the home Kubernetes cluster, all four credential variables live in the SOPS-e
 
 ## 5. Connect in the UI
 
-1. Open Settings → Record connections; the **Connect your health system** section appears once either client ID and a redirect URI are configured (otherwise the page shows the setup steps above).
+1. Open Settings → Connections; the **Connect your health system** section appears once either client ID and a redirect URI are configured (otherwise the page shows the setup steps above).
 2. Search the built-in directory. It is built from Epic's public Brands bundle ([open.epic.com/Endpoints/Brands](https://open.epic.com/Endpoints/Brands)); the app never downloads it at runtime. To refresh it:
    ```bash
    uv run python scripts/build_fhir_directory.py https://open.epic.com/Endpoints/Brands -o fixtures/directory/epic-brands.json.gz

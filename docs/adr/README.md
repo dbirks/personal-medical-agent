@@ -19,3 +19,4 @@ model contract, graph schema and milestones.
 | [0010](0010-thinking-on-configurable-reasoning.md) | MedGemma thinking on; reasoning effort adjustable at runtime | accepted |
 | [0011](0011-online-backup-endpoint.md) | Online backup endpoint with bearer token (amends 0008) | accepted |
 | [0012](0012-personal-workspaces-for-real-records.md) | Personal workspaces are the only home for real records | accepted |
+| [0013](0013-aide-ui.md) | Aide: the UI is organised around what the owner needs, not system objects | accepted |

@@ -155,7 +155,7 @@ the runner `enabled: false` with a `reason`, and analysis executions are rejecte
 readiness is reported on `GET /api/v1/ready` (`analysis_runner: {enabled, reason}`),
 in `uv run health-research doctor`, and through the `PATCH /settings` 409 gate.
 
-**Queue/operations view.** `GET /operations/queue` → job status counts, broker
+**Queue view** (shown in Settings → Research engine). `GET /operations/queue` → job status counts, broker
 stats (`in_flight`, `pending`, `succeeded/failed/cancelled`, p50
 latency/queued, `max_observed_in_flight`), worker count, last 20 failed jobs, and
 execution metrics (`api/routes_operations.py:queue_status`).
@@ -287,7 +287,7 @@ regular files only). Leftover in-flight temp files are cleaned by
   `GET /api/v1/investigations/{id}/executions` (trace and end reasons),
   `GET /api/v1/operations/queue`.
 - A `waiting` investigation is usually parked on a child job or an open
-  information request (answer it via the questions inbox) — not stuck.
+  information request (answer it on the For you page) — not stuck.
 - Genuinely stuck: `POST /api/v1/investigations/{id}/cancel` cancels the whole
   tree (queued/waiting jobs cancelled immediately; running jobs flagged
   `cancel_requested` and finished at the next checkpoint,

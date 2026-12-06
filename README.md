@@ -1,9 +1,15 @@
-# health-research
+# Aide
 
-A local, single-user research system for one person's health records. It imports FHIR records (synthetic
+*a private, local health research assistant (package: `health-research`)*
+
+Aide is a local, single-user research system for one person's health records. It imports FHIR records (synthetic
 fixtures, Synthea, or a patient-authorized SMART on FHIR connection), keeps every source version, and runs a
 research agent that publishes **evidence-backed, revisable** claims into a knowledge graph. When a source is
 corrected, superseded or retracted, the affected conclusions are invalidated and re-reviewed.
+
+The web UI is organised around four areas — **For you** (am I needed?), **Research** (what is the agent doing),
+**Knowledge** (what it thinks is true about you) and **Records** (the original documents) — plus **Settings**
+(ADR-0013).
 
 > **Not medical advice.** This is a personal research and education tool, not a clinician, diagnostic service,
 > treatment recommender or emergency monitor. Everything in this repository uses **synthetic data only**
