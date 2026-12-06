@@ -6,11 +6,11 @@ Living status of milestones, acceptance tests and blockers. Updated every wave.
 
 | Milestone | State | Notes |
 |---|---|---|
-| Phase 0 spikes | done | S0-A…S0-F pass (see docs/compatibility.md); S0-A live and Epic sandbox auth blocked (external) |
+| Phase 0 spikes | done | S0-A…S0-F pass (see docs/compatibility.md); S0-A live passed against MedGemma 2 on 2026-12-06 (ADR-0009); Epic sandbox auth blocked (no registration) |
 | M1 Foundation | done | uv app + UI shell, SQLite migrations, graph, vault, broker, jobs, CI, Docker image (built + smoke-tested; CI job) |
 | M2 Records | done (fixtures) | fixtures, reader, SMART client, idempotent importer, timeline, `import-fhir` CLI; Synthea generation verified |
 | M3 Knowledge | done | contracts, service, citations, identity/consolidation, cross-store publication + reconciliation, explorer UI |
-| M4 Directed research | done (fake model) | BrokeredModel, harness + tools, literature (fixture/offline default), demo policy; live model blocked |
+| M4 Directed research | done | BrokeredModel, harness + tools, literature (fixture/offline default), demo policy; live MedGemma 2 completes directed investigations on synthetic data (docs/spikes/s0a-live.md) |
 | M5 Analyses/revision | done | isolated run_python (ADR-0005), evidence triggers, review, stale-generation restart |
 | M6 Autonomous discovery | done (fake model) | initial discovery objectives, auto_discovery pause, notification restraint |
 | M7 Personal connection | blocked (provider) | SMART authorize/callback (PKCE), read-only `fhir.sync` job, refresh/needs_reauth/Reconnect, confidential-client refresh tokens; guided Settings flow (setup guide with redirect URI, offline search of Epic's 95k-organization Brands directory, sandbox preset, review step, automatic first import); discovery verified live against Epic's sandbox. Real sync needs the owner's fhir.epic.com registration (see Blockers, docs/runbooks/epic-sandbox.md) |
@@ -57,7 +57,6 @@ Run one with `uv run pytest -k aNN`.
 
 | Blocker | Impact | Resolution path |
 |---|---|---|
-| MedGemma 2 endpoint not yet available (LLM collective lists no MedGemma model as of 2026-12-05) | S0-A live, live smoke tests | Hourly availability check; fake/scripted model meanwhile |
 | No owner Epic/MyChart registration | M7 real provider sync | Owner registers a patient-facing app on fhir.epic.com and sets FHIR_CLIENT_ID (Settings shows the steps and the redirect URI) |
 
 ## Deployment
@@ -67,7 +66,8 @@ behind the Tailscale ingress with trusted-identity auth (ADR-0008, docs/runbooks
 
 ## Definition of done (spec §22)
 
-Met for everything that does not need external access; see `docs/dod-audit.md` (fresh-clone run: unit + integration
-suites, frontend lint/test/build, one-command e2e (18 steps) and demo, sandbox self-check, Docker build and smoke).
-Remaining items are the two external blockers above: the live MedGemma smoke and real Epic/MyChart authorization.
-When MedGemma appears, follow `docs/runbooks/live-model.md` (probe, `-m live` tests, record results).
+Met. `docs/dod-audit.md` covers the fresh-clone run: unit and integration suites, frontend lint/test/build,
+the one-command e2e (18 steps) and demo, the sandbox self-check, and the Docker build and smoke test. The
+live MedGemma smoke passed on 2026-12-06: probe 7/9, `-m live` 4 passed / 1 skipped, and two investigations
+completed end to end (docs/spikes/s0a-live.md, ADR-0009). Real Epic/MyChart authorization remains the only
+external blocker. It needs the owner's fhir.epic.com registration.

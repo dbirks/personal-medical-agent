@@ -38,6 +38,7 @@ No code path selects a different or cloud model. The only model path application
 | Served model id | `MODEL_NAME` — must be an id the endpoint actually serves; verify against `/models` first |
 | Key (if the endpoint needs one) | `MODEL_API_KEY`, a `SecretStr` (`config.py`, field `model_api_key`); header is `Bearer <key>` |
 | Context window you will trust | `MODEL_CONTEXT_LIMIT` (default 32768), `MODEL_OUTPUT_RESERVE` (default 4096) |
+| Extra request fields | `MODEL_EXTRA_BODY`, JSON object merged into every request body (default `{}`). For thinking models such as MedGemma 2 on the collective use `{"reasoning_effort":"none"}`, otherwise hidden reasoning eats `max_tokens` and answers come back empty (ADR-0009) |
 | Timeouts / parallelism | `MODEL_TIMEOUT_S` (default 600.0), `INFERENCE_CONCURRENCY` (default 2, 1–64) |
 
 Key handling: put the key in your shell environment, or in a `.env` **outside the repository**

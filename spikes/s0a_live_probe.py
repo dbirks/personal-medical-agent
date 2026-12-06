@@ -141,6 +141,7 @@ class Probe:
         context_limit: int = 32768,
         max_tokens: int = 256,
         timeout_s: float = 180.0,
+        extra_body: dict | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model_name = model_name
@@ -158,7 +159,9 @@ class Probe:
         else:
             from health_research.inference.openai_compat import OpenAICompatTransport
 
-            self.transport = OpenAICompatTransport(base_url, model_name, api_key=api_key, timeout_s=timeout_s)
+            self.transport = OpenAICompatTransport(
+                base_url, model_name, api_key=api_key, timeout_s=timeout_s, extra_body=extra_body
+            )
 
     # -- helpers -----------------------------------------------------------
 
@@ -611,6 +614,7 @@ def main(argv: list[str] | None = None) -> int:
         context_limit=_env_num("MODEL_CONTEXT_LIMIT", "32768", int),
         max_tokens=args.max_tokens,
         timeout_s=args.timeout_s,
+        extra_body=json.loads(os.environ.get("MODEL_EXTRA_BODY") or "{}"),
     )
     print(f"PROBE model={model_name} endpoint={urlsplit(base_url).hostname} fake={probe.fake}", flush=True)
     results = asyncio.run(probe.run_all())

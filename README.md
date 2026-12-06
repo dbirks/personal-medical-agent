@@ -76,6 +76,7 @@ Environment variables (or a `.env` file outside version control). The most impor
 | `DATA_DIR` | `./data` | SQLite, knowledge graph, evidence vault, workspaces, backups |
 | `MODEL_MODE` | `fake` | `fake` (scripted demo model) or `live` (OpenAI-compatible endpoint) |
 | `MODEL_BASE_URL`, `MODEL_NAME`, `MODEL_API_KEY` | – , `google/medgemma-2-26B-A4B-it`, – | Live endpoint. The key is never logged or written to traces |
+| `MODEL_EXTRA_BODY`, `MODEL_NATIVE_JSON_SCHEMA` | `{}`, `false` | Extra request fields and structured-output mode. MedGemma 2 on the collective: `{"reasoning_effort":"none"}` and `true` (ADR-0009) |
 | `INFERENCE_CONCURRENCY` / `RESEARCH_WORKERS` | `2` / `4` | Model slots vs research workers (separate on purpose) |
 | `ANALYSIS_EXECUTION_ENABLED` | `false` | Allow sandboxed PEP 723 analyses (bubblewrap); no unsandboxed fallback |
 | `EXTERNAL_LITERATURE_ENABLED` | `false` | Allow de-identified queries to Europe PMC / PubMed / Crossref |

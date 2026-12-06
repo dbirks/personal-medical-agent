@@ -31,7 +31,7 @@ Detailed spike write-ups live in `docs/spikes/`.
 
 | Spike | Result | Details |
 |---|---|---|
-| S0-A Pydantic AI + endpoint | PASS (scripted model); live probe ready (`spikes/s0a_live_probe.py`, 9 checks, `--fake` dry run passes); live endpoint **blocked** (no MedGemma served) | docs/spikes/s0a-s0b-pydantic-ai.md, docs/spikes/s0a-live.md |
+| S0-A Pydantic AI + endpoint | PASS (scripted model); **live PASS 2026-12-06** against MedGemma 2 (`david-birks/medgemma2-26b-a4b`): 7/9 probe checks with reasoning off (native JSON schema, tool round trip, 16k context pass; strict ToolOutput and tool-arg repair fail), live smoke 4 pass/1 skip, two synthetic investigations completed through the app (ADR-0009) | docs/spikes/s0a-s0b-pydantic-ai.md, docs/spikes/s0a-live.md |
 | S0-B Persistence and delegation | PASS (ConversationTypeAdapter snapshot + effect ledger, cross-process) | docs/spikes/s0a-s0b-pydantic-ai.md |
 | S0-C LadybugDB | PASS 10/10 (one FROM/TO pair per rel table for EXPORT; no FTS → CONTAINS; explicit buffer pool / max_db_size) | docs/spikes/s0c-ladybug.md |
 | S0-D Cross-store recovery | PASS 3/3 crash boundaries (subprocess os._exit) → exactly-once publication | docs/spikes/s0d-cross-store.md |
@@ -40,8 +40,11 @@ Detailed spike write-ups live in `docs/spikes/`.
 
 ## Model endpoint
 
-As of 2026-12-05 the owner's LLM collective (OpenAI-compatible) lists no MedGemma model. S0-A live is
-**blocked**; all development uses the scripted fake transport.
+MedGemma 2 26B A4B is served on the owner's LLM collective (OpenAI-compatible) as
+`david-birks/medgemma2-26b-a4b` (since 2026-12-05 21:44 local; runtime fingerprint `radiance-2.5.0`).
+It is a reasoning model whose hidden reasoning consumes `max_tokens`; send `"reasoning_effort": "none"`
+via `MODEL_EXTRA_BODY` and set `MODEL_NATIVE_JSON_SCHEMA=true` (ADR-0009, docs/spikes/s0a-live.md).
+The default remains the scripted fake transport; tests never need the endpoint.
 
 ## Other findings
 

@@ -73,7 +73,10 @@ def _live_endpoint() -> tuple[str, str, str | None]:
 async def live_transport() -> AsyncIterator[tuple[OpenAICompatTransport, str]]:
     """Transport pinned to the configured model name; no other model is ever addressed."""
     base_url, model_name, api_key = _live_endpoint()
-    transport = OpenAICompatTransport(base_url, model_name, api_key=api_key, timeout_s=_TIMEOUT_S)
+    extra_body = json.loads(os.environ.get("MODEL_EXTRA_BODY") or "{}")
+    transport = OpenAICompatTransport(
+        base_url, model_name, api_key=api_key, timeout_s=_TIMEOUT_S, extra_body=extra_body
+    )
     try:
         yield transport, model_name
     finally:

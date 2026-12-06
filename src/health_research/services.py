@@ -209,7 +209,11 @@ def _build_broker(services: Services):
         else:
             key = s.model_api_key.get_secret_value() if s.model_api_key else None
             transport = OpenAICompatTransport(
-                s.model_base_url, s.model_name, api_key=key, timeout_s=s.model_timeout_s
+                s.model_base_url,
+                s.model_name,
+                api_key=key,
+                timeout_s=s.model_timeout_s,
+                extra_body=s.model_extra_body,
             )
     else:
         transport = demo_transport()

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     model_native_json_schema: bool = Field(
         default=False,
         description="Use native JSON-schema structured output (enable only if the S0-A probe passes it)",
+    )
+    model_extra_body: dict[str, Any] = Field(
+        default_factory=dict,
+        description='JSON object merged into every chat/completions body, e.g. {"reasoning_effort": "none"} '
+        "to switch off a thinking model's hidden reasoning (MODEL_EXTRA_BODY)",
     )
     inference_concurrency: int = Field(default=2, ge=1, le=64)
     research_workers: int = Field(default=4, ge=1, le=64)

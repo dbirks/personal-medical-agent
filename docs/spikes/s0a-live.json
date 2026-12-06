@@ -1,0 +1,86 @@
+{
+  "checks": [
+    {
+      "detail": "david-birks/medgemma2-26b-a4b present among 21 listed model(s)",
+      "latency_ms": 154,
+      "name": "1 models_listed",
+      "status": "PASS"
+    },
+    {
+      "detail": "103 chars; usage=29in/19out",
+      "latency_ms": 271,
+      "name": "2 plain_completion",
+      "status": "PASS"
+    },
+    {
+      "detail": "emitted lookup_code('E123'), accepted tool result, answered 86 chars",
+      "latency_ms": 569,
+      "name": "3 tool_round_trip",
+      "status": "PASS"
+    },
+    {
+      "detail": "schema-valid nested JSON; 1 finding(s)",
+      "latency_ms": 972,
+      "name": "4 native_json_schema",
+      "status": "PASS"
+    },
+    {
+      "detail": "JSON in prompt validated locally; 1 finding(s)",
+      "latency_ms": 969,
+      "name": "5 prompted_json",
+      "status": "PASS"
+    },
+    {
+      "detail": "UnexpectedModelBehavior: Exceeded maximum output retries (2)",
+      "latency_ms": 2152,
+      "name": "6 agent_tool_output",
+      "status": "FAIL"
+    },
+    {
+      "detail": "native output through broker; 1 finding(s); requests=1; output_retries~0",
+      "latency_ms": 1029,
+      "name": "7 agent_native_output",
+      "status": "PASS"
+    },
+    {
+      "detail": "prompt \u224816384 tokens (65536 chars) accepted; usage=10804in/14out",
+      "latency_ms": 1441,
+      "name": "8 context_capacity",
+      "status": "PASS"
+    },
+    {
+      "detail": "malformed once (ValidationError: 1 validation error for LookupArgs code Input should be a valid string [type=string_type, input_value=[1, 2], input_typ); no repaired tool call after error feedback",
+      "latency_ms": 634,
+      "name": "9 malformed_tool_args",
+      "status": "FAIL"
+    }
+  ],
+  "context_limit": 32768,
+  "counts": {
+    "FAIL": 2,
+    "PASS": 7,
+    "SKIP": 0
+  },
+  "endpoint": {
+    "host": "llm-collective.e-gineering.com",
+    "scheme": "https"
+  },
+  "fake_mode": false,
+  "generated_at": "2026-12-06T05:34:17.614+00:00",
+  "model_name": "david-birks/medgemma2-26b-a4b",
+  "recommendation": {
+    "output_mode_order": [
+      "native_json_schema",
+      "tool_output",
+      "prompted_json"
+    ],
+    "rationale": "first entry is the recommended output mode for BrokeredModel; always validate locally with bounded retries={'output': 2}",
+    "set_native_json_schema_capability": true
+  },
+  "versions": {
+    "httpx": "0.29.0",
+    "pydantic": "2.14.4",
+    "pydantic_ai": "2.79.0",
+    "python": "3.14.10"
+  }
+}

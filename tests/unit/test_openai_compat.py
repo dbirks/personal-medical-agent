@@ -133,3 +133,32 @@ async def test_list_models():
         transport = OpenAICompatTransport(BASE, "medgemma-27b", api_key="sk-test")
         assert await transport.list_models() == ["medgemma-27b", "other"]
         await transport.close()
+
+
+@respx.mock
+async def test_extra_body_merged_and_overridden_by_request_settings():
+    async with TIMEOUT():
+        route = respx.post(f"{BASE}/chat/completions").mock(
+            return_value=httpx.Response(
+                200, json={"choices": [{"message": {"role": "assistant", "content": "ok"}}]}
+            )
+        )
+        transport = OpenAICompatTransport(
+            BASE,
+            "fake-model",
+            extra_body={"reasoning_effort": "none", "temperature": 1, "model": "other", "messages": []},
+        )
+        await transport.complete(make_env(settings={"temperature": 0}))
+        body = json.loads(route.calls.last.request.content)
+        assert body["reasoning_effort"] == "none"
+        assert body["temperature"] == 0
+        assert body["model"] == "fake-model"
+        assert body["messages"] == [{"role": "user", "content": "hello"}]
+        await transport.close()
+
+
+def test_model_extra_body_parsed_from_env(monkeypatch):
+    from health_research.config import Settings
+
+    monkeypatch.setenv("MODEL_EXTRA_BODY", '{"reasoning_effort": "none"}')
+    assert Settings().model_extra_body == {"reasoning_effort": "none"}

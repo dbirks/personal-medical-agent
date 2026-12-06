@@ -21,6 +21,7 @@ class OpenAICompatTransport:
         api_key: str | None = None,
         timeout_s: float = 600.0,
         client: httpx.AsyncClient | None = None,
+        extra_body: dict | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model_name = model_name
@@ -28,6 +29,8 @@ class OpenAICompatTransport:
         self._client = client
         self._owns_client = client is None
         self._timeout_s = timeout_s
+        # Endpoint-specific request fields (e.g. {"reasoning_effort": "none"} for thinking models).
+        self.extra_body = dict(extra_body or {})
 
     @property
     def client(self) -> httpx.AsyncClient:
@@ -36,7 +39,7 @@ class OpenAICompatTransport:
         return self._client
 
     async def complete(self, env: ModelRequestEnvelope) -> ModelResponseEnvelope:
-        body: dict = {"model": self.model_name, "messages": env.messages}
+        body: dict = {**self.extra_body, "model": self.model_name, "messages": env.messages}
         if env.tools:
             body["tools"] = env.tools
         if env.response_format is not None:
