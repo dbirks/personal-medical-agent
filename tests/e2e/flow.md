@@ -40,6 +40,6 @@ On failure a step prints the exception and saves the last page snapshot to `test
 
 ## Demo acceptance checks
 
-Before the API seed creates additional research, the runner checks the For you status line and ask box; namespaces, observations with units and corrected events on Timeline; claim history and provenance on Knowledge; the source passage viewer opened from a citation; and the partly answered investigation in Research, its termination reason and research trace. Screenshots are saved in `tests/e2e/artifacts/`. Each check reports a failure when its requested UI detail is absent, and subsequent checks still run.
+The runner checks, on the demo workspace, the For you status line and ask box; namespaces, observations with units and corrected events on Timeline; claim history and provenance on Knowledge; the source passage viewer opened from a citation; and the partly answered investigation in Research, its termination reason and research trace. Screenshots are saved in `tests/e2e/artifacts/`. Each check reports a failure when its requested UI detail is absent, and subsequent checks still run.
 
 The demo command exits before the server starts. Consequently the investigation outcome, termination reason and execution data must load from persisted state after a real process restart (A27).

@@ -319,6 +319,13 @@ describe('BranchFocus', () => {
     expect(screen.getByText('Two fixture notes disagree about onset.')).toBeInTheDocument()
   })
 
+  it('leaves out the why line when there is no reason yet', async () => {
+    serve({ branch: branchFixture({ why: '' }) })
+    renderFocus()
+    await screen.findByRole('navigation', { name: 'Breadcrumb' })
+    expect(screen.queryByText(/Why I'm looking/)).not.toBeInTheDocument()
+  })
+
   it('renders the appraisal chips', async () => {
     serve()
     renderFocus()

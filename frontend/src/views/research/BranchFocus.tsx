@@ -316,7 +316,7 @@ export default function BranchFocus() {
             </span>
           </div>
           <h1 className="branch-title">{branch.title}</h1>
-          <p className="branch-why">{`Why I'm looking: ${branch.why}`}</p>
+          {branch.why?.trim() ? <p className="branch-why">{`Why I'm looking: ${branch.why}`}</p> : null}
           {branch.state === 'waiting' ? (
             <p className="branch-waiting">
               {waitingReason ? `Waiting: ${waitingReason}` : 'Waiting for dependencies'}
