@@ -57,7 +57,7 @@ Run one with `uv run pytest -k aNN`.
 
 | Blocker | Impact | Resolution path |
 |---|---|---|
-| No owner Epic/MyChart registration | M7 real provider sync | Owner registers a patient-facing app on fhir.epic.com and sets FHIR_CLIENT_ID (Settings shows the steps and the redirect URI) |
+| Epic client IDs not yet in the cluster secret | M7 real provider sync | App registered on fhir.epic.com (2026-12-06, sandbox stage). Put the non-production ID/secret in FHIR_SANDBOX_CLIENT_ID/SECRET and, after Ready for Production, the production pair in FHIR_CLIENT_ID/SECRET (SOPS secret personal-medical-agent-fhir) |
 
 ## Deployment
 
@@ -67,7 +67,9 @@ The cluster runs the live MedGemma 2 endpoint with reasoning at high (ADR-0010),
 online backup CronJob posts `/api/v1/admin/backup` with the `BACKUP_TOKEN` bearer (ADR-0011), verified on the
 cluster 2026-12-06. Workspaces are selectable in the UI; real records connect only to a personal workspace
 (ADR-0012). Live investigations on the cluster publish cited claims (synthetic workspace, 2026-12-06); the live eval
-suite scores 83% (docs/runbooks/live-evals.md). MyChart sync still waits on the owner's Epic client ID in the SOPS Secret
+suite scores 83% (docs/runbooks/live-evals.md). The full connect → import → cited answer path was verified on the cluster
+against the public SMART Health IT sandbox (synthetic patient: 51 observations, 81 events imported; live answer with 18
+citations), using a placeholder client ID in `personal-medical-agent-fhir`. Real MyChart sync still waits on the owner's Epic client ID in the SOPS Secret
 `personal-medical-agent-fhir` (docs/runbooks/epic-sandbox.md).
 
 ## Definition of done (spec §22)

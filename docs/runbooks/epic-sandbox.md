@@ -199,3 +199,13 @@ The UI uses these endpoints, all under `/api/v1`. They are listed for scripting;
 - [Sandbox Test Data](https://fhir.epic.com/Documentation?docId=testpatients)
 - [Troubleshooting](https://fhir.epic.com/Documentation?docId=troubleshooting_eof)
 - [Epic on FHIR home](https://fhir.epic.com/) · [Health system endpoints (Brands bundle)](https://open.epic.com/Endpoints/Brands)
+
+## Appendix: end-to-end test without Epic (SMART Health IT sandbox)
+
+To check the whole flow before Epic credentials exist, use the public SMART Health IT launcher, which accepts any
+client ID and serves only synthetic patients. Set `FHIR_CLIENT_ID` to any placeholder. Create a **personal**
+workspace for the test (never your real one). In Settings choose **Enter a FHIR address manually** and use
+`https://launch.smarthealthit.org/v/r4/sim/e30/fhir`. The bare `/v/r4/fhir` base fails with "Invalid launch options",
+because the launcher reads its options from the `sim/<base64 JSON>` path segment (`e30` is `{}`). Log in as any
+practitioner and pick a patient; the app returns to Settings and imports automatically. Verified on the home cluster
+2026-12-06. Replace the placeholder with the Epic IDs afterwards.
