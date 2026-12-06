@@ -1,15 +1,13 @@
 import { Navigate, useLocation, useParams, type RouteObject } from 'react-router-dom'
 import Layout from './components/Layout'
-import Evidence from './views/Evidence'
-import EvidenceDetail from './views/EvidenceDetail'
-import Home from './views/Home'
-import InvestigationDetail from './views/InvestigationDetail'
-import Investigations from './views/Investigations'
-import Knowledge from './views/Knowledge'
-import KnowledgeDetail from './views/KnowledgeDetail'
+import ForYou from './views/ForYou'
+import KnowledgePage from './views/knowledge/KnowledgePage'
+import Passage from './views/records/Passage'
+import Records from './views/records/Records'
+import RecordsTimeline from './views/records/RecordsTimeline'
+import Research from './views/research/Research'
 import NotFound from './views/NotFound'
 import Settings from './views/Settings'
-import Timeline from './views/Timeline'
 
 /** Redirect an old route to its Aide home, keeping the query string. Path params are substituted. */
 function Redirect({ to }: { to: string }) {
@@ -23,14 +21,14 @@ export const routes: RouteObject[] = [
   {
     element: <Layout />,
     children: [
-      { index: true, element: <Home /> },
-      { path: 'research', element: <Investigations /> },
-      { path: 'research/:id', element: <InvestigationDetail /> },
-      { path: 'knowledge', element: <Knowledge /> },
-      { path: 'knowledge/:id', element: <KnowledgeDetail /> },
-      { path: 'records', element: <Evidence /> },
-      { path: 'records/timeline', element: <Timeline /> },
-      { path: 'records/source/:versionId', element: <EvidenceDetail /> },
+      { index: true, element: <ForYou /> },
+      { path: 'research', element: <Research /> },
+      { path: 'research/:id', element: <Research /> },
+      { path: 'knowledge', element: <KnowledgePage /> },
+      { path: 'knowledge/:id', element: <KnowledgePage /> },
+      { path: 'records', element: <Records /> },
+      { path: 'records/timeline', element: <RecordsTimeline /> },
+      { path: 'records/source/:versionId', element: <Passage /> },
       { path: 'settings', element: <Settings /> },
       // Old routes (pre-Aide) keep working.
       { path: 'questions', element: <Redirect to="/" /> },
