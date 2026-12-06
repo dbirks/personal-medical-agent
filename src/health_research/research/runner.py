@@ -416,7 +416,9 @@ class ResearchRunner:
         deps.parent_execution_id = agent_exec_id
 
         session = self.sessions.load(run_id)
-        agent = build_agent(deps, model=model, output_retries=2)
+        agent = build_agent(
+            deps, model=model, output_retries=int(getattr(self.settings, "model_output_retries", 3))
+        )
 
         try:
             if session is not None and session.status == "suspended":

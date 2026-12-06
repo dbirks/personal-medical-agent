@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     model_context_limit: int = 32768
     model_output_reserve: int = 4096
     model_timeout_s: float = 600.0
+    model_output_retries: int = Field(
+        default=3,
+        ge=0,
+        le=10,
+        description="Bounded retries for an invalid final answer (MODEL_OUTPUT_RETRIES)",
+    )
     model_native_json_schema: bool = Field(
         default=False,
         description="Use native JSON-schema structured output (enable only if the S0-A probe passes it)",
