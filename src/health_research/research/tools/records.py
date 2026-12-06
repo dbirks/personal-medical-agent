@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import asdict, is_dataclass
 from typing import Any, Literal
@@ -260,6 +261,21 @@ def register_records_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
             )
             fallback = False
 
+            if (
+                not items
+                and query.code
+                and not query.text
+                and not query.code.replace(".", "").replace("-", "").isalnum()
+            ):
+                # Models often pass a display name (e.g. "Glucose [Mass/volume] in Serum or Plasma") as the code.
+                query = query.model_copy(update={"code": None, "text": query.code})
+                items, limitations, next_cursor = _query_records(
+                    deps, query, text=query.text, cursor=query.cursor, limit=limit
+                )
+                limitations.append(
+                    f"No records with code '{query.text}'; matched it as display text instead."
+                )
+
             if not items and query.text:
                 tokens, words = _fallback_words(query.text)
                 if len(tokens) >= 2 and len(words) >= 1:
@@ -283,13 +299,21 @@ def register_records_tools(toolset: FunctionToolset[ResearchDeps]) -> None:
                     registry = getattr(deps, "citations", None)
                     if registry is None:
                         raise KeyError("citation registry unavailable")
-                    ref = registry.issue(
+                    issue = functools.partial(
+                        registry.issue,
                         workspace_id=deps.workspace_id,
                         investigation_id=deps.investigation_id,
                         execution_id=span.exec_id,
                         source_version_id=item.source_version_id,
-                        locator=Locator(format="json_pointer", json_pointer=item.pointer or ""),
                     )
+                    try:
+                        ref = issue(locator=Locator(format="json_pointer", json_pointer=item.pointer or ""))
+                    except LocatorError:
+                        # Normalized rows keep the pointer into the imported bundle, while each source version
+                        # stores the single resource: cite the whole resource instead.
+                        if not item.pointer:
+                            raise
+                        ref = issue(locator=Locator(format="json_pointer", json_pointer=""))
                     item.citation_handle = ref.handle
                     if ref.handle:
                         handles.append(ref.handle)

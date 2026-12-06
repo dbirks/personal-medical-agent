@@ -147,8 +147,13 @@ async def test_issuance_failures_do_not_fail_search(env):
         {"id": "without-source"},
     ]
     page = await search(env)
-    assert [bool(item.citation_handle) for item in page.items] == [False, False, True, False]
-    assert "Some records could not be cited: 2" in page.coverage_limitations
+    assert [bool(item.citation_handle) for item in page.items] == [
+        True,
+        False,
+        True,
+        False,
+    ]  # bad pointer falls back to the whole resource
+    assert "Some records could not be cited: 1" in page.coverage_limitations
 
 
 async def test_issuance_is_limited_to_returned_items(env):
@@ -167,3 +172,11 @@ async def test_superseded_records_follow_query(env, include_superseded, expected
     page = await search(env, RecordQuery(record_type="observation", include_superseded=include_superseded))
     assert len(page.items) == expected
     assert len(env.registry.handles_for_investigation(env.deps.investigation_id)) == expected
+
+
+def test_display_name_passed_as_code_falls_back_to_text():
+    from health_research.research.tools.records import RecordQuery
+
+    q = RecordQuery(code="Glucose [Mass/volume] in Serum or Plasma")
+    assert not q.code.replace(".", "").replace("-", "").isalnum()
+    assert RecordQuery(code="2345-7").code.replace(".", "").replace("-", "").isalnum()
