@@ -28,6 +28,7 @@ from health_research.services import Services
 pytest_plugins = ("test_connections",)
 
 SETUP = "/api/v1/connections/fhir/setup"
+SANDBOX_BASE = "https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4"
 
 
 @pytest.fixture
@@ -97,6 +98,60 @@ def test_setup_confidential(client, svc):
     data = client.get(SETUP).json()
     assert data["confidential"] is True
     assert data["offline_access_available"] is True
+
+
+def test_setup_reports_both_pairs(client, svc):
+    svc.settings.fhir_client_id = "production-fixture"
+    svc.settings.fhir_client_secret = SecretStr("production-secret")
+    svc.settings.fhir_sandbox_client_id = "sandbox-fixture"
+    svc.settings.fhir_sandbox_client_secret = SecretStr("sandbox-secret")
+    response = client.get(SETUP)
+    data = response.json()
+    assert data["configured"] and data["client_id_set"] and data["confidential"]
+    assert data["sandbox_client_id_set"] and data["sandbox_confidential"]
+    assert all(
+        value not in response.text
+        for value in ("production-fixture", "sandbox-fixture", "production-secret", "sandbox-secret")
+    )
+
+
+def test_setup_sandbox_only(client, svc):
+    svc.settings.fhir_client_id = None
+    svc.settings.fhir_sandbox_client_id = "sandbox-fixture"
+    data = client.get(SETUP).json()
+    assert data["configured"] and not data["client_id_set"]
+    assert data["sandbox_client_id_set"] and "FHIR_CLIENT_ID" not in data["missing"]
+
+
+@pytest.mark.parametrize(
+    ("base", "sandbox_id", "expected"),
+    [
+        (SANDBOX_BASE, "sandbox-fixture", "sandbox-fixture"),
+        (FHIR_BASE, "sandbox-fixture", "production-fixture"),
+        (SANDBOX_BASE, None, "production-fixture"),
+    ],
+)
+def test_authorize_selects_client_id(client, svc, workspace_id, base, sandbox_id, expected):
+    svc.settings.fhir_client_id = "production-fixture"
+    svc.settings.fhir_sandbox_client_id = sandbox_id
+    config = _smart_config()
+    if base == SANDBOX_BASE:
+        config.update(
+            issuer=base,
+            authorization_endpoint="https://fhir.epic.com/oauth2/authorize",
+            token_endpoint="https://fhir.epic.com/oauth2/token",
+        )
+    with respx.mock(assert_all_called=True) as mock:
+        mock.get(f"{base}/metadata").mock(return_value=httpx.Response(200, json=_capability_statement()))
+        mock.get(f"{base}/.well-known/smart-configuration").mock(
+            return_value=httpx.Response(200, json=config)
+        )
+        response = client.post(
+            f"/api/v1/workspaces/{workspace_id}/connections/fhir/authorize",
+            json={"fhir_base_url": base},
+        )
+    assert response.status_code == 200
+    assert parse_qs(urlparse(response.json()["authorize_url"]).query)["client_id"] == [expected]
 
 
 def test_public_client_offline_scope(client, workspace_id):

@@ -13,6 +13,8 @@ Terminate HTTPS at a Tailscale ingress or serve proxy that authenticates tailnet
 | `AUTH_ALLOWED_USERS` | JSON list of allowed Tailscale login identities |
 | `FHIR_CLIENT_ID` | SMART on FHIR registered client ID; from the `personal-medical-agent-fhir` Secret (see [MyChart credentials](#mychart-credentials)) |
 | `FHIR_CLIENT_SECRET` | Optional confidential-client secret; same Secret. Confidential clients can receive refresh tokens |
+| `FHIR_SANDBOX_CLIENT_ID` | Epic non-production client ID; same Secret |
+| `FHIR_SANDBOX_CLIENT_SECRET` | Optional sandbox confidential-client secret; same Secret |
 | `FHIR_REDIRECT_URI` | Optional callback override |
 | `MODEL_*` | Model configuration; fake mode is the default (see [Live model](#live-model)) |
 
@@ -54,7 +56,7 @@ Online backups are written by the app itself and are triggered by a CronJob that
 
 ## MyChart credentials
 
-`FHIR_CLIENT_ID` and `FHIR_CLIENT_SECRET` go in the SOPS-encrypted Secret `personal-medical-agent-fhir`, which the Deployment already references with `optional: true` — the app starts and everything except the MyChart connection works while the Secret is absent, and Settings lists the missing variables.
+The production and sandbox credential pairs go in the SOPS-encrypted Secret `personal-medical-agent-fhir`, which the Deployment already references with `optional: true` — the app starts and everything except the MyChart connection works while the Secret is absent, and Settings lists the missing variables.
 
 ```yaml
 apiVersion: v1
@@ -63,8 +65,10 @@ metadata:
   name: personal-medical-agent-fhir
 type: Opaque
 stringData:
-  FHIR_CLIENT_ID: "<client-id>"          # placeholder: production ID for real MyChart, non-production ID for the sandbox
-  FHIR_CLIENT_SECRET: "<client-secret>"  # placeholder: shown once by Epic when you press Generate
+  FHIR_CLIENT_ID: "<production-client-id>"
+  FHIR_CLIENT_SECRET: "<production-client-secret>"
+  FHIR_SANDBOX_CLIENT_ID: "<sandbox-client-id>"
+  FHIR_SANDBOX_CLIENT_SECRET: "<sandbox-client-secret>"
 ```
 
 Never commit a real value; encrypt the manifest with SOPS like the other Secrets. Registering the app and choosing between the two client IDs: [epic-sandbox.md](epic-sandbox.md).

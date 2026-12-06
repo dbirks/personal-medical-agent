@@ -12,6 +12,7 @@ import anyio
 import httpx
 
 from health_research.connectors.fhir.client import FhirClient
+from health_research.connectors.fhir.credentials import credentials_for
 from health_research.connectors.fhir.importer import FhirImporter
 from health_research.connectors.fhir.normalize import KINDS
 from health_research.connectors.fhir.secrets import SecretStoreError, TokenSet, TokenStore
@@ -122,7 +123,8 @@ async def _refresh_tokens(
     provider_base: str,
     tokens: TokenSet,
 ) -> TokenSet:
-    client_id = (services.settings.fhir_client_id or "").strip()
+    selected_id, client_secret = credentials_for(services.settings, provider_base)
+    client_id = (selected_id or "").strip()
     redirect_uri = services.settings.effective_fhir_redirect_uri
     if not client_id or redirect_uri is None:
         raise SmartAuthError(
@@ -132,7 +134,7 @@ async def _refresh_tokens(
         http,
         client_id=client_id,
         redirect_uri=redirect_uri,
-        client_secret=services.settings.fhir_client_secret,
+        client_secret=client_secret,
     )
     base = provider_base.rstrip("/")
     try:

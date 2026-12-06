@@ -49,6 +49,8 @@ export interface FhirSetup {
   redirect_uri_source: RedirectUriSource
   client_id_set: boolean
   confidential: boolean
+  sandbox_client_id_set?: boolean
+  sandbox_confidential?: boolean
   offline_access_available: boolean
   sandbox_fhir_base_url: string
 }

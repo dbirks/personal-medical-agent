@@ -89,6 +89,12 @@ class Settings(BaseSettings):
             "confidential clients. Never logged."
         ),
     )
+    fhir_sandbox_client_id: str | None = Field(
+        default=None, description="Epic non-production SMART on FHIR client ID for the sandbox"
+    )
+    fhir_sandbox_client_secret: SecretStr | None = Field(
+        default=None, description="Optional Epic sandbox confidential-client secret; never logged"
+    )
     fhir_redirect_uri: str | None = Field(
         default=None,
         description=(

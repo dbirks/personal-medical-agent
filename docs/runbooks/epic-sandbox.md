@@ -85,7 +85,7 @@ Leave **Non-production JWK Set URL** and **Production JWK Set URL** blank. They 
 
 ### Client secrets
 
-Press **Generate** next to the sandbox client secret and the production client secret. Each secret is displayed once. Save it in your password manager immediately; it goes into `FHIR_CLIENT_SECRET`.
+Press **Generate** next to the sandbox client secret and the production client secret. Each secret is displayed once. Save each in your password manager immediately and configure the corresponding variable below.
 
 ### SMART on FHIR version / SMART scope version
 
@@ -112,20 +112,24 @@ A new or edited client record takes 30–60 minutes to reach the sandbox, and up
 
 ## 4. Configure the app
 
+Configure both pairs to use the Epic sandbox and real health systems without changing settings. If the sandbox ID is unset, the app uses the production pair for the sandbox as well, preserving existing single-ID setups.
+
 | Environment variable | Value |
 | --- | --- |
-| `FHIR_CLIENT_ID` | Non-production ID for sandbox testing, production ID for real MyChart |
-| `FHIR_CLIENT_SECRET` | Optional. Confidential-client secret; enables refresh tokens. On Kubernetes put it in a Secret, never commit it |
+| `FHIR_CLIENT_ID` | Production ID for real MyChart |
+| `FHIR_CLIENT_SECRET` | Optional production confidential-client secret; enables refresh tokens |
+| `FHIR_SANDBOX_CLIENT_ID` | Non-production ID for the Epic sandbox |
+| `FHIR_SANDBOX_CLIENT_SECRET` | Optional sandbox confidential-client secret; enables refresh tokens |
 | `PUBLIC_BASE_URL` | The external origin you open the app at; the callback URL is derived from it |
 | `FHIR_REDIRECT_URI` | Optional override for the derived callback URL |
 
 Restart the app after changing any of these; Settings then shows the redirect URI and stops listing what is missing.
 
-On the home Kubernetes cluster, `FHIR_CLIENT_ID` and `FHIR_CLIENT_SECRET` live in the SOPS-encrypted Secret `personal-medical-agent-fhir`, which the Deployment already consumes optionally; the app runs without MyChart credentials until that Secret exists. See [deploy-kubernetes.md](deploy-kubernetes.md#mychart-credentials).
+On the home Kubernetes cluster, all four credential variables live in the SOPS-encrypted Secret `personal-medical-agent-fhir`, which the Deployment already consumes optionally; never commit real credentials. See [deploy-kubernetes.md](deploy-kubernetes.md#mychart-credentials).
 
 ## 5. Connect in the UI
 
-1. Open Settings → Record connections; the **Connect your health system** section appears once `FHIR_CLIENT_ID` and a redirect URI are configured (otherwise the page shows the setup steps above).
+1. Open Settings → Record connections; the **Connect your health system** section appears once either client ID and a redirect URI are configured (otherwise the page shows the setup steps above).
 2. Search the built-in directory. It is built from Epic's public Brands bundle ([open.epic.com/Endpoints/Brands](https://open.epic.com/Endpoints/Brands)); the app never downloads it at runtime. To refresh it:
    ```bash
    uv run python scripts/build_fhir_directory.py https://open.epic.com/Endpoints/Brands -o fixtures/directory/epic-brands.json.gz

@@ -11,6 +11,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field
 
 from health_research.api.deps import get_services
+from health_research.connectors.fhir.credentials import credentials_for
 from health_research.connectors.fhir.secrets import SecretStoreError, TokenStore
 from health_research.connectors.fhir.smart import PendingAuthStore, SmartAuthError, SmartClient
 from health_research.connectors.fhir.sync import SUPPORTED_RESOURCE_TYPES
@@ -54,6 +55,8 @@ class FhirSetupOut(Strict):
     redirect_uri_source: str | None = None
     client_id_set: bool
     confidential: bool
+    sandbox_client_id_set: bool
+    sandbox_confidential: bool
     offline_access_available: bool
     sandbox_fhir_base_url: str
 
@@ -114,8 +117,8 @@ def _require_personal_workspace(services: Services, workspace_id: str) -> None:
         )
 
 
-def _fhir_oauth_config(services: Services) -> tuple[str, str]:
-    client_id = (services.settings.fhir_client_id or "").strip()
+def _fhir_oauth_config(services: Services, base_url: str) -> tuple[str, str]:
+    client_id = (credentials_for(services.settings, base_url)[0] or "").strip()
     redirect_uri = services.settings.effective_fhir_redirect_uri
     missing: list[str] = []
     if not client_id:
@@ -130,8 +133,8 @@ def _fhir_oauth_config(services: Services) -> tuple[str, str]:
     return client_id, redirect_uri
 
 
-def _is_confidential(services: Services) -> bool:
-    secret = services.settings.fhir_client_secret
+def _is_confidential(services: Services, base_url: str) -> bool:
+    _, secret = credentials_for(services.settings, base_url)
     return secret is not None and bool(secret.get_secret_value())
 
 
@@ -151,10 +154,12 @@ def fhir_setup(services: Services = Depends(get_services)) -> FhirSetupOut:
     """Report SMART on FHIR setup status without exposing client id or secret values."""
     settings = services.settings
     client_id_set = bool((settings.fhir_client_id or "").strip())
+    sandbox_client_id_set = bool((settings.fhir_sandbox_client_id or "").strip())
     redirect_uri = settings.effective_fhir_redirect_uri
-    confidential = _is_confidential(services)
+    confidential = _is_confidential(services, "")
+    sandbox_confidential = _is_confidential(services, EPIC_SANDBOX_FHIR_BASE_URL)
     missing: list[str] = []
-    if not client_id_set:
+    if not (client_id_set or sandbox_client_id_set):
         missing.append("FHIR_CLIENT_ID")
     if redirect_uri is None:
         missing.append("FHIR_REDIRECT_URI")
@@ -168,6 +173,8 @@ def fhir_setup(services: Services = Depends(get_services)) -> FhirSetupOut:
         redirect_uri_source=redirect_uri_source,
         client_id_set=client_id_set,
         confidential=confidential,
+        sandbox_client_id_set=sandbox_client_id_set,
+        sandbox_confidential=sandbox_confidential,
         offline_access_available=confidential,
         sandbox_fhir_base_url=EPIC_SANDBOX_FHIR_BASE_URL,
     )
@@ -182,8 +189,9 @@ async def _begin_fhir_authorization(
     offline_access: bool,
 ) -> AuthorizeFhirResponse:
     """Discover the FHIR server and persist a pending PKCE authorization request."""
-    client_id, redirect_uri = _fhir_oauth_config(services)
-    confidential = _is_confidential(services)
+    client_id, redirect_uri = _fhir_oauth_config(services, fhir_base)
+    confidential = _is_confidential(services, fhir_base)
+    _, client_secret = credentials_for(services.settings, fhir_base)
 
     async with httpx.AsyncClient(timeout=30.0) as http:
         try:
@@ -191,7 +199,7 @@ async def _begin_fhir_authorization(
                 http,
                 client_id=client_id,
                 redirect_uri=redirect_uri,
-                client_secret=services.settings.fhir_client_secret,
+                client_secret=client_secret,
             )
         except SmartAuthError as exc:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from None
@@ -301,7 +309,8 @@ async def fhir_callback(
     if not code or not code.strip():
         return _error_redirect("missing_code")
 
-    client_id = (services.settings.fhir_client_id or "").strip()
+    selected_id, client_secret = credentials_for(services.settings, pending.fhir_base)
+    client_id = (selected_id or "").strip()
     redirect_uri = services.settings.effective_fhir_redirect_uri
     if not client_id or redirect_uri is None:
         return _error_redirect("not_configured")
@@ -316,7 +325,7 @@ async def fhir_callback(
                 http,
                 client_id=client_id,
                 redirect_uri=redirect_uri,
-                client_secret=services.settings.fhir_client_secret,
+                client_secret=client_secret,
             )
             tokens = await smart.complete_authorization(pending, code=code, state=state)
     except SmartAuthError, httpx.HTTPError:
