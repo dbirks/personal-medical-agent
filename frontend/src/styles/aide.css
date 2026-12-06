@@ -1,0 +1,605 @@
+/* Aide shared primitives (docs/design/aide-brief.md §3, docs/design/aide-architecture.md).
+   Doubled-class selectors (.btn.btn, .chip.chip--x) keep Aide styling winning over the
+   legacy rules in views.css regardless of import order. */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+a.btn:focus-visible,
+button.btn:focus-visible,
+.question-row__title a:focus-visible,
+.source-box:focus-visible,
+.answer-form__input:focus-visible,
+.ask-box__input:focus-visible,
+.activity-strip__link:focus-visible,
+.fyi-strip__link:focus-visible,
+.hero__why:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* ---------- cards ---------- */
+
+.card {
+  background: var(--surface);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  padding: 24px 26px;
+}
+
+.card--hero {
+  border-radius: var(--r-hero);
+  padding: 30px 32px;
+}
+
+@media (max-width: 720px) {
+  .card {
+    padding: 20px 18px;
+  }
+  .card--hero {
+    padding: 22px 20px;
+  }
+}
+
+/* ---------- buttons ---------- */
+
+.btn.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn.btn--sm {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.btn.btn--primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+  box-shadow: var(--shadow-button);
+}
+
+.btn.btn--primary:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.btn.btn--secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.btn.btn--secondary:hover:not(:disabled) {
+  background: var(--accent-weak);
+}
+
+.btn.btn--quiet {
+  background: transparent;
+  color: var(--text-subtle);
+  font-weight: 600;
+}
+
+.btn.btn--quiet:hover:not(:disabled) {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.btn.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (max-width: 720px) {
+  .btn.btn {
+    min-height: 44px;
+  }
+}
+
+/* ---------- kind chips ---------- */
+
+.chip.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.chip.chip--question,
+.chip.chip--needs_you,
+.chip.chip--you_asked {
+  background: var(--kind-question-bg);
+  color: var(--kind-question-ink);
+}
+
+.chip.chip--changed,
+.chip.chip--contested {
+  background: var(--kind-changed-bg);
+  color: var(--kind-changed-ink);
+}
+
+.chip.chip--finding,
+.chip.chip--supported {
+  background: var(--kind-finding-bg);
+  color: var(--kind-finding-ink);
+}
+
+.chip.chip--hypothesis,
+.chip.chip--stale,
+.chip.chip--noticed,
+.chip.chip--observation {
+  background: var(--kind-hypothesis-bg);
+  color: var(--kind-hypothesis-ink);
+}
+
+.chip.chip--gap {
+  background: var(--kind-missing-bg);
+  color: var(--kind-missing-ink);
+}
+
+.chip.chip--waiting,
+.chip.chip--dead_end {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+/* ---------- status line ---------- */
+
+.status-line {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.status-line--centered {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.status-line h1 {
+  font-size: var(--fs-h1);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.status-line--centered h1 {
+  font-size: var(--fs-h1-calm);
+}
+
+.status-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.status-dot--needed {
+  background: var(--needed);
+  box-shadow: 0 0 0 6px var(--needed-ring);
+}
+
+.status-dot--pressing {
+  background: var(--pressing);
+  box-shadow: 0 0 0 6px var(--pressing-ring);
+}
+
+.status-dot--ok {
+  background: var(--ok);
+  box-shadow: 0 0 0 6px var(--ok-ring);
+}
+
+.status-lead {
+  font-size: var(--fs-lead);
+  color: var(--text-muted);
+  max-width: 560px;
+  margin: 8px 0 0;
+}
+
+.status-line--centered .status-lead {
+  margin-inline: auto;
+}
+
+@media (max-width: 720px) {
+  .status-line h1 {
+    font-size: 24px;
+  }
+}
+
+/* ---------- source box ---------- */
+
+.source-box {
+  display: block;
+  background: var(--surface-sunk);
+  border-radius: 18px;
+  padding: 12px 14px;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.source-box:hover {
+  box-shadow: var(--shadow-soft);
+}
+
+.source-box__meta {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-subtle);
+}
+
+.source-box__side {
+  font-weight: 800;
+}
+
+.source-box--for .source-box__side {
+  color: var(--for-ink);
+}
+
+.source-box--against .source-box__side {
+  color: var(--against-ink);
+}
+
+.source-box__quote {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: var(--lh);
+  color: var(--text);
+  quotes: none;
+}
+
+.source-box__quote::before,
+.source-box__quote::after {
+  content: none;
+}
+
+/* ---------- appraisal chips ---------- */
+
+.appraisal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.appraisal__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: var(--r-pill);
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.appraisal__chip strong {
+  font-weight: 800;
+}
+
+.appraisal__chip--missing {
+  background: var(--kind-missing-bg);
+  color: var(--kind-missing-ink);
+}
+
+/* ---------- step list ---------- */
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.steps__row:first-child {
+  border-top: 0;
+}
+
+.steps__glyph {
+  flex: none;
+  width: 18px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.steps__glyph--done {
+  color: var(--ok-ink);
+}
+
+.steps__glyph--now {
+  color: var(--accent-strong);
+}
+
+.steps__glyph--queued,
+.steps__glyph--dead_end {
+  color: var(--text-subtle);
+}
+
+.steps__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.steps__label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.steps__row--dead_end .steps__label {
+  color: var(--text-muted);
+}
+
+.steps__reopen {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+.steps__meta {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+/* ---------- activity strip ---------- */
+
+.activity-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-soft);
+  padding: 10px 18px;
+  font-size: 14px;
+}
+
+.activity-strip__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 4px var(--ok-ring);
+}
+
+.activity-strip__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-strip__link {
+  flex: none;
+  font-weight: 700;
+  color: var(--link);
+}
+
+/* ---------- FYI strip ---------- */
+
+.fyi-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--kind-finding-bg);
+  color: var(--kind-finding-ink);
+  border-radius: var(--r-row);
+  padding: 12px 16px;
+}
+
+.fyi-strip__chip {
+  flex: none;
+  background: var(--surface);
+  border-radius: var(--r-pill);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.fyi-strip__text {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fyi-strip__link {
+  flex: none;
+  font-weight: 800;
+  color: inherit;
+}
+
+/* ---------- question rows ---------- */
+
+.question-rows {
+  margin: 0;
+  list-style: none;
+  padding: 6px 26px;
+}
+
+@media (max-width: 720px) {
+  .question-rows {
+    padding: 6px 18px;
+  }
+}
+
+.question-row {
+  margin: 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.question-row:first-child {
+  border-top: 0;
+}
+
+.question-row__title {
+  font-size: var(--fs-card-title);
+  font-weight: 800;
+  margin: 0;
+}
+
+.question-row__reason {
+  font-size: 13px;
+  color: var(--text-subtle);
+  margin: 4px 0 0;
+}
+
+.question-row__answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.question-row__note {
+  font-size: 12px;
+  color: var(--text-subtle);
+  margin: 10px 0 0;
+}
+
+/* freeform answer field (question rows and the hero card) */
+
+.answer-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.answer-form__input {
+  flex: 1;
+  min-width: 180px;
+  height: 38px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+/* ---------- hero card ---------- */
+
+.hero__reason {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 12px 0 0;
+}
+
+.hero__title {
+  font-size: var(--fs-hero);
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 10px 0 8px;
+}
+
+.hero__context {
+  font-size: 15px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.hero__answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.hero__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+.hero__why {
+  font-weight: 700;
+  color: var(--link);
+}
+
+/* ---------- ask box ---------- */
+
+.ask-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ask-box__input {
+  flex: 1;
+  width: 100%;
+  height: 52px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 0 118px 0 22px;
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.ask-box__input::placeholder {
+  color: var(--text-subtle);
+}
+
+.ask-box > .btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
