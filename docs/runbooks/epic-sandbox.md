@@ -1,6 +1,6 @@
 # Connecting MyChart (Epic SMART on FHIR)
 
-This is the full version of the setup guide shown at Settings → Record connections. It covers registering a free patient-facing app with Epic, configuring this app, connecting in the UI, testing against Epic's sandbox, and how tokens, reconnecting, and revocation work. Facts below are from Epic's documentation as of 2026-12; links are at the end.
+This is the full version of the setup guide shown at Settings → Record connections. It covers registering a free patient-facing app with Epic, configuring this app, connecting in the UI, testing against Epic's sandbox, and how tokens, reconnecting, and revocation work. Facts below are from Epic's documentation and from the live registration form as checked on 2026-12-06; links are at the end.
 
 ## 1. What you need
 
@@ -11,41 +11,94 @@ This is the full version of the setup guide shown at Settings → Record connect
 
 ## 2. Register the app
 
-1. Sign up (or sign in) at [fhir.epic.com](https://fhir.epic.com/), then go to **Build Apps** → **Create**.
-2. Set an app name. Do not include the word "Epic" in it.
-3. Set **Application Audience** to **Patients** (patient-facing app).
-4. Select the read-only **FHIR R4** APIs, within **USCDI v3**. This app imports these resource types (see `SUPPORTED_RESOURCE_TYPES` in `src/health_research/connectors/fhir/sync.py`):
-   - `Patient`
-   - `Observation`
-   - `Condition`
-   - `Encounter`
-   - `MedicationRequest`
-   - `MedicationStatement`
-   - `MedicationDispense`
-   - `Procedure`
-   - `DiagnosticReport`
-   - `DocumentReference`
-   - `AllergyIntolerance`
-   - `Immunization`
-   - `FamilyMemberHistory`
-   - `CarePlan`
-   - `RelatedPerson`
+Sign up (or sign in) at [fhir.epic.com](https://fhir.epic.com/), then go to **Build Apps** → **Create**. Work through the form top to bottom. The labels below are the labels on the form, as seen on 2026-12-06.
 
-   Request read/search only. The connector never requests a write scope and rejects one if it appears in negotiated scopes.
-5. Enable **Auto-download** and **USCDI v3**.
-6. Choose the **SMART version 2** scope format. The app prefers v2: it requests `patient/<Type>.rs` when the server advertises SMART v2 (`permission-v2` or `.rs` scopes) and falls back to `patient/<Type>.read` (v1) when it does not. It also requests `launch/patient`, plus `openid` and `fhirUser` when the server supports them, and `offline_access` only when you tick "Keep access so records can sync without signing in again" and a client secret is configured.
-7. Add the redirect URI, exactly and case-sensitively:
-   ```text
-   ${PUBLIC_BASE_URL}/api/v1/connections/fhir/callback
-   ```
-   The Settings page shows the value derived from your configuration with a **Copy** button — copy it from there rather than typing it. `FHIR_REDIRECT_URI` overrides the derived value if you need a different registered URI.
-8. Complete the **Data Use Questionnaire**. Without it, patients see a warning on the consent page.
-9. Client type: a **public client with PKCE (`S256`)** works with no secret at all and is enough to connect and sync. A **confidential client** (client secret) is required if you want refresh tokens, so syncs do not need a new sign-in every hour.
-10. Recommended: register two apps.
-    - A dev app whose redirect URI is `http://127.0.0.1:8765/api/v1/connections/fhir/callback`, used only against the Epic sandbox. Never use it for production data.
-    - The real app whose redirect URI is your HTTPS callback.
-11. Tick the Terms checkbox and mark the app **Ready for Production**. After that, only redirect URIs and JWK Set URLs can be changed — everything else needs a new app record.
+### Application Name
 
+Any name you will recognise later. Do not include the word "Epic".
+
+### Application Audience
+
+**Patients**. This is a patient-facing app that reads one patient's own record.
+
+### Incoming APIs
+
+Epic shows one long, searchable list. Every resource appears several times: once per FHIR version, and once per category. Use the search box, type a resource name, and tick only the entries that end in **(R4)**. Skip the DSTU2 and STU3 variants. Tick **Read** and **Search** only — skip `Patient.$match`, `$summary`, and anything Create or Update. The connector is read-only and rejects a write scope if one ever shows up in the granted scopes.
+
+Where a resource is offered in categories (Observation, Condition), tick **every R4 category variant** you are offered. If you tick only one, the server returns `insufficient_scope` for the rest of that resource.
+
+| Resource | What to tick |
+| --- | --- |
+| `Patient` | `Patient.Read (R4)`, `Patient.Search (R4)` |
+| `Observation` | `Observation.Read (R4)`, `Observation.Search (R4)`, and every R4 category variant: Labs, Vital Signs, Social History, Smoking History, Core Characteristics |
+| `Condition` | `Condition.Read (R4)`, `Condition.Search (R4)`, and every R4 category variant: Problems, Encounter Diagnosis, Health Concerns, Medical History |
+| `Encounter` | Read and Search (R4) |
+| `MedicationRequest` | Read and Search (R4) |
+| `MedicationStatement` | Read and Search (R4) |
+| `MedicationDispense` | Read and Search (R4) |
+| `Procedure` | Read and Search (R4) |
+| `DiagnosticReport` | Read and Search (R4) |
+| `AllergyIntolerance` | Read and Search (R4) |
+| `Immunization` | Read and Search (R4) |
+| `FamilyMemberHistory` | Read and Search (R4) |
+| `CarePlan` | Read and Search (R4) |
+| `RelatedPerson` | Read and Search (R4) |
+| `DocumentReference` | `DocumentReference.Read (Clinical Notes)`, `DocumentReference.Search (Clinical Notes)` |
+| `Binary` | `Binary.Read (Clinical Notes)` — the note text behind a `DocumentReference` attachment |
+| `Practitioner` | `Practitioner.Read (R4)` |
+| `Organization` | `Organization.Read (R4)` |
+
+`DocumentReference` and `Binary` are labelled by category (Clinical Notes) rather than by version; tick them anyway — clinical notes are empty without them. The list above matches `SUPPORTED_RESOURCE_TYPES` in `src/health_research/connectors/fhir/sync.py`; if that constant grows, tick the new resource here too.
+
+### Public Documentation URL
+
+Optional. Your GitHub repository URL is fine.
+
+### Automatic Client Distribution
+
+Choose the **USCDI** option rather than **None**. With USCDI, health systems receive your client ID automatically. With None, a health system may have to activate your app by hand before its MyChart will let you sign in.
+
+### Redirect URI (and Endpoint URI, if the form shows one)
+
+Paste the callback URL from the Settings page — copy it, do not retype it. It is
+
+```text
+${PUBLIC_BASE_URL}/api/v1/connections/fhir/callback
+```
+
+Match it exactly, including case and the absence of a trailing slash. `FHIR_REDIRECT_URI` overrides the derived value if you must register something different. If the form shows an **Endpoint URI** field as well, give it the same URL.
+
+### Client type and token questions
+
+| Form question | Answer | Why |
+| --- | --- | --- |
+| Is Confidential Client | Yes | You want a client secret, so the app can renew access without a new sign-in |
+| Requires persistent access | Yes | Access tokens last about 60 minutes |
+| Uses rotating refresh tokens / discard the exchanged refresh token | Yes | The app saves the new refresh token that comes back on every refresh (`SmartClient.refresh` uses the returned `refresh_token`) |
+| Can the app have indefinite access | Leave as offered | The option is often greyed out, and that is fine: the patient picks the access duration on the MyChart consent page, and Settings shows **Reconnect** when it expires |
+
+The app still uses authorization code + PKCE (`S256`); the secret only buys you refresh tokens.
+
+### JWK Set URLs
+
+Leave **Non-production JWK Set URL** and **Production JWK Set URL** blank. They are for apps that authenticate with signed JWTs. This app uses a client secret.
+
+### Client secrets
+
+Press **Generate** next to the sandbox client secret and the production client secret. Each secret is displayed once. Save it in your password manager immediately; it goes into `FHIR_CLIENT_SECRET`.
+
+### SMART on FHIR version / SMART scope version
+
+These may sit near the bottom of the form, or appear only after you have selected APIs. Choose **R4** and **SMART v2** if offered. If the form does not ask, nothing is lost: the app negotiates from the server's discovery document and falls back to v1 scopes on its own (`patient/<Type>.rs`, else `patient/<Type>.read`). It also requests `launch/patient`, plus `openid` and `fhirUser` when supported, and `offline_access` only when you tick "Keep access so records can sync without signing in again" and a client secret is configured.
+
+### Data Use Questionnaire, Terms, Ready for Production
+
+Complete the **Data Use Questionnaire**; without it patients see a warning on the consent page. Tick the Terms checkbox and mark the app **Ready for Production**. After that, only redirect URIs and JWK Set URLs can be changed — anything else needs a new app record.
+
+### Two registrations (recommended)
+
+- A dev app whose redirect URI is `http://127.0.0.1:8765/api/v1/connections/fhir/callback`, used only against the Epic sandbox. Never point it at real data.
+- The real app whose redirect URI is your HTTPS callback.
 ## 3. Client IDs
 
 Epic gives each app two client IDs:
@@ -66,7 +119,9 @@ A new or edited client record takes 30–60 minutes to reach the sandbox, and up
 | `PUBLIC_BASE_URL` | The external origin you open the app at; the callback URL is derived from it |
 | `FHIR_REDIRECT_URI` | Optional override for the derived callback URL |
 
-On Kubernetes, put `FHIR_CLIENT_SECRET` in the SOPS-encrypted Secret described in [deploy-kubernetes.md](deploy-kubernetes.md). Restart the app after changing any of these; Settings then shows the redirect URI and stops listing what is missing.
+Restart the app after changing any of these; Settings then shows the redirect URI and stops listing what is missing.
+
+On the home Kubernetes cluster, `FHIR_CLIENT_ID` and `FHIR_CLIENT_SECRET` live in the SOPS-encrypted Secret `personal-medical-agent-fhir`, which the Deployment already consumes optionally; the app runs without MyChart credentials until that Secret exists. See [deploy-kubernetes.md](deploy-kubernetes.md#mychart-credentials).
 
 ## 5. Connect in the UI
 
@@ -105,7 +160,7 @@ The data is invented by Epic and is not anyone's medical record. Epic can change
 | Symptom | Cause and fix |
 | --- | --- |
 | "Something went wrong trying to authorize the client" | Redirect URI does not match a registered URI exactly (case, trailing slash), the request is missing `aud`, or your registration change has not synced yet. Copy the URI from Settings and wait 30–60 minutes (sandbox) / up to 12 hours (health system). |
-| `403` / `insufficient_scope` on a resource type | That API is not enabled on the app registration, or the change has not synced. Check the app's API list and USCDI v3 selection. |
+| `403` / `insufficient_scope` on a resource type | That API is not enabled on the app registration, a category variant of it is missing, or the change has not synced. Re-open the app's **Incoming APIs** list and check the (R4) Read and Search entries for that resource (see §2). |
 | MyChart asks which patient | Your MyChart account manages several patients (e.g. a proxy or family access). Pick the one you want to import. |
 | Some results missing | Records exist at the provider but have not been released to the patient yet. The provider controls release timing. |
 | Settings still lists `FHIR_CLIENT_ID` as missing | The variable is unset or empty, or you did not restart after editing `.env`. |

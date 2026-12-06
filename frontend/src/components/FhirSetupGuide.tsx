@@ -54,8 +54,8 @@ export default function FhirSetupGuide({ setup }: { setup: FhirSetup }) {
           </a>
         </li>
         <li>
-          Go to Build Apps → Create. Set the audience to Patients, choose the read-only R4 APIs you want (USCDI v3),
-          and turn on auto-download.
+          Go to Build Apps → Create. Audience: Patients. Under Incoming APIs tick only the (R4) Read and Search
+          entries for your record types. Automatic client distribution: USCDI. Leave the JWK Set URLs blank.
         </li>
         <li>
           Add this exact redirect URI:{' '}

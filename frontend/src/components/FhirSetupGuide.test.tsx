@@ -65,6 +65,17 @@ describe('FhirSetupGuide', () => {
     ).toBeInTheDocument()
   })
 
+  it('describes step 2 with the labels on the Epic form', () => {
+    render(<FhirSetupGuide setup={setup()} />)
+
+    const step = document.querySelectorAll('.setup-steps li')[1]
+    expect(step).toHaveTextContent('Go to Build Apps → Create. Audience: Patients.')
+    expect(step).toHaveTextContent('Incoming APIs tick only the (R4) Read and Search')
+    expect(step).toHaveTextContent('Automatic client distribution: USCDI.')
+    expect(step).toHaveTextContent('Leave the JWK Set URLs blank.')
+    expect(step).not.toHaveTextContent('auto-download')
+  })
+
   it('links the full setup guide to the GitHub runbook', () => {
     render(<FhirSetupGuide setup={setup()} />)
 
