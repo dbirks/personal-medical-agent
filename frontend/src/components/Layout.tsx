@@ -1,21 +1,23 @@
 import { Outlet } from 'react-router-dom'
-import { useCurrentWorkspace } from '../api/investigations'
-import SideNav from './SideNav'
 import SafeModeBanner from './SafeModeBanner'
-import SyntheticBanner from './SyntheticBanner'
+import MobileTabBar from './shell/MobileTabBar'
+import SyntheticTag from './shell/SyntheticTag'
+import TopBar from './shell/TopBar'
 
+/** Aide app shell: skip link, top bar, safe-mode alert, page content, mobile tabs, synthetic tag. */
 export default function Layout() {
-  const { workspace } = useCurrentWorkspace()
   return (
-    <div className="app-shell">
-      <SideNav />
-      <div className="app-main">
-        <SyntheticBanner kind={workspace?.kind} />
-        <SafeModeBanner />
-        <main className="app-content">
-          <Outlet />
-        </main>
-      </div>
+    <div className="app">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <TopBar />
+      <SafeModeBanner />
+      <main id="main" className="app-content">
+        <Outlet />
+      </main>
+      <MobileTabBar />
+      <SyntheticTag />
     </div>
   )
 }

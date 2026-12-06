@@ -88,12 +88,13 @@ describe('SafeModeBanner', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('renders below the synthetic banner in the app layout', async () => {
+  it('renders above the synthetic tag in the app layout', async () => {
     globalThis.fetch = fakeFetch(activeReady('corruption detected at startup'))
-    const { container } = renderWithWorkspace(<Layout />, { workspaces: [makeWorkspace()] })
+    renderWithWorkspace(<Layout />, { workspaces: [makeWorkspace()] })
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('corruption detected at startup')
-    const banner = container.querySelector('.synthetic-banner') as Element
-    expect(alert.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    const tag = await screen.findByRole('status')
+    expect(tag).toHaveTextContent('Synthetic data')
+    expect(alert.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
