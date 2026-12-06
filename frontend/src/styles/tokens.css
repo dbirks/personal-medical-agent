@@ -24,8 +24,8 @@
 
   /* status dots */
   --needed: #3d8fd1;    --needed-ring: #d6e9f8;
-  --pressing: #e2b45a;  --pressing-ring: #f8ebcf;
-  --ok: #5cc08a;        --ok-ring: #dcf2e5;
+  --pressing: #c18b22;  --pressing-ring: #f8ebcf;
+  --ok: #41a770;        --ok-ring: #dcf2e5;
 
   /* kind tints */
   --kind-question-bg: #dcecfa;   --kind-question-ink: #164a73;
